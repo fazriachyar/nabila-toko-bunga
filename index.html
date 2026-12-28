@@ -1566,9 +1566,12 @@
                 if (!nextPot) return;
                 state.money -= potCost;
                 nextPot.unlocked = true;
+                nextPot.gx = null; nextPot.gy = null;
+                const potPosAfter = getPotPositions().find(pp => pp.pot && pp.pot.id === nextPot.id);
+                if (potPosAfter) spawnBurst(potPosAfter.x, potPosAfter.y, '#74d453', 12, 'sparkle');
                 AudioFX.playFanfare();
                 updateHUD(); saveGame();
-                showToast(`🪴 Pot baru #${nextPot.id + 1} ditambahkan ke kebun anggrek!`);
+                showToast(`🪴 Pot baru #${nextPot.id + 1} langsung muncul di kebun anggrek!`);
                 renderBuildModalContent();
               };
             }
@@ -1641,7 +1644,7 @@
               badge: `Lv.${state.greenhouseLevel}/${GREENHOUSE_TIERS.length} • ${getGreenhouseTier().pots} Pot`,
               onBuy: (nxt) => {
                 state.greenhouseLevel = nxt.lv;
-                state.pots.forEach((p, i) => { p.unlocked = i < nxt.pots; });
+                state.pots.forEach((p, i) => { if (i < nxt.pots) p.unlocked = true; });
                 unstickActor(state.nabila); unstickActor(state.fazri);
                 showToast(`🌿 Kebun naik ke ${nxt.name}! Kini ada ${nxt.pots} pot aktif!`);
               }
@@ -2340,7 +2343,7 @@
             let st = fl ? (p.stage || 0) : 0;
             if (fl && st === 3 && (p.growthProgress || 0) >= fl.growDays) st = 4;
             basePots[i] = {
-              id: i, unlocked: i < activePotCap, flowerId: fl ? p.flowerId : null,
+              id: i, unlocked: (i < activePotCap) || !!(p && p.unlocked), flowerId: fl ? p.flowerId : null,
               stage: st, growthProgress: p.growthProgress || 0,
               watered: !!p.watered, fertilized: !!p.fertilized,
               moisture: typeof p.moisture === 'number' ? p.moisture : (p.watered ? 85 : 35),
@@ -3535,8 +3538,13 @@
         const z = getZones();
         const gb = getGreenhouseBounds();
         const tier = getGreenhouseTier();
-        const cols = tier.gridCols;
-        const rows = tier.gridRows;
+        const unlockedTotal = state.pots ? state.pots.filter(p => p && p.unlocked).length : tier.pots;
+        const needCount = Math.max(tier.pots, unlockedTotal);
+        let cols = tier.gridCols;
+        let rows = tier.gridRows;
+        if (cols * rows < needCount) {
+          rows = Math.max(rows, Math.ceil(needCount / cols));
+        }
         const padX = 0.06;
         const x1 = gb.x1 + padX, x2 = gb.x2 - padX;
         const yTop = gb.y1 + 0.065, yBot = z.ghEnd - 0.065;
@@ -3553,26 +3561,25 @@
 
       function autoTidyPotLayout() {
         const grid = getGreenhouseGrid();
-        const tier = getGreenhouseTier();
-        const count = tier.pots;
-        for (let i = 0; i < count; i++) {
+        let slotIdx = 0;
+        for (let i = 0; i < state.pots.length; i++) {
           const p = state.pots[i];
-          if (!p) continue;
-          p.gx = i % grid.cols;
-          p.gy = Math.floor(i / grid.cols) % grid.rows;
+          if (!p || !p.unlocked) continue;
+          p.gx = slotIdx % grid.cols;
+          p.gy = Math.floor(slotIdx / grid.cols) % grid.rows;
+          slotIdx++;
         }
       }
 
       function getPotPositions() {
         const grid = getGreenhouseGrid();
         const tier = getGreenhouseTier();
-        const count = tier.pots;
         const occupied = new Set();
         const list = [];
 
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < state.pots.length; i++) {
           const p = state.pots[i];
-          if (!p) continue;
+          if (!p || (!p.unlocked && i >= tier.pots)) continue;
           let gx = p.gx, gy = p.gy;
           const valid = typeof gx === 'number' && typeof gy === 'number' && gx >= 0 && gx < grid.cols && gy >= 0 && gy < grid.rows && !occupied.has(`${gx},${gy}`);
           if (!valid) {
@@ -5904,7 +5911,7 @@
             badge: `Lv.${state.greenhouseLevel}/${GREENHOUSE_TIERS.length} • ${getGreenhouseTier().pots} Pot`,
             onBuy: (nxt) => {
               state.greenhouseLevel = nxt.lv;
-              state.pots.forEach((p, i) => { p.unlocked = i < nxt.pots; });
+              state.pots.forEach((p, i) => { if (i < nxt.pots) p.unlocked = true; });
               showToast(`🌿 Kebun naik ke ${nxt.name}! Kini ada ${nxt.pots} pot aktif!`);
             }
           },
