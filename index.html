@@ -974,52 +974,138 @@
           aroma: 30, estetika: 16,
           bestSeasons: ['Kemarau', 'Sejuk'], petalColor: '#a688e8'
         },
-        // 6 Rare Hybrid Orchids (Exclusive to Lab Fusion!)
+        // 20 Tiered Hybrid Orchids (Exclusive to Lab Fusion — CANNOT be bought as seeds!)
+        // Tier 1 (Basic + Basic)
         anggrek_emas: {
-          id: 'anggrek_emas', name: 'Anggrek Bulan Emas', short: 'A. Emas', rare: true, rarity: 'Langka',
-          seedPrice: 45000, wholesalePrice: 85000, baseSell: 78000, growDays: 3,
-          aroma: 28, estetika: 34,
-          bestSeasons: ['Kemarau', 'Pancaroba'], petalColor: '#f5c542'
+          id: 'anggrek_emas', name: 'Anggrek Bulan Emas', short: 'A. Emas', rare: true, tier: 1, rarity: 'Langka', baseSprite: 'anggrek_bulan', tintHex: '#ffd24d',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 95000, growDays: 3, aroma: 28, estetika: 36,
+          bestSeasons: ['Kemarau', 'Pancaroba'], petalColor: '#ffd24d'
         },
         anggrek_biru: {
-          id: 'anggrek_biru', name: 'Anggrek Safir Biru', short: 'A. Safir', rare: true, rarity: 'Langka',
-          seedPrice: 48000, wholesalePrice: 90000, baseSell: 86000, growDays: 3,
-          aroma: 28, estetika: 36,
-          bestSeasons: ['Hujan', 'Sejuk'], petalColor: '#48a9f8'
+          id: 'anggrek_biru', name: 'Anggrek Safir Biru', short: 'A. Safir', rare: true, tier: 1, rarity: 'Langka', baseSprite: 'anggrek_bulan', tintHex: '#4ea8ff',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 105000, growDays: 3, aroma: 30, estetika: 38,
+          bestSeasons: ['Hujan', 'Sejuk'], petalColor: '#4ea8ff'
         },
         anggrek_sakura: {
-          id: 'anggrek_sakura', name: 'Anggrek Sakura Pink', short: 'A. Sakura', rare: true, rarity: 'Langka',
-          seedPrice: 44000, wholesalePrice: 82000, baseSell: 76000, growDays: 3,
-          aroma: 32, estetika: 33,
-          bestSeasons: ['Pancaroba', 'Sejuk'], petalColor: '#f79ec0'
+          id: 'anggrek_sakura', name: 'Anggrek Sakura Pink', short: 'A. Sakura', rare: true, tier: 1, rarity: 'Langka', baseSprite: 'anggrek_bulan', tintHex: '#ff96c5',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 92000, growDays: 3, aroma: 32, estetika: 35,
+          bestSeasons: ['Pancaroba', 'Sejuk'], petalColor: '#ff96c5'
         },
         anggrek_galaxy: {
-          id: 'anggrek_galaxy', name: 'Anggrek Galaksi Bintang', short: 'A. Galaksi', rare: true, rarity: 'Epik',
-          seedPrice: 65000, wholesalePrice: 120000, baseSell: 118000, growDays: 4,
-          aroma: 36, estetika: 42,
+          id: 'anggrek_galaxy', name: 'Anggrek Galaksi Bintang', short: 'A. Galaksi', rare: true, tier: 1, rarity: 'Epik', baseSprite: 'anggrek_ungu', tintHex: '#8d5ef2',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 135000, growDays: 4, aroma: 36, estetika: 42,
           bestSeasons: ['Sejuk', 'Hujan'], petalColor: '#8d5ef2'
         },
+        anggrek_zamrud: {
+          id: 'anggrek_zamrud', name: 'Anggrek Zamrud Rimba', short: 'A. Zamrud', rare: true, tier: 1, rarity: 'Langka', baseSprite: 'anggrek_hutan', tintHex: '#28c77f',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 98000, growDays: 3, aroma: 29, estetika: 34,
+          bestSeasons: ['Hujan', 'Pancaroba'], petalColor: '#28c77f'
+        },
+        anggrek_senja: {
+          id: 'anggrek_senja', name: 'Anggrek Senja Api', short: 'A. Senja', rare: true, tier: 1, rarity: 'Langka', baseSprite: 'anggrek_dendro', tintHex: '#ff6f3c',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 96000, growDays: 3, aroma: 27, estetika: 37,
+          bestSeasons: ['Kemarau', 'Pancaroba'], petalColor: '#ff6f3c'
+        },
+        anggrek_mutiara: {
+          id: 'anggrek_mutiara', name: 'Anggrek Mutiara Laut', short: 'A. Mutiara', rare: true, tier: 1, rarity: 'Epik', baseSprite: 'anggrek_vanda', tintHex: '#7ef2ec',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 128000, growDays: 3, aroma: 34, estetika: 40,
+          bestSeasons: ['Hujan', 'Sejuk'], petalColor: '#7ef2ec'
+        },
+        anggrek_harimau_emas: {
+          id: 'anggrek_harimau_emas', name: 'Anggrek Macan Mentari', short: 'A. Mentari', rare: true, tier: 1, rarity: 'Epik', baseSprite: 'anggrek_macan', tintHex: '#ffb020',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 142000, growDays: 4, aroma: 33, estetika: 41,
+          bestSeasons: ['Kemarau', 'Pancaroba'], petalColor: '#ffb020'
+        },
+        anggrek_rosella: {
+          id: 'anggrek_rosella', name: 'Anggrek Mawar Velvet', short: 'A. Velvet', rare: true, tier: 1, rarity: 'Epik', baseSprite: 'anggrek_vanda', tintHex: '#e63975',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 132000, growDays: 3, aroma: 37, estetika: 39,
+          bestSeasons: ['Sejuk', 'Pancaroba'], petalColor: '#e63975'
+        },
+        anggrek_nebula: {
+          id: 'anggrek_nebula', name: 'Anggrek Kabut Ungu', short: 'A. Kabut', rare: true, tier: 1, rarity: 'Langka', baseSprite: 'anggrek_dendro', tintHex: '#b388ff',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 102000, growDays: 3, aroma: 33, estetika: 35,
+          bestSeasons: ['Sejuk', 'Hujan'], petalColor: '#b388ff'
+        },
+        // Tier 2 (Tier 1 + Tier 1, or Tier 1 + Basic)
         anggrek_hitam: {
-          id: 'anggrek_hitam', name: 'Anggrek Hitam Kalimantan', short: 'A. Hitam', rare: true, rarity: 'Mitologi',
-          seedPrice: 90000, wholesalePrice: 165000, baseSell: 168000, growDays: 4,
-          aroma: 40, estetika: 48,
+          id: 'anggrek_hitam', name: 'Anggrek Hitam Kalimantan', short: 'A. Hitam', rare: true, tier: 2, rarity: 'Mitologi', baseSprite: 'anggrek_ungu', tintHex: '#3f324a',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 210000, growDays: 4, aroma: 40, estetika: 48,
           bestSeasons: ['Hujan', 'Kemarau'], petalColor: '#4a3d52'
         },
         anggrek_pelangi: {
-          id: 'anggrek_pelangi', name: 'Anggrek Pelangi Aurora', short: 'A. Pelangi', rare: true, rarity: 'Legendaris',
-          seedPrice: 120000, wholesalePrice: 220000, baseSell: 245000, growDays: 4,
-          aroma: 46, estetika: 56,
+          id: 'anggrek_pelangi', name: 'Anggrek Pelangi Aurora', short: 'A. Pelangi', rare: true, tier: 2, rarity: 'Legendaris', baseSprite: 'anggrek_bulan', tintHex: '#ff7ad9',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 285000, growDays: 4, aroma: 46, estetika: 56,
           bestSeasons: ['Hujan', 'Pancaroba', 'Kemarau', 'Sejuk'], petalColor: '#ff7ad9'
+        },
+        anggrek_giok: {
+          id: 'anggrek_giok', name: 'Anggrek Giok Kaisar', short: 'A. Giok', rare: true, tier: 2, rarity: 'Mitologi', baseSprite: 'anggrek_hutan', tintHex: '#15a676',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 225000, growDays: 4, aroma: 41, estetika: 50,
+          bestSeasons: ['Hujan', 'Sejuk'], petalColor: '#15a676'
+        },
+        anggrek_phoenix: {
+          id: 'anggrek_phoenix', name: 'Anggrek Phoenix Bara', short: 'A. Phoenix', rare: true, tier: 2, rarity: 'Mitologi', baseSprite: 'anggrek_macan', tintHex: '#ff3b30',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 240000, growDays: 4, aroma: 42, estetika: 52,
+          bestSeasons: ['Kemarau', 'Pancaroba'], petalColor: '#ff3b30'
+        },
+        anggrek_samudra: {
+          id: 'anggrek_samudra', name: 'Anggrek Samudra Kristal', short: 'A. Samudra', rare: true, tier: 2, rarity: 'Mitologi', baseSprite: 'anggrek_vanda', tintHex: '#009dff',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 235000, growDays: 4, aroma: 44, estetika: 51,
+          bestSeasons: ['Hujan', 'Sejuk'], petalColor: '#009dff'
+        },
+        anggrek_hanami: {
+          id: 'anggrek_hanami', name: 'Anggrek Hanami Senja', short: 'A. Hanami', rare: true, tier: 2, rarity: 'Mitologi', baseSprite: 'anggrek_bulan', tintHex: '#ff8fb8',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 220000, growDays: 4, aroma: 45, estetika: 49,
+          bestSeasons: ['Pancaroba', 'Sejuk'], petalColor: '#ff8fb8'
+        },
+        // Tier 3 (Super Hybrid: Tier 2 + Tier 1 / Tier 2 + Basic / Tier 2 + Tier 2)
+        anggrek_bulan_abadi: {
+          id: 'anggrek_bulan_abadi', name: 'Anggrek Purnama Abadi', short: 'A. Purnama', rare: true, tier: 3, rarity: 'Supranatural', baseSprite: 'anggrek_bulan', tintHex: '#d9ecff',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 420000, growDays: 5, aroma: 52, estetika: 64,
+          bestSeasons: ['Hujan', 'Pancaroba', 'Kemarau', 'Sejuk'], petalColor: '#d9ecff'
+        },
+        anggrek_naga_emas: {
+          id: 'anggrek_naga_emas', name: 'Anggrek Naga Emas', short: 'A. Naga', rare: true, tier: 3, rarity: 'Supranatural', baseSprite: 'anggrek_macan', tintHex: '#ffcc00',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 460000, growDays: 5, aroma: 50, estetika: 68,
+          bestSeasons: ['Hujan', 'Pancaroba', 'Kemarau', 'Sejuk'], petalColor: '#ffcc00'
+        },
+        anggrek_kosmos: {
+          id: 'anggrek_kosmos', name: 'Anggrek Kosmos Berlian', short: 'A. Kosmos', rare: true, tier: 3, rarity: 'Supranatural', baseSprite: 'anggrek_ungu', tintHex: '#5c4dff',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 520000, growDays: 5, aroma: 56, estetika: 72,
+          bestSeasons: ['Hujan', 'Pancaroba', 'Kemarau', 'Sejuk'], petalColor: '#5c4dff'
+        },
+        // Tier 4 (Mythic Apex — Kombinasi Pamungkas!)
+        anggrek_dewi_nabila: {
+          id: 'anggrek_dewi_nabila', name: 'Anggrek Mahkota Nabila', short: 'A. Mahkota', rare: true, tier: 4, rarity: 'Divine', baseSprite: 'anggrek_pelangi', tintHex: '#ffe680',
+          seedPrice: 0, wholesalePrice: 0, baseSell: 950000, growDays: 5, aroma: 70, estetika: 90,
+          bestSeasons: ['Hujan', 'Pancaroba', 'Kemarau', 'Sejuk'], petalColor: '#ffe680'
         }
       };
 
       const FUSION_RECIPES = [
-        { result: 'anggrek_emas', parents: ['anggrek_bulan', 'matahari'], hint: 'Anggrek Bulan + Bunga Matahari' },
-        { result: 'anggrek_biru', parents: ['anggrek_bulan', 'hydrangea'], hint: 'Anggrek Bulan + Hydrangea Biru' },
-        { result: 'anggrek_sakura', parents: ['anggrek_bulan', 'mawar_pastel'], hint: 'Anggrek Bulan + Mawar Pastel' },
-        { result: 'anggrek_galaxy', parents: ['anggrek_ungu', 'lavender'], hint: 'Anggrek Ungu + Lavender' },
-        { result: 'anggrek_hitam', parents: ['anggrek_ungu', 'anggrek_emas'], altParents: ['anggrek_ungu', 'anggrek_ungu'], hint: 'Anggrek Ungu + Anggrek Emas (atau 2x Anggrek Ungu)' },
-        { result: 'anggrek_pelangi', parents: ['anggrek_biru', 'anggrek_sakura'], altParents: ['anggrek_emas', 'anggrek_galaxy'], hint: 'Anggrek Safir Biru + Anggrek Sakura (atau Emas + Galaksi)' }
+        // TIER 1 — Kombinasi Dasar (Basic + Basic)
+        { tier: 1, result: 'anggrek_emas', parents: ['anggrek_bulan', 'matahari'], hint: 'Anggrek Bulan + Matahari' },
+        { tier: 1, result: 'anggrek_biru', parents: ['anggrek_bulan', 'hydrangea'], hint: 'Anggrek Bulan + Hydrangea' },
+        { tier: 1, result: 'anggrek_sakura', parents: ['anggrek_bulan', 'mawar_pastel'], hint: 'Anggrek Bulan + Mawar Pastel' },
+        { tier: 1, result: 'anggrek_galaxy', parents: ['anggrek_ungu', 'lavender'], hint: 'Anggrek Ungu + Lavender' },
+        { tier: 1, result: 'anggrek_zamrud', parents: ['anggrek_hutan', 'hydrangea'], hint: 'Anggrek Hutan + Hydrangea' },
+        { tier: 1, result: 'anggrek_senja', parents: ['anggrek_dendro', 'matahari'], hint: 'Anggrek Dendro + Matahari' },
+        { tier: 1, result: 'anggrek_mutiara', parents: ['anggrek_vanda', 'hydrangea'], hint: 'Anggrek Vanda + Hydrangea' },
+        { tier: 1, result: 'anggrek_harimau_emas', parents: ['anggrek_macan', 'matahari'], hint: 'Anggrek Macan + Matahari' },
+        { tier: 1, result: 'anggrek_rosella', parents: ['anggrek_vanda', 'mawar_pastel'], hint: 'Anggrek Vanda + Mawar Pastel' },
+        { tier: 1, result: 'anggrek_nebula', parents: ['anggrek_dendro', 'lavender'], hint: 'Anggrek Dendro + Lavender' },
+        // TIER 2 — Anak Kombinasi (T1+T1 atau T1+Basic)
+        { tier: 2, result: 'anggrek_hitam', parents: ['anggrek_ungu', 'anggrek_emas'], altParents: ['anggrek_ungu', 'anggrek_ungu'], hint: 'A. Ungu + A. Emas (atau 2x A. Ungu)' },
+        { tier: 2, result: 'anggrek_pelangi', parents: ['anggrek_biru', 'anggrek_sakura'], altParents: ['anggrek_emas', 'anggrek_galaxy'], hint: 'A. Safir + A. Sakura (atau A. Emas + A. Galaksi)' },
+        { tier: 2, result: 'anggrek_giok', parents: ['anggrek_zamrud', 'anggrek_emas'], altParents: ['anggrek_zamrud', 'anggrek_hutan'], hint: 'A. Zamrud + A. Emas (atau A. Zamrud + A. Hutan)' },
+        { tier: 2, result: 'anggrek_phoenix', parents: ['anggrek_senja', 'anggrek_harimau_emas'], altParents: ['anggrek_senja', 'mawar_pastel'], hint: 'A. Senja + A. Mentari (atau A. Senja + Mawar)' },
+        { tier: 2, result: 'anggrek_samudra', parents: ['anggrek_mutiara', 'anggrek_biru'], altParents: ['anggrek_mutiara', 'lavender'], hint: 'A. Mutiara + A. Safir (atau A. Mutiara + Lavender)' },
+        { tier: 2, result: 'anggrek_hanami', parents: ['anggrek_sakura', 'anggrek_nebula'], altParents: ['anggrek_rosella', 'anggrek_sakura'], hint: 'A. Sakura + A. Kabut (atau A. Velvet + A. Sakura)' },
+        // TIER 3 — Kombinasi Super (T2+T1, T2+Basic, atau T2+T2)
+        { tier: 3, result: 'anggrek_bulan_abadi', parents: ['anggrek_samudra', 'anggrek_galaxy'], altParents: ['anggrek_samudra', 'anggrek_bulan'], hint: 'A. Samudra + A. Galaksi (atau A. Samudra + A. Bulan)' },
+        { tier: 3, result: 'anggrek_naga_emas', parents: ['anggrek_phoenix', 'anggrek_giok'], altParents: ['anggrek_phoenix', 'anggrek_macan'], hint: 'A. Phoenix + A. Giok (atau A. Phoenix + A. Macan)' },
+        { tier: 3, result: 'anggrek_kosmos', parents: ['anggrek_pelangi', 'anggrek_hanami'], altParents: ['anggrek_galaxy', 'anggrek_hitam'], hint: 'A. Pelangi + A. Hanami (atau A. Galaksi + A. Hitam)' },
+        // TIER 4 — Kombinasi Pamungkas (Super + Super / Mythic Apex)
+        { tier: 4, result: 'anggrek_dewi_nabila', parents: ['anggrek_kosmos', 'anggrek_naga_emas'], altParents: ['anggrek_pelangi', 'anggrek_hitam'], hint: 'A. Kosmos + A. Naga (atau A. Pelangi + A. Hitam)' }
       ];
       const CATALYST_PRICE = 28000;
 
@@ -1084,6 +1170,39 @@
 
       function getSeasonRent() {
         return 65000 + Math.max(0, (state.seasonCount || 1) - 1) * 35000;
+      }
+      // Generate crisp tinted pixel-art sprites for newly added hybrid orchids (never stretched!)
+      function ensureHybridSprites() {
+        try {
+          if (typeof SPRITE_DATA === 'undefined') return;
+          Object.values(FLOWERS).forEach(fl => {
+            if (!fl.rare || SPRITE_DATA[fl.id]) return;
+            const baseKey = (fl.baseSprite && SPRITE_DATA[fl.baseSprite]) ? fl.baseSprite : 'anggrek_bulan';
+            const srcUrl = SPRITE_DATA[baseKey];
+            if (!srcUrl) return;
+            const img = new Image();
+            img.onload = () => {
+              const cv = document.createElement('canvas');
+              cv.width = img.naturalWidth || 48;
+              cv.height = img.naturalHeight || 48;
+              const c = cv.getContext('2d');
+              c.imageSmoothingEnabled = false;
+              c.drawImage(img, 0, 0);
+              c.globalCompositeOperation = 'source-atop';
+              c.globalAlpha = fl.tier >= 3 ? 0.58 : 0.45;
+              c.fillStyle = fl.tintHex || fl.petalColor || '#ff99dd';
+              c.fillRect(0, 0, cv.width, cv.height);
+              c.globalAlpha = 1;
+              c.globalCompositeOperation = 'source-over';
+              const dataUrl = cv.toDataURL('image/png');
+              SPRITE_DATA[fl.id] = dataUrl;
+              const outImg = new Image();
+              outImg.src = dataUrl;
+              if (typeof SPRITES !== 'undefined') SPRITES[fl.id] = outImg;
+            };
+            img.src = srcUrl;
+          });
+        } catch (e) {}
       }
       const FLOWER_LIST = Object.values(FLOWERS);
       const BASE_FLOWERS = FLOWER_LIST.filter(f => !f.rare);
@@ -4005,9 +4124,13 @@
         const annEv = getAnnualEvent();
         const shopVipBonus = ((state.shopLevel || 1) - 1) * 0.08;
         const vipChance = Math.min(0.55, (state.reputation >= 16 ? 0.12 : 0.03) + shopVipBonus + (state.reputation / 380) + (state.feverTimer > 0 ? 0.15 : 0) + (annEv ? 0.14 : 0));
-        const isVip = (state.shopLevel >= 3) && (Math.random() < vipChance);
+        const hybridPool = FLOWER_LIST.filter(f => f.rare && ((state.discoveredFusions || []).includes(f.id) || state.stock.some(s => s.flowerId === f.id)));
+        const isVip = (state.shopLevel >= 3 || hybridPool.length > 0) && (Math.random() < vipChance);
+        const wantsHybrid = isVip && hybridPool.length > 0 && Math.random() < 0.78;
         const arch = isVip
-          ? { id: 'vip', title: 'Kolektor VIP', patienceRate: 1.55, tipMult: 1.70, behavior: 'browse_shelf', quotes: ['Saya kolektor anggrek! Berikan buket paling segar & berkelas.', 'Acara gala malam ini—saya bayar tinggi jika rangkaiannya istimewa!'] }
+          ? (wantsHybrid
+              ? { id: 'vip', title: 'Sultan Anggrek', patienceRate: 1.65, tipMult: 2.35, behavior: 'browse_shelf', quotes: ['Saya mencari anggrek hibrida langka! Berapapun harganya saya bayar.', 'Koleksi eksklusif Lab Fusion? Ini tawaran spesial saya!'] }
+              : { id: 'vip', title: 'Kolektor VIP', patienceRate: 1.55, tipMult: 1.75, behavior: 'browse_shelf', quotes: ['Saya kolektor anggrek! Berikan buket paling segar & berkelas.', 'Acara gala malam ini—saya bayar tinggi jika rangkaiannya istimewa!'] })
           : CUSTOMER_ARCHETYPES[Math.floor(Math.random() * CUSTOMER_ARCHETYPES.length)];
 
         const spPool = ARCHETYPE_SPRITES[arch.id] || ['cust_01', 'cust_02', 'cust_09', 'cust_10'];
@@ -4016,11 +4139,17 @@
         const isFemaleSprite = FEMALE_CUST_KEYS.has(spriteKey);
 
         const seasonName = SEASONS[state.seasonIndex].name;
-        const unlockedFlowers = FLOWER_LIST.filter(f => !f.rare || (state.discoveredFusions || []).includes(f.id) || state.stock.some(s => s.flowerId === f.id));
-        const seasonalFlowers = unlockedFlowers.filter(f => f.bestSeasons.includes(seasonName));
-        const desiredFlower = (Math.random() < 0.7 && seasonalFlowers.length)
-          ? seasonalFlowers[Math.floor(Math.random() * seasonalFlowers.length)]
-          : unlockedFlowers[Math.floor(Math.random() * unlockedFlowers.length)];
+        let desiredFlower;
+        if (wantsHybrid && hybridPool.length) {
+          // Only VIP / Sultan customers order hybrid orchids!
+          desiredFlower = hybridPool[Math.floor(Math.random() * hybridPool.length)];
+        } else {
+          // Regular customers strictly order BASIC flowers only!
+          const basicSeasonal = BASE_FLOWERS.filter(f => f.bestSeasons.includes(seasonName));
+          desiredFlower = (Math.random() < 0.7 && basicSeasonal.length)
+            ? basicSeasonal[Math.floor(Math.random() * basicSeasonal.length)]
+            : BASE_FLOWERS[Math.floor(Math.random() * BASE_FLOWERS.length)];
+        }
         const availWraps = WRAPS.filter(w => (w.minShopLv || 1) <= (state.shopLevel || 1));
         const desiredWrap = arch.id === 'pasangan' ? WRAPS[1] : availWraps[Math.floor(Math.random() * availWraps.length)];
 
@@ -9473,7 +9602,7 @@
       // === END FESTIVAL CONTEST ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-144028';
+      const APP_VERSION = '20261228-144450';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
@@ -9555,6 +9684,7 @@
         resizeCanvas();
         setTool('hand');
         updateHUD();
+        ensureHybridSprites();
         startPhaserEngine();
         initAutoUpdateChecker();
       };
