@@ -4476,14 +4476,17 @@
         const z = getZones();
         const sb = getShopBounds();
         const shopH = z.shopEnd - z.ghEnd;
-        return [
+        const list = [
           // Left wooden flower display shelf flush against back-left shop wall
           { x1: sb.x1 + 0.01, y1: z.ghEnd + shopH * 0.14, x2: sb.x1 + 0.078, y2: z.ghEnd + shopH * (state.shopLevel >= 2 ? 0.56 : 0.38) },
-          // Right wrapping box / flower chiller (front-right corner only, keeps back & middle aisle open!)
-          { x1: sb.x2 - 0.085, y1: z.ghEnd + shopH * 0.56, x2: sb.x2 - 0.015, y2: z.ghEnd + shopH * 0.80 },
           // Florist counter (center of shop, compact footprint so both left & right aisles stay wide)
           { x1: 0.445, y1: z.ghEnd + shopH * 0.32, x2: 0.555, y2: z.ghEnd + shopH * 0.48 }
         ];
+        // Front-right corner stays 100% open for Build Mode items unless Flower Chiller upgrade is owned!
+        if (state.upgrades && state.upgrades.chiller) {
+          list.push({ x1: sb.x2 - 0.085, y1: z.ghEnd + shopH * 0.56, x2: sb.x2 - 0.015, y2: z.ghEnd + shopH * 0.80 });
+        }
+        return list;
       }
 
       function getSolidColliders() {
@@ -4524,7 +4527,7 @@
         return false;
       }
 
-      function unstickActor(actor) {
+      function unstickActor(actor, ignoreFurniture = false) {
         if (!actor) return;
         const z = getZones();
         const gb = getGreenhouseBounds();
@@ -4533,6 +4536,7 @@
           if (px < -0.34 || px > 1.34 || py < gb.y1 + 0.036 || py > 0.89) return true;
           if (py < z.ghEnd - 0.01 && (px < gb.x1 + 0.036 || px > gb.x2 - 0.036)) return true;
           if (py >= z.ghEnd - 0.01 && py <= z.shopEnd + 0.01 && (px < sb.x1 + 0.036 || px > sb.x2 - 0.036)) return true;
+          if (ignoreFurniture) return false;
           return pointHitsCollider(px, py, 0.013);
         };
         if (!isWallOrFurn(actor.x, actor.y)) return;
@@ -4566,10 +4570,10 @@
           if (px < -0.36 || px > 1.36 || py < gb.y1 + 0.032 || py > 0.90) return true;
           if (py < z.ghEnd - 0.01 && (px < gb.x1 + 0.032 || px > gb.x2 - 0.032)) return true;
           if (py >= z.ghEnd - 0.01 && py <= z.shopEnd + 0.01 && (px < sb.x1 + 0.032 || px > sb.x2 - 0.032)) return true;
-          const crossGh = (oy < z.ghEnd && py >= z.ghEnd) || (oy >= z.ghEnd && py < z.ghEnd) || Math.abs(py - z.ghEnd) < 0.012;
-          if (crossGh && (px < 0.43 || px > 0.57)) return true;
-          const crossShop = (oy <= z.shopEnd && py > z.shopEnd) || (oy > z.shopEnd && py <= z.shopEnd) || Math.abs(py - z.shopEnd) < 0.014;
-          if (crossShop && (px < 0.43 || px > 0.57)) return true;
+          const crossGh = (oy < z.ghEnd && py >= z.ghEnd) || (oy >= z.ghEnd && py < z.ghEnd) || Math.abs(py - z.ghEnd) < 0.010;
+          if (crossGh && (px < 0.41 || px > 0.59)) return true;
+          const crossShop = (oy <= z.shopEnd && py > z.shopEnd) || (oy > z.shopEnd && py <= z.shopEnd) || Math.abs(py - z.shopEnd) < 0.012;
+          if (crossShop && (px < 0.41 || px > 0.59)) return true;
           return false;
         };
 
@@ -8777,7 +8781,7 @@
         const fz = state.fazri;
         if (state.nabila.bubbleTimer > 0) state.nabila.bubbleTimer = Math.max(0, state.nabila.bubbleTimer - dt);
         const isCoopFazriControlled = (coop.role === 'host' && coop.partnerOnline);
-        if (!fz.ridingScooter && !isCoopFazriControlled) unstickActor(fz);
+        if (!fz.ridingScooter && !isCoopFazriControlled) unstickActor(fz, true);
         if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
         if (fz.pitchCooldown > 0) fz.pitchCooldown = Math.max(0, fz.pitchCooldown - dt);
         if (isCoopFazriControlled) {
@@ -8801,9 +8805,19 @@
             const vx = wp.x - fz.x, vy = wp.y - fz.y;
             if (Math.abs(vx) > Math.abs(vy) * 1.05) { fz.facing = 'side'; fz.flip = vx < 0 ? -1 : 1; }
             else { fz.facing = 'down'; fz.flip = 1; }
-            const prevFx = fz.x, prevFy = fz.y;
             moveActorWithCollision(fz, fz.x + (vx / d) * fzSpeed * dt, fz.y + (vy / d) * fzSpeed * dt, true);
-            if (Math.hypot(fz.x - prevFx, fz.y - prevFy) < 0.0005) fz.waypoints.shift();
+            const newFd = Math.hypot(wp.x - fz.x, wp.y - fz.y);
+            if (newFd >= d - 0.0003) {
+              fz.stuckTimer = (fz.stuckTimer || 0) + dt;
+              if (fz.stuckTimer > 0.22) {
+                const step = Math.min(d, fzSpeed * dt * 1.35);
+                fz.x += (vx / d) * step;
+                fz.y += (vy / d) * step;
+                if (fz.stuckTimer > 0.65) { fz.waypoints.shift(); fz.stuckTimer = 0; }
+              }
+            } else {
+              fz.stuckTimer = 0;
+            }
             fz.walkCycle += dt * 8.5;
             return true;
           }
@@ -9105,7 +9119,7 @@
           if (!st.hired || st.id === 'fazri') return;
           const def = STAFF_ROSTER.find(d => d.id === st.id);
           if (!def) return;
-          unstickActor(st);
+          unstickActor(st, true);
           if (st.bubbleTimer > 0) st.bubbleTimer = Math.max(0, st.bubbleTimer - dt);
           if (st.actionCooldown > 0) st.actionCooldown = Math.max(0, st.actionCooldown - dt);
           if (!Array.isArray(st.waypoints)) st.waypoints = [];
@@ -9119,11 +9133,11 @@
           };
           let moving = false;
 
-          // Follow doorway-routed waypoints with anti-stuck watchdog (never deadlocks against walls!)
+          // Follow doorway-routed waypoints with progress-based anti-stuck (immune to wall/furniture oscillation!)
           if (st.waypoints.length > 0) {
             const wp = st.waypoints[0];
             const wd = Math.hypot(wp.x - st.x, wp.y - st.y);
-            if (wd <= 0.022) {
+            if (wd <= 0.024) {
               st.x = wp.x; st.y = wp.y;
               st.waypoints.shift();
               st.stuckTimer = 0;
@@ -9131,17 +9145,16 @@
               const vx = wp.x - st.x, vy = wp.y - st.y;
               if (Math.abs(vx) > Math.abs(vy) * 0.9) { st.facing = 'side'; st.flip = vx < 0 ? -1 : 1; }
               else { st.facing = vy < 0 ? 'up' : 'down'; st.flip = 1; }
-              const prevX = st.x, prevY = st.y;
               moveActorWithCollision(st, st.x + (vx / wd) * spd * dt, st.y + (vy / wd) * spd * dt, true);
-              const movedDist = Math.hypot(st.x - prevX, st.y - prevY);
-              if (movedDist < 0.0005) {
+              const newDist = Math.hypot(wp.x - st.x, wp.y - st.y);
+              if (newDist >= wd - 0.0003) {
                 st.stuckTimer = (st.stuckTimer || 0) + dt;
-                if (st.stuckTimer > 0.30) {
-                  // Gently step past doorway/corner snag instead of freezing!
-                  const stepFrac = Math.min(1, (spd * dt * 2.5) / Math.max(0.01, wd));
-                  st.x += vx * stepFrac;
-                  st.y += vy * stepFrac;
-                  if (st.stuckTimer > 0.75) {
+                if (st.stuckTimer > 0.22) {
+                  // Glide cleanly toward waypoint so corner/doorway snag NEVER happens!
+                  const step = Math.min(wd, spd * dt * 1.35);
+                  st.x += (vx / wd) * step;
+                  st.y += (vy / wd) * step;
+                  if (st.stuckTimer > 0.65) {
                     st.waypoints.shift();
                     st.stuckTimer = 0;
                   }
@@ -9899,19 +9912,15 @@
           const s2Pt = worldToIso(sb.x1 + 0.055, z.ghEnd + (z.shopEnd - z.ghEnd) * 0.56);
           isoItems.push({ y: s2Pt.y - 6 * S, draw: () => drawPixelSprite('prop_shelf', s2Pt.x, s2Pt.y + 8 * S, 54 * S) });
         }
-        const rightFurnX = sb.x2 - Math.max(0.06, sb.w * 0.14);
-        const rightFurnY = z.ghEnd + (z.shopEnd - z.ghEnd) * 0.62;
-        const rightPt = worldToIso(rightFurnX, rightFurnY);
-        isoItems.push({
-          y: rightPt.y,
-          draw: () => {
-            if (state.upgrades.chiller) {
-              drawPixelSprite('prop_chiller', rightPt.x, rightPt.y + 10 * S, 68 * S);
-            } else {
-              isoBox(rightFurnX - 0.035, rightFurnY - 0.035, rightFurnX + 0.035, rightFurnY + 0.035, Math.round(16 * S), '#f0c078', '#c4863c', '#9e6524', '#5c3312');
-            }
-          }
-        });
+        if (state.upgrades.chiller) {
+          const rightFurnX = sb.x2 - Math.max(0.06, sb.w * 0.14);
+          const rightFurnY = z.ghEnd + (z.shopEnd - z.ghEnd) * 0.62;
+          const rightPt = worldToIso(rightFurnX, rightFurnY);
+          isoItems.push({
+            y: rightPt.y,
+            draw: () => drawPixelSprite('prop_chiller', rightPt.x, rightPt.y + 10 * S, 68 * S)
+          });
+        }
 
         // D. Parked Delivery White Mio M3 (when Fazri isn't riding it)
         if (!state.fazri.ridingScooter) {
@@ -11918,7 +11927,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-195050';
+      const APP_VERSION = '20261228-201515';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
