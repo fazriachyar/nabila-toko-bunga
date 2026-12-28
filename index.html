@@ -458,6 +458,9 @@
           <button id="btn-calendar-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl hover:bg-[#f3e7d4] flex items-center justify-between text-xs font-semibold text-[#3e2b1d]">
             <span>📅 Kalender &amp; Event</span><span class="text-[#9e8264]">›</span>
           </button>
+          <button id="btn-staff-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#fff3dc] hover:bg-[#fae4bd] flex items-center justify-between text-xs font-bold text-[#6b3d0a]">
+            <span>👥 Staf &amp; Training</span><span class="text-[#a86a1e]" id="hub-staff-count">1/4 ›</span>
+          </button>
           <button id="btn-slots-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#dfefd3] flex items-center justify-between text-xs font-bold text-[#25591f]">
             <span>💾 Load &amp; Save Slot (3 Slot)</span><span class="text-[#4a8542]" id="hub-active-slot">Slot 1 ›</span>
           </button>
@@ -830,6 +833,21 @@
       </div>
 
       <!-- Confirm Reset Modal -->
+      <!-- Kairosoft Staff & Training Modal -->
+      <div id="staff-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="font-black text-sm kairo-stroke shrink-0">👥 Staf &amp; Training</h2>
+              <span id="staff-salary-pill" class="px-2 py-0.5 rounded-full bg-[#fff8dc]/95 text-[#7a3e0a] text-[10px] font-black shrink-0">Gaji: Rp 250rb/bln</span>
+            </div>
+            <button id="btn-close-staff" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div id="staff-buff-bar" class="px-3 py-1.5 bg-[#eef7e6] border-b-2 border-[#a8d194] text-[10px] font-black text-[#25591f] flex items-center gap-2 overflow-x-auto shrink-0"></div>
+          <div id="staff-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
       <div id="reset-modal" class="hidden absolute inset-0 z-40 bg-[#241912]/75 flex items-center justify-center p-4">
         <div class="cozy-panel rounded-2xl max-w-sm w-full p-5 text-center space-y-3">
           <div class="text-3xl">🌱🔄</div>
@@ -1204,6 +1222,241 @@
         return BUILD_THUMB_CACHE[typeId] || '';
       }
 
+
+      // ============================================================
+      // 1C. KAIROSOFT STAFF, RECRUITMENT, TRAINING & MONTHLY PAYROLL
+      // ============================================================
+      const STAFF_ROSTER = [
+        {
+          id: 'fazri', name: 'Fazri', role: 'Asisten Utama', sprite: 'fazri_idle',
+          hireCost: 0, baseSalary: 250000, defaultHired: true, zone: 'shop',
+          baseStats: { speed: 4, estetika: 3, ramah: 4 },
+          perkDesc: 'Jaga kasir, parkir & kebun'
+        },
+        {
+          id: 'rara', name: 'Rara', role: 'Florist Junior', sprite: 'cust_06',
+          hireCost: 1200000, baseSalary: 450000, defaultHired: false, zone: 'shop',
+          baseStats: { speed: 3, estetika: 6, ramah: 5 },
+          perkDesc: 'Bonus harga buket & tampilan estetik'
+        },
+        {
+          id: 'dimas', name: 'Dimas', role: 'Ahli Kebun', sprite: 'cust_03',
+          hireCost: 2400000, baseSalary: 700000, defaultHired: false, zone: 'greenhouse',
+          baseStats: { speed: 5, estetika: 5, ramah: 3 },
+          perkDesc: 'Percepat tumbuh anggrek di greenhouse'
+        },
+        {
+          id: 'sinta', name: 'Sinta', role: 'Kurir & Promo', sprite: 'cust_10',
+          hireCost: 4500000, baseSalary: 1000000, defaultHired: false, zone: 'parking',
+          baseStats: { speed: 6, estetika: 4, ramah: 6 },
+          perkDesc: 'Naikkan kesabaran, tip & arus pelanggan'
+        }
+      ];
+
+      const TRAINING_COURSES = [
+        { id: 'tr_speed', name: 'Kursus Cekatan', icon: '🏃', cost: 180000, rpCost: 2, gains: { speed: 2, estetika: 0, ramah: 0 }, desc: '+2 Kecepatan (Kerja & sabar pelanggan)' },
+        { id: 'tr_estetika', name: 'Workshop Estetika', icon: '💐', cost: 240000, rpCost: 3, gains: { speed: 0, estetika: 2, ramah: 0 }, desc: '+2 Estetika (Harga jual buket naik)' },
+        { id: 'tr_ramah', name: 'Kelas Hospitality', icon: '😊', cost: 200000, rpCost: 2, gains: { speed: 0, estetika: 0, ramah: 2 }, desc: '+2 Ramah (Tip & Poin Terkenal naik)' },
+        { id: 'tr_pro', name: 'Bootcamp Pro', icon: '🎓', cost: 650000, rpCost: 6, gains: { speed: 2, estetika: 2, ramah: 2 }, levelUp: true, desc: '+2 Semua Stat & Naik Level Job!' }
+      ];
+
+      function createInitialStaff() {
+        return STAFF_ROSTER.map(def => ({
+          id: def.id,
+          hired: !!def.defaultHired,
+          lv: 1,
+          xp: 0,
+          speed: def.baseStats.speed,
+          estetika: def.baseStats.estetika,
+          ramah: def.baseStats.ramah,
+          x: def.zone === 'greenhouse' ? 0.56 : (def.zone === 'parking' ? 0.62 : 0.38),
+          y: def.zone === 'greenhouse' ? 0.24 : (def.zone === 'parking' ? 0.78 : 0.58),
+          targetX: 0.50, targetY: 0.52,
+          timer: 1.5 + Math.random() * 2,
+          flip: 1, walkCycle: Math.random() * 5
+        }));
+      }
+
+      function ensureStaffState() {
+        if (!Array.isArray(state.staff) || state.staff.length === 0) {
+          state.staff = createInitialStaff();
+        } else {
+          STAFF_ROSTER.forEach(def => {
+            if (!state.staff.some(s => s.id === def.id)) {
+              const fresh = createInitialStaff().find(s => s.id === def.id);
+              state.staff.push(fresh);
+            }
+          });
+        }
+      }
+
+      function getTotalMonthlySalary() {
+        ensureStaffState();
+        let total = 0;
+        state.staff.forEach(s => {
+          if (!s.hired) return;
+          const def = STAFF_ROSTER.find(d => d.id === s.id);
+          if (!def) return;
+          total += Math.round(def.baseSalary * (1 + (s.lv - 1) * 0.15));
+        });
+        return total;
+      }
+
+      function getStaffBuffs() {
+        ensureStaffState();
+        const res = { pricePct: 0, growPct: 0, patiencePct: 0, tipBonus: 0, fameBonus: 0, crowdPct: 0 };
+        state.staff.forEach(s => {
+          if (!s.hired) return;
+          const mult = s.id === 'fazri' ? 0.5 : 1.0;
+          res.pricePct += (s.estetika * 0.012) * mult;
+          res.growPct += ((s.id === 'dimas' ? s.speed * 0.025 : s.speed * 0.008)) * mult;
+          res.patiencePct += (s.ramah * 0.014) * mult;
+          res.tipBonus += Math.round((s.ramah * 320) * mult);
+          if (s.id === 'sinta') res.crowdPct += 0.06 + s.lv * 0.02;
+          res.fameBonus += Math.floor((s.ramah + s.lv) * 0.25 * mult);
+        });
+        return res;
+      }
+
+      let activeTrainingStaffId = null;
+
+      function openStaffModal() {
+        ensureStaffState();
+        const salary = getTotalMonthlySalary();
+        const sBuff = getStaffBuffs();
+        const hiredCount = state.staff.filter(s => s.hired).length;
+
+        const salPill = document.getElementById('staff-salary-pill');
+        if (salPill) salPill.textContent = `Gaji: ${fmtRp(salary)}/bln`;
+
+        const buffBar = document.getElementById('staff-buff-bar');
+        if (buffBar) {
+          buffBar.innerHTML = [
+            `<span>👥 ${hiredCount}/${STAFF_ROSTER.length} Staf</span>`,
+            `<span>💰 +${Math.round(sBuff.pricePct * 100)}% Harga</span>`,
+            `<span>🌿 +${Math.round(sBuff.growPct * 100)}% Tumbuh</span>`,
+            `<span>😊 +${Math.round(sBuff.patiencePct * 100)}% Sabar</span>`,
+            `<span>💡 RP: ${state.rp}</span>`
+          ].join('<span class="text-[#8cb57b]">•</span>');
+        }
+
+        const body = document.getElementById('staff-modal-body');
+        body.innerHTML = '';
+
+        STAFF_ROSTER.forEach(def => {
+          const st = state.staff.find(x => x.id === def.id);
+          const mySalary = Math.round(def.baseSalary * (1 + (st.lv - 1) * 0.15));
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3 border-2 space-y-2 ${
+            st.hired ? 'bg-[#fffdf7] border-[#c8a378]' : 'bg-[#f6efe0] border-dashed border-[#c4a77d]'
+          }`;
+
+          const statBar = (icon, label, val, col) => {
+            const pct = Math.min(100, Math.round((val / 25) * 100));
+            return `
+              <div class="flex items-center gap-1.5 text-[10px]">
+                <span class="w-16 font-bold text-[#5e4228] shrink-0">${icon} ${label}</span>
+                <div class="flex-1 h-2 rounded-full bg-[#ebdcc2] overflow-hidden">
+                  <div class="h-full rounded-full ${col}" style="width:${pct}%"></div>
+                </div>
+                <span class="w-5 text-right font-black text-[#4a260a]">${val}</span>
+              </div>
+            `;
+          };
+
+          card.innerHTML = `
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-12 h-12 rounded-xl bg-[#f7ebd4] border-2 border-[#d6b68a] flex items-center justify-center shrink-0">
+                  <img src="${SPRITE_DATA[def.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-11 w-auto object-contain" alt="${def.name}" />
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-black text-xs text-[#3e2b1d]">${def.name}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black ${st.hired ? 'bg-[#e3f0de] text-[#286122]' : 'bg-[#ebe0cc] text-[#7a5d42]'}">
+                      ${st.hired ? `Lv.${st.lv} • ${def.role}` : def.role}
+                    </span>
+                  </div>
+                  <div class="text-[10px] font-semibold text-[#6f523b] leading-snug mt-0.5">${def.perkDesc}</div>
+                  <div class="text-[10px] font-bold text-[#9c5a18] mt-0.5">💸 Gaji: ${fmtRp(mySalary)}/bln</div>
+                </div>
+              </div>
+              <button type="button" class="staff-action-btn cozy-btn px-3 py-2 rounded-xl text-[11px] font-black shrink-0 ${
+                st.hired ? 'bg-gradient-to-b from-[#ffe89e] to-[#f0b94a] border-2 border-[#8f5818] text-[#4a260a]'
+                  : (state.money >= def.hireCost ? 'kairo-btn-green text-white' : 'bg-[#ebe0cc] text-[#7a5d42]')
+              }">${st.hired ? '🎓 Train' : '🤝 ' + fmtRp(def.hireCost)}</button>
+            </div>
+            <div class="space-y-1 pt-0.5">
+              ${statBar('🏃', 'Cepat', st.speed, 'bg-[#4f9a44]')}
+              ${statBar('💐', 'Estetik', st.estetika, 'bg-[#d96c8e]')}
+              ${statBar('😊', 'Ramah', st.ramah, 'bg-[#e8a825]')}
+            </div>
+          `;
+
+          card.querySelector('.staff-action-btn').addEventListener('click', () => {
+            if (!st.hired) {
+              if (state.money < def.hireCost) { showToast(`Saldo belum cukup untuk merekrut ${def.name}! Butuh ${fmtRp(def.hireCost)}.`); return; }
+              state.money -= def.hireCost;
+              st.hired = true;
+              AudioFX.playFanfare();
+              showToast(`🤝 ${def.name} (${def.role}) resmi bergabung di Toko Bunga Nabila!`);
+              updateHUD(); openStaffModal(); saveGame();
+            } else {
+              activeTrainingStaffId = (activeTrainingStaffId === def.id) ? null : def.id;
+              AudioFX.playPlant();
+              openStaffModal();
+            }
+          });
+
+          if (st.hired && activeTrainingStaffId === def.id) {
+            const trWrap = document.createElement('div');
+            trWrap.className = 'pt-2 mt-1 border-t border-dashed border-[#cfa978] grid grid-cols-1 sm:grid-cols-2 gap-1.5';
+            TRAINING_COURSES.forEach(tr => {
+              const canPay = state.money >= tr.cost && state.rp >= tr.rpCost;
+              const tb = document.createElement('button');
+              tb.type = 'button';
+              tb.className = `cozy-btn p-2 rounded-xl border-2 text-left transition ${
+                canPay ? 'bg-[#fff9e3] border-[#d99e26] hover:bg-[#fff0bd]' : 'bg-[#f2ebde] border-[#d1c0a3] opacity-70'
+              }`;
+              tb.innerHTML = `
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-black text-[11px] text-[#4a260a]">${tr.icon} ${tr.name}</span>
+                  <span class="text-[9px] font-black text-[#2b6322]">${fmtRp(tr.cost)} + ${tr.rpCost}💡</span>
+                </div>
+                <div class="text-[9px] font-semibold text-[#6b5237] mt-0.5">${tr.desc}</div>
+              `;
+              tb.addEventListener('click', () => {
+                if (state.money < tr.cost) { showToast(`Saldo kurang! Butuh ${fmtRp(tr.cost)}.`); return; }
+                if (state.rp < tr.rpCost) { showToast(`Poin Riset (💡RP) kurang! Butuh ${tr.rpCost} RP.`); return; }
+                state.money -= tr.cost;
+                state.rp -= tr.rpCost;
+                st.speed = Math.min(25, st.speed + tr.gains.speed);
+                st.estetika = Math.min(25, st.estetika + tr.gains.estetika);
+                st.ramah = Math.min(25, st.ramah + tr.gains.ramah);
+                st.xp += 1;
+                let lvUpMsg = '';
+                if (tr.levelUp || st.xp >= 2) {
+                  st.xp = 0;
+                  if (st.lv < 10) {
+                    st.lv++;
+                    lvUpMsg = ` • 🎉 LEVEL UP ke Lv.${st.lv}!`;
+                  }
+                }
+                AudioFX.playFanfare();
+                showToast(`🎓 ${def.name} selesai ${tr.name}!${lvUpMsg}`);
+                updateHUD(); openStaffModal(); saveGame();
+              });
+              trWrap.appendChild(tb);
+            });
+            card.appendChild(trWrap);
+          }
+
+          body.appendChild(card);
+        });
+
+        document.getElementById('staff-modal').classList.remove('hidden');
+      }
+
       const BUILD_CATALOG = [
         { id: 'b_rak_bunga', cat: 'shop', name: 'Rak Display Anggrek', short: 'Rak Anggrek', icon: '🪴', cost: 85000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#f5c77e', colorL: '#c9883b', colorR: '#9c6222', desc: '+4% Harga Buket & +2 📣 Terkenal', buffs: { pricePct: 0.04, fameBonus: 2 } },
         { id: 'b_lampu_taman', cat: 'outdoor', name: 'Lampu Taman Hangat', short: 'Lampu Taman', icon: '🏮', cost: 70000, zone: 'any_indoor', zoneLabel: 'Kebun/Toko', colorTop: '#ffe484', colorL: '#d99e26', colorR: '#a87212', desc: '+6% Tumbuh Anggrek & +1 📣 Terkenal', buffs: { growPct: 0.06, fameBonus: 1 } },
@@ -1257,6 +1510,13 @@
             for (const [k, v] of Object.entries(cb.buffs || {})) res[k] = (res[k] || 0) + v;
           }
         });
+        const sB = getStaffBuffs();
+        res.pricePct += sB.pricePct;
+        res.growPct += sB.growPct;
+        res.patiencePct += sB.patiencePct;
+        res.tipBonus += sB.tipBonus;
+        res.fameBonus += sB.fameBonus;
+        res.crowdPct += sB.crowdPct;
         return res;
       }
 
@@ -2227,7 +2487,7 @@
         started: false, shopOpen: false, day: 1, calYear: 1, calMonth: 3, calDate: 10, seasonIndex: 1, seasonCount: 1,
         weather: 'Cerah', tomorrowWeather: 'Berangin', gameSpeed: 1,
         timeMinutes: 420, money: 60000, reputation: 0, starRating: 0.0, rp: 10, fertilizer: 2,
-        potLayoutMode: false, selectedPotForMove: null, builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
+        potLayoutMode: false, selectedPotForMove: null, staff: [], builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
         monthlyStats: { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 },
         shopLevel: 1, greenhouseLevel: 1, parkingLevel: 1,
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
@@ -2287,7 +2547,7 @@
           money: state.money, reputation: state.reputation, starRating: state.starRating, monthlyStats: state.monthlyStats, rp: state.rp, fertilizer: state.fertilizer,
           shopLevel: state.shopLevel, greenhouseLevel: state.greenhouseLevel, parkingLevel: state.parkingLevel,
           flowerLevels: state.flowerLevels, nabilaSkill: state.nabilaSkill,
-          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], catalyst: state.catalyst, joPetDay: state.joPetDay,
+          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], catalyst: state.catalyst, joPetDay: state.joPetDay,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
           pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders
@@ -2318,6 +2578,8 @@
         if (Array.isArray(d.builtItems)) state.builtItems = d.builtItems;
         if (Array.isArray(d.discoveredBuildCombos)) state.discoveredBuildCombos = d.discoveredBuildCombos;
         if (typeof d.shopOpen === 'boolean') state.shopOpen = d.shopOpen;
+        if (Array.isArray(d.staff)) state.staff = d.staff;
+        ensureStaffState();
         if (typeof d.catalyst === 'number') state.catalyst = d.catalyst;
         if (typeof d.joPetDay === 'number') state.joPetDay = d.joPetDay;
         if (d.seeds) state.seeds = Object.assign(state.seeds, d.seeds);
@@ -2446,7 +2708,7 @@
         state.day = 1; state.calYear = 1; state.calMonth = 3; state.calDate = 10; state.seasonIndex = 1; state.seasonCount = 1;
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
         state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null;
-        state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
+        state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
         state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
         state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = [];
@@ -6086,6 +6348,11 @@
           state.calMonth++;
           if (state.calMonth > 12) { state.calMonth = 1; state.calYear++; }
           state.seasonCount = (state.seasonCount || 1) + 1;
+          const payroll = getTotalMonthlySalary();
+          if (payroll > 0) {
+            state.money = Math.max(0, state.money - payroll);
+            showToast(`💸 Gaji bulanan staf dibayarkan: -${fmtRp(payroll)}`);
+          }
         }
         state.seasonIndex = getSeasonIndexForMonth(state.calMonth);
         const season = SEASONS[state.seasonIndex];
@@ -6180,6 +6447,8 @@
           fBanner.classList.add('hidden');
         }
         const elFert = document.getElementById('hud-fert-count'); if (elFert) elFert.textContent = state.fertilizer;
+        const elStf = document.getElementById('hub-staff-count');
+        if (elStf) { ensureStaffState(); elStf.textContent = `${state.staff.filter(s => s.hired).length}/${STAFF_ROSTER.length} ›`; }
         const elBld = document.getElementById('hub-build-count'); if (elBld) elBld.textContent = `${(state.builtItems || []).length} item ›`;
         const elStk = document.getElementById('hud-stock-count'); if (elStk) elStk.textContent = state.stock.length;
         const elSeed = document.getElementById('active-seed-label'); if (elSeed) elSeed.textContent = `${FLOWERS[state.selectedSeed].short} (${state.seeds[state.selectedSeed] || 0})`;
@@ -6901,7 +7170,7 @@
       // ============================================================
       const keys = {};
 
-      const ALL_MODALS = ['menu-hub-modal', 'bouquet-modal', 'shop-modal', 'research-modal', 'fazri-modal', 'town-modal', 'fusion-modal', 'orders-modal', 'calendar-modal', 'build-modal', 'upgrade-modal', 'inventory-modal', 'summary-modal', 'reset-modal', 'save-slots-modal'];
+      const ALL_MODALS = ['menu-hub-modal', 'bouquet-modal', 'shop-modal', 'research-modal', 'fazri-modal', 'town-modal', 'fusion-modal', 'orders-modal', 'calendar-modal', 'build-modal', 'upgrade-modal', 'inventory-modal', 'summary-modal', 'reset-modal', 'save-slots-modal', 'staff-modal'];
       function isAnyModalOpen() {
         return ALL_MODALS.some(id => !document.getElementById(id).classList.contains('hidden'));
       }
@@ -7433,6 +7702,42 @@
             state.particles.push({ x: nb.x, y: nb.y + 0.02, vx: (Math.random() - 0.5) * 0.015, vy: -0.01, life: 0.35, maxLife: 0.35, color: 'rgba(220,205,180,0.75)', kind: 'dust', size: 3 });
           }
         }
+
+        // Extra hired staff gentle roaming AI
+        ensureStaffState();
+        const zStf = getZones();
+        const sbStf = getShopBounds();
+        const gbStf = getGreenhouseBounds();
+        state.staff.forEach(st => {
+          if (!st.hired || st.id === 'fazri') return;
+          const def = STAFF_ROSTER.find(d => d.id === st.id);
+          if (!def) return;
+          unstickActor(st);
+          st.timer -= dt;
+          if (st.timer <= 0) {
+            if (def.zone === 'greenhouse' || !state.shopOpen) {
+              st.targetX = gbStf.x1 + 0.08 + Math.random() * Math.max(0.08, gbStf.w - 0.16);
+              st.targetY = gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16);
+            } else if (def.zone === 'parking') {
+              const pbS = getParkingBounds();
+              st.targetX = pbS.x1 + 0.08 + Math.random() * Math.max(0.10, pbS.w - 0.16);
+              st.targetY = zStf.parkStart + 0.09 + Math.random() * 0.08;
+            } else {
+              st.targetX = sbStf.x1 + 0.10 + Math.random() * Math.max(0.10, sbStf.w - 0.20);
+              st.targetY = zStf.ghEnd + 0.08 + Math.random() * Math.max(0.08, (zStf.shopEnd - zStf.ghEnd) - 0.14);
+            }
+            st.timer = 4.0 + Math.random() * 3.5;
+          }
+          const sd = Math.hypot(st.targetX - st.x, st.targetY - st.y);
+          if (sd > 0.015) {
+            const vx = st.targetX - st.x;
+            const vy = st.targetY - st.y;
+            if (Math.abs(vx) > 0.004) st.flip = vx < 0 ? -1 : 1;
+            const spd = 0.11 + st.speed * 0.005;
+            moveActorWithCollision(st, st.x + (vx / sd) * spd * dt, st.y + (vy / sd) * spd * dt, true);
+            st.walkCycle += dt * 7.5;
+          }
+        });
 
         // Jo (kucing mujair) dynamic AI: sit -> walk back & forth -> nap with Zzz
         const z = getZones();
@@ -8022,6 +8327,25 @@
           });
         });
 
+        // E2. Hired Extra Staff (Rara, Dimas, Sinta)
+        ensureStaffState();
+        state.staff.forEach(st => {
+          if (!st.hired || st.id === 'fazri') return;
+          const def = STAFF_ROSTER.find(d => d.id === st.id);
+          if (!def) return;
+          const sp = worldToIso(st.x, st.y);
+          isoItems.push({
+            y: sp.y,
+            draw: () => {
+              const bob = Math.abs(Math.sin(st.walkCycle || 0)) * 2.5 * S;
+              ctx.fillStyle = 'rgba(28, 20, 14, 0.22)';
+              ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 1, 11 * S, 4.5 * S, 0, 0, Math.PI * 2); ctx.fill();
+              drawPixelSprite(def.sprite, sp.x, sp.y + 2 * S - bob, 44 * S, { flip: st.flip || 1 });
+              drawNameBadge(sp.x, sp.y - 54 * S - bob - 10, `${def.name} Lv.${st.lv}`, '#2e5d88');
+            }
+          });
+        });
+
         // F. Fazri Riding Delivery White Mio M3
         if (state.fazri.ridingScooter && state.fazri.subPhase !== 'delivering_away') {
           const pt = worldToIso(state.fazri.x, state.fazri.y);
@@ -8470,6 +8794,16 @@
       if (btnCloseSlots) btnCloseSlots.addEventListener('click', () => {
         document.getElementById('save-slots-modal').classList.add('hidden');
       });
+      const btnStaffHub = document.getElementById('btn-staff-from-hub');
+      if (btnStaffHub) btnStaffHub.addEventListener('click', () => {
+        closeHub();
+        openStaffModal();
+      });
+      const btnCloseStaff = document.getElementById('btn-close-staff');
+      if (btnCloseStaff) btnCloseStaff.addEventListener('click', () => {
+        activeTrainingStaffId = null;
+        document.getElementById('staff-modal').classList.add('hidden');
+      });
       const btnSlotsHub = document.getElementById('btn-slots-from-hub');
       if (btnSlotsHub) btnSlotsHub.addEventListener('click', () => {
         closeHub();
@@ -8615,7 +8949,7 @@
         deleteSaveSlot(currentSaveSlot);
         state.day = 1; state.calYear = 1; state.calMonth = 3; state.calDate = 10; state.seasonIndex = 1; state.seasonCount = 1;
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
-        state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null; state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null; state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
+        state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null; state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null; state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = []; state.nabila.inTown = false; state.fazri.activeErrand = null; document.getElementById('town-status-banner').classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
