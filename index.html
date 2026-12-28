@@ -378,13 +378,13 @@
         <button id="btn-cancel-build-mode" class="cozy-btn kairo-btn-cream px-2.5 py-0.5 rounded-full text-[11px] font-black shrink-0">✕ Batal</button>
       </div>
       <!-- Floating Greenhouse Pot Layout Mode Banner -->
-      <div id="pot-layout-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 bg-[#fff8e6]/95 backdrop-blur-sm border border-[#d6a94b] text-[#593c08] px-3 py-1.5 rounded-full text-xs font-semibold shadow-md flex items-center gap-2 max-w-[94vw]">
+      <div id="pot-layout-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 bg-[#fff8e6]/95 border border-[#d6a94b] text-[#593c08] px-3 py-1.5 rounded-full text-xs font-semibold shadow-md flex items-center gap-2 max-w-[94vw]">
         <span class="truncate">📐 Tata Pot: ketuk pot lalu petak tujuan</span>
         <button id="btn-auto-tidy-pots" class="cozy-btn px-2 py-0.5 rounded-full bg-[#f2e2be] hover:bg-[#e7d19f] text-[#593c08] text-[11px] font-bold shrink-0">↺ Rapikan</button>
         <button id="btn-done-pot-layout" class="cozy-btn px-2.5 py-0.5 rounded-full bg-[#5b8a55] hover:bg-[#4d7a47] text-white text-[11px] font-bold shrink-0">✓ Selesai</button>
       </div>
       <!-- Floating Nabila-in-Town Status Banner -->
-      <div id="town-status-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 bg-[#f0f7ed]/95 backdrop-blur-sm border border-[#7ea876] text-[#284f24] px-3 py-1.5 rounded-full text-xs font-semibold shadow-md flex items-center gap-2">
+      <div id="town-status-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 bg-[#f0f7ed]/95 border border-[#7ea876] text-[#284f24] px-3 py-1.5 rounded-full text-xs font-semibold shadow-md flex items-center gap-2">
         <span>🗺️ Nabila di Kota • Fazri Jaga Toko</span>
         <button id="btn-open-town-again" class="cozy-btn px-2 py-0.5 rounded-full bg-[#e0efdb] hover:bg-[#d0e6c8] text-[#264b22] text-[11px] font-bold">Peta</button>
         <button id="btn-return-home-banner" class="cozy-btn px-2.5 py-0.5 rounded-full bg-[#5b8a55] hover:bg-[#4d7a47] text-white text-[11px] font-bold">🏡 Pulang</button>
@@ -401,7 +401,7 @@
       </div>
 
       <!-- Toast Notification (Minimalist Pill) -->
-      <div id="toast-box" class="hidden absolute top-11 left-1/2 z-40 bg-[#322217]/90 backdrop-blur-xs text-[#fffaf0] px-3.5 py-1.5 rounded-full text-xs font-medium shadow-md pointer-events-none max-w-[88vw] text-center"></div>
+      <div id="toast-box" class="hidden absolute top-11 left-1/2 z-40 bg-[#322217]/90 text-[#fffaf0] px-3.5 py-1.5 rounded-full text-xs font-medium shadow-md pointer-events-none max-w-[88vw] text-center"></div>
 
       <!-- Compact Phaser 4.3.0 "Arrakis" Camera Controls (Zoom + / - & Re-Center) -->
       <div class="absolute bottom-[84px] right-4 sm:right-6 z-20 flex flex-col items-end gap-1.5">
@@ -427,7 +427,7 @@
       </div>
 
       <!-- Clean Compact Menu Hub Drawer (Opens Pasar, Riset, Pesanan, Upgrade, Kalender) -->
-      <div id="menu-hub-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/45 backdrop-blur-xs flex items-start justify-end p-3 sm:p-4">
+      <div id="menu-hub-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/45 flex items-start justify-end p-3 sm:p-4">
         <div class="cozy-panel rounded-2xl w-64 p-3 space-y-1.5 mt-10">
           <div class="flex items-center justify-between px-1 pb-1.5 border-b border-[#e6d6be]">
             <span class="font-bold text-xs uppercase tracking-wider text-[#7a5c40]">Manajemen Toko</span>
@@ -481,7 +481,7 @@
       </div>
 
       <!-- Kairosoft Main Menu Overlay -->
-      <div id="welcome-overlay" class="fixed inset-0 z-50 bg-gradient-to-b from-[#1d2c19]/65 via-[#2a1d12]/55 to-[#1a120c]/75 backdrop-blur-[2px] flex items-center justify-center p-4 pb-16 sm:pb-8">
+      <div id="welcome-overlay" class="fixed inset-0 z-50 bg-gradient-to-b from-[#1d2c19]/65 via-[#2a1d12]/55 to-[#1a120c]/75 flex items-center justify-center p-4 pb-16 sm:pb-8">
         <div class="main-menu-stage w-full max-w-sm flex flex-col items-center text-center select-none">
 
           <!-- Custom Emblem Logo: Nabila Jaga Toko Bunga (Nabila Sprite in Center) -->
@@ -543,7 +543,7 @@
       </div>
 
       <!-- 3-Slot Save & Load Modal (localStorage, layers cleanly above Main Menu & HUD) -->
-      <div id="save-slots-modal" class="hidden fixed inset-0 bg-[#1f140c]/70 backdrop-blur-[2px] flex items-center justify-center p-3 pb-16 sm:p-4" style="z-index: 60;">
+      <div id="save-slots-modal" class="hidden fixed inset-0 bg-[#1f140c]/70 flex items-center justify-center p-3 pb-16 sm:p-4" style="z-index: 60;">
         <div class="cozy-panel rounded-2xl w-full max-w-md max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
           <div class="pixel-bar px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
             <div>
@@ -724,7 +724,7 @@
       </div>
 
       <!-- Keliling Kota Modal (Interactive Kairosoft Town Map -> Click Building for Detail!) -->
-      <div id="town-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/60 backdrop-blur-xs flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+      <div id="town-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/60 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
         <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[82vh] sm:max-h-full flex flex-col overflow-hidden">
           <div class="px-3 py-2 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2">
             <div class="min-w-0">
@@ -742,7 +742,7 @@
       </div>
 
       <!-- Rare Orchid Fusion Lab Modal -->
-      <div id="fusion-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/55 backdrop-blur-xs flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+      <div id="fusion-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/55 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
         <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-full flex flex-col overflow-hidden">
           <div class="px-4 py-3 bg-[#f1ecf9] border-b border-[#d4c8ea] flex items-center justify-between gap-2">
             <div>
@@ -757,7 +757,7 @@
 
       <!-- Upgrade Modal -->
       <!-- Kairosoft Build & Synergy Combo Modal -->
-    <div id="build-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/50 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
+    <div id="build-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/50 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
       <div class="cozy-panel rounded-2xl w-full max-w-xl max-h-[82dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
         <!-- Header -->
         <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
@@ -843,7 +843,7 @@
       </div>
 
       <!-- Kairosoft Festival Contest & Trophy Modal -->
-      <div id="contest-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
+      <div id="contest-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
         <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
           <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0">
@@ -862,7 +862,7 @@
 
       <!-- Confirm Reset Modal -->
       <!-- Kairosoft Staff & Training Modal -->
-      <div id="staff-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
+      <div id="staff-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
         <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
           <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0">
@@ -4045,7 +4045,7 @@
 
       function resizeCanvas() {
         const container = document.getElementById('canvas-container');
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = 1;
         W = Math.max(300, container.clientWidth);
         H = Math.max(320, container.clientHeight);
         isPortrait = H > W * 1.05;
@@ -9148,15 +9148,39 @@
       // ============================================================
       // 15. PHASER 4.3.0 ("ARRAKIS") ENGINE BOOTSTRAP (FloristScene extends Phaser.Scene)
       // ============================================================
+      const PERF_MODAL_IDS = [
+        'welcome-overlay', 'save-slots-modal', 'shop-modal', 'orders-modal',
+        'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
+        'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
+        'summary-modal', 'contest-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
+      ];
+      function isAnyModalVisible() {
+        for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
+          const el = document.getElementById(PERF_MODAL_IDS[i]);
+          if (el && !el.classList.contains('hidden')) return true;
+        }
+        return false;
+      }
+
       function startPhaserEngine() {
         if (typeof Phaser === 'undefined') {
           // Offline fallback if CDN is unreachable
           let lastTime = performance.now();
+          let lastRender = 0;
           function fallbackLoop(now) {
-            const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.016);
-            lastTime = now;
-            update(dt);
-            render(now);
+            if (!document.hidden) {
+              const dt = Math.min(0.05, (now - lastTime) / 1000 || 0.033);
+              const modalOpen = isAnyModalVisible();
+              const minInterval = modalOpen ? 55 : 33;
+              if (now - lastRender >= minInterval) {
+                lastTime = now;
+                lastRender = now;
+                update(dt);
+                render(now);
+              }
+            } else {
+              lastTime = now;
+            }
             requestAnimationFrame(fallbackLoop);
           }
           requestAnimationFrame(fallbackLoop);
@@ -9175,8 +9199,16 @@
             this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
               this.scale.off(Phaser.Scale.Events.RESIZE, onScaleResize);
             });
+            let _modalFrameToggle = false;
             this.events.on(Phaser.Scenes.Events.RENDER, () => {
-              const dpr = Math.min(window.devicePixelRatio || 1, 2);
+              if (document.hidden) return;
+              if (isAnyModalVisible()) {
+                _modalFrameToggle = !_modalFrameToggle;
+                if (_modalFrameToggle) {
+                  // Still draw light background if canvas got resized, otherwise keep previous frame? Safe low-cost redraw at half rate in canvas renderer
+                }
+              }
+              const dpr = 1;
               const container = document.getElementById('canvas-container');
               const cw = Math.max(300, container.clientWidth);
               const ch = Math.max(320, container.clientHeight);
@@ -9196,7 +9228,15 @@
             });
           }
           update(time, delta) {
-            const dt = Math.min(0.05, (delta || 16) / 1000);
+            if (document.hidden) return;
+            if (this.game && this.game.loop) {
+              const want = isAnyModalVisible() ? 18 : 30;
+              if (this.game.loop.targetFps !== want) {
+                this.game.loop.targetFps = want;
+                this.game.loop.limitFps = true;
+              }
+            }
+            const dt = Math.min(0.05, (delta || 33) / 1000);
             update(dt);
           }
         }
@@ -9212,6 +9252,7 @@
           antialias: false,
           roundPixels: true,
           backgroundColor: '#72d846',
+          fps: { target: 30, limit: 30 },
           banner: { hidePhaser: false },
           scale: {
             mode: Phaser.Scale.NONE,
@@ -9602,7 +9643,7 @@
       // === END FESTIVAL CONTEST ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-144919';
+      const APP_VERSION = '20261228-151710';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
