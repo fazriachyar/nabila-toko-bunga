@@ -6118,16 +6118,22 @@
             card.className = `cozy-btn p-1.5 rounded-xl border-2 text-left text-xs flex items-center gap-1.5 cursor-pointer select-none ${
               selCount > 0 ? 'bg-[#e1f5dc] border-[#4d8f44]' : (isDesired ? 'bg-[#fff7d6] border-[#d99b26]' : 'bg-[#fffaf0] border-[#d9bc96]')
             }`;
+            const canAddMore = selCount < items.length && state.bouquetDraft.selectedUids.length < 5;
             card.innerHTML = `
               <img src="${SPRITE_DATA[fl.id]}" class="pixel-img w-7 h-8 object-contain shrink-0" alt="${fl.name}" />
               <div class="min-w-0 flex-1">
                 <div class="font-extrabold text-[11px] text-[#422e20] truncate">${isDesired ? '★ ' : ''}${fl.short}</div>
                 <div class="text-[10px] text-[#755842]">Stok ${items.length} • ${bestFresh}</div>
               </div>
-              ${selCount > 0 ? `<div class="flex items-center gap-0.5 shrink-0">
-                <button type="button" data-dec="1" class="w-5 h-5 rounded bg-[#f2d0c9] border border-[#b55b4c] text-[#6e1f14] font-black text-xs leading-none flex items-center justify-center">−</button>
-                <span class="px-1 text-[11px] font-black text-[#246620]">${selCount}</span>
-              </div>` : ''}
+              <div class="flex items-center gap-1 shrink-0">
+                ${selCount > 0 ? `<button type="button" data-dec="1" class="w-6 h-6 rounded-md bg-[#f7d4cd] border border-[#b55b4c] text-[#6e1f14] font-black text-xs leading-none flex items-center justify-center" title="Kurangi">−</button>
+                <span class="min-w-[14px] text-center text-[11px] font-black text-[#246620]">${selCount}</span>` : ''}
+                <button type="button" data-inc="1" class="w-6 h-6 rounded-md border font-black text-xs leading-none flex items-center justify-center ${
+                  canAddMore
+                    ? 'bg-[#cdeec5] border-[#448a3b] text-[#1c5715]'
+                    : 'bg-[#ebe4d8] border-[#c7baa6] text-[#9b8d7a] opacity-60'
+                }" title="Tambah">+</button>
+              </div>
             `;
             card.addEventListener('click', (e) => {
               if (e.target && e.target.closest('[data-dec]')) {
@@ -11731,7 +11737,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-181549';
+      const APP_VERSION = '20261228-182506';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
