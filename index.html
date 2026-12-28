@@ -312,7 +312,7 @@
 <body>
   <div id="game-wrapper">
     <!-- Clean Minimalist Cozy HUD -->
-    <header class="pixel-bar w-full px-2 sm:px-3 py-1.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 z-20 text-xs shrink-0">
+    <header class="pixel-bar relative z-20 w-full px-2 sm:px-3 py-1.5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 z-20 text-xs shrink-0">
       <!-- Row 1 Left: Kairosoft Calendar & Clock Frame -->
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <button id="btn-calendar-modal" class="cozy-btn kairo-btn-blue flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg font-extrabold shrink-0" title="Buka Kalender & Event Tahunan">
@@ -557,8 +557,8 @@
       </div>
 
       <!-- Bouquet Crafting Modal (Compact 1-Screen Kairosoft UI!) -->
-      <div id="bouquet-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[82vh] sm:max-h-[88vh] flex flex-col overflow-hidden">
+      <div id="bouquet-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[82vh] sm:max-h-full flex flex-col overflow-hidden">
           <div class="px-3 py-2 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h2 class="font-extrabold text-xs sm:text-sm text-[#422e20] truncate" id="bq-customer-name">Pesanan Pelanggan</h2>
@@ -567,7 +567,7 @@
             <button id="btn-close-bq" class="cozy-btn w-7 h-7 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold text-xs shrink-0">✕</button>
           </div>
 
-          <div class="p-2.5 sm:p-3 overflow-y-auto cozy-scroll space-y-2.5 flex-1">
+          <div class="p-2.5 sm:p-3 overflow-y-auto cozy-scroll space-y-2.5 flex-1 min-h-0">
             <!-- Compact Horizontal Order + Preview Strip -->
             <div class="flex flex-row gap-2.5 items-center bg-[#fffaf0] p-2 rounded-xl border-2 border-[#d9bc96]">
               <canvas id="bouquetPreviewCanvas" width="136" height="136" class="pixel-img w-[76px] h-[76px] sm:w-[88px] sm:h-[88px] rounded-lg bg-[#f3e6d0] border-2 border-[#cfa97e] shrink-0"></canvas>
@@ -625,39 +625,39 @@
       </div>
 
       <!-- Seed, Fertilizer & Wholesale Market Modal -->
-      <div id="shop-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-xl w-full max-h-[88vh] flex flex-col overflow-hidden">
-          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between">
+      <div id="shop-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-xl w-full max-h-full flex flex-col overflow-hidden">
+          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2 shrink-0">
             <div>
               <h2 class="font-extrabold text-sm sm:text-base text-[#422e20]">🌱 Pasar Bibit, Pupuk &amp; Grosir</h2>
               <p class="text-xs text-[#6f523b]" id="market-trend-note">Tren pasar hari ini berubah sesuai musim &amp; permintaan.</p>
             </div>
-            <button id="btn-close-shop" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold">✕</button>
+            <button id="btn-close-shop" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold shrink-0">✕</button>
           </div>
-          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2.5 flex-1" id="shop-item-list"></div>
+          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2.5 flex-1 min-h-0" id="shop-item-list"></div>
         </div>
       </div>
 
       <!-- Daily Village Orders Modal -->
-      <div id="orders-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col overflow-hidden">
-          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between">
+      <div id="orders-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-full flex flex-col overflow-hidden">
+          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2 shrink-0">
             <div>
               <h2 class="font-extrabold text-sm sm:text-base text-[#422e20]">📋 Papan Pesanan Harian</h2>
               <p class="text-xs text-[#6f523b]">Kirim pesanan spesial untuk bonus tunai &amp; reputasi!</p>
             </div>
-            <button id="btn-close-orders" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold">✕</button>
+            <button id="btn-close-orders" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold shrink-0">✕</button>
           </div>
-          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2.5 flex-1" id="orders-list"></div>
+          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2.5 flex-1 min-h-0" id="orders-list"></div>
         </div>
       </div>
 
       <!-- Season Calendar & Save Modal -->
-      <div id="calendar-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
-          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between">
+      <div id="calendar-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-full flex flex-col overflow-hidden">
+          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2 shrink-0">
             <h2 class="font-extrabold text-sm sm:text-base text-[#422e20]">📅 Kalender Musim &amp; Info Pasar</h2>
-            <button id="btn-close-cal" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold">✕</button>
+            <button id="btn-close-cal" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold shrink-0">✕</button>
           </div>
           <div class="p-4 overflow-y-auto cozy-scroll space-y-3.5 flex-1" id="calendar-content"></div>
           <div class="px-4 py-3 bg-[#f3e1c4] border-t-2 border-[#c8a378] flex flex-wrap items-center justify-between gap-2">
@@ -676,11 +676,11 @@
       </div>
 
       <!-- Inventory / Stock Modal -->
-      <div id="inventory-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[85vh] flex flex-col overflow-hidden">
-          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between">
+      <div id="inventory-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-full flex flex-col overflow-hidden">
+          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2 shrink-0">
             <h2 class="font-extrabold text-sm sm:text-base text-[#422e20]">💐 Stok Bunga, Bibit &amp; Pengering</h2>
-            <button id="btn-close-inv" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold">✕</button>
+            <button id="btn-close-inv" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold shrink-0">✕</button>
           </div>
           <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2 flex-1" id="inv-list"></div>
           <div class="px-4 py-2.5 bg-[#f3e1c4] border-t-2 border-[#c8a378] text-xs text-[#614632]">
@@ -690,22 +690,22 @@
       </div>
 
       <!-- Research, Skill & Combo Modal (Kairosoft-style) -->
-      <div id="research-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
-          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between">
+      <div id="research-modal" class="hidden fixed inset-0 z-40 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-full flex flex-col overflow-hidden">
+          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2 shrink-0">
             <div>
               <h2 class="font-extrabold text-sm sm:text-base text-[#422e20]">🔬 Riset Varietas, Skill &amp; Promo</h2>
               <p class="text-xs text-[#6f523b]" id="research-rp-note">Gunakan 💡 RP untuk naikkan level bunga, latih Nabila, atau aktifkan FEVER!</p>
             </div>
-            <button id="btn-close-research" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold">✕</button>
+            <button id="btn-close-research" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold shrink-0">✕</button>
           </div>
-          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-3 flex-1" id="research-content"></div>
+          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-3 flex-1 min-h-0" id="research-content"></div>
         </div>
       </div>
 
       <!-- Fazri Assistant Command Modal -->
-      <div id="fazri-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[86vh] flex flex-col overflow-hidden">
+      <div id="fazri-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-full flex flex-col overflow-hidden">
           <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2">
             <div class="flex items-center gap-2.5 min-w-0">
               <img id="fazri-modal-avatar" class="pixel-img h-11 w-auto shrink-0" alt="Fazri" />
@@ -724,8 +724,8 @@
       </div>
 
       <!-- Keliling Kota Modal (Interactive Kairosoft Town Map -> Click Building for Detail!) -->
-      <div id="town-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/60 backdrop-blur-xs flex items-center justify-center p-2 pb-16 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[82vh] sm:max-h-[88vh] flex flex-col overflow-hidden">
+      <div id="town-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/60 backdrop-blur-xs flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-md w-full max-h-[82vh] sm:max-h-full flex flex-col overflow-hidden">
           <div class="px-3 py-2 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2">
             <div class="min-w-0">
               <h2 class="font-extrabold text-xs sm:text-sm text-[#3a281c] truncate" id="town-modal-title">🗺️ Peta Kota Bunga</h2>
@@ -733,7 +733,7 @@
             </div>
             <button id="btn-close-town" class="cozy-btn w-7 h-7 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold text-xs shrink-0" title="Tutup peta (Nabila tetap di kota)">✕</button>
           </div>
-          <div class="p-2.5 sm:p-3 overflow-y-auto cozy-scroll space-y-2.5 flex-1" id="town-content"></div>
+          <div class="p-2.5 sm:p-3 overflow-y-auto cozy-scroll space-y-2.5 flex-1 min-h-0" id="town-content"></div>
           <div class="px-3 py-2 bg-[#f3e1c4] border-t-2 border-[#c8a378] flex items-center justify-between gap-2">
             <button id="btn-peek-shop" class="cozy-btn px-3 py-1.5 rounded-lg bg-[#efe3cf] hover:bg-[#e4d3b8] border-2 border-[#b8956a] text-[#4a3525] text-xs font-bold">👀 Intip Toko</button>
             <button id="btn-return-home" class="cozy-btn px-4 py-1.5 rounded-lg bg-[#529e49] hover:bg-[#448a3c] border-2 border-[#2d6627] text-white text-xs font-extrabold">🏡 Pulang ke Toko</button>
@@ -742,8 +742,8 @@
       </div>
 
       <!-- Rare Orchid Fusion Lab Modal -->
-      <div id="fusion-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/55 backdrop-blur-xs flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div id="fusion-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/55 backdrop-blur-xs flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-full flex flex-col overflow-hidden">
           <div class="px-4 py-3 bg-[#f1ecf9] border-b border-[#d4c8ea] flex items-center justify-between gap-2">
             <div>
               <h2 class="font-bold text-sm sm:text-base text-[#3c2761]">🧬 Lab Fusion Anggrek Langka</h2>
@@ -751,7 +751,7 @@
             </div>
             <button id="btn-close-fusion" class="cozy-btn w-8 h-8 rounded-full bg-[#e4daf5] hover:bg-[#d5c5f0] text-[#3c2761] font-bold shrink-0">✕</button>
           </div>
-          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-3 flex-1" id="fusion-content"></div>
+          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-3 flex-1 min-h-0" id="fusion-content"></div>
         </div>
       </div>
 
@@ -779,25 +779,25 @@
         </div>
 
         <!-- Thumbnail Grid Content -->
-        <div id="build-tab-body" class="p-2.5 sm:p-3 overflow-y-auto cozy-scroll flex-1 bg-[#fdf6e7]"></div>
+        <div id="build-tab-body" class="p-2.5 sm:p-3 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
 
         <!-- Interactive Selected Item Quick-Action Bar -->
         <div id="build-action-bar" class="hidden px-3 py-2 bg-[#f4e4c7] border-t-2 border-[#c8a378] flex items-center justify-between gap-2.5 shrink-0"></div>
       </div>
     </div>
 
-    <div id="upgrade-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2.5 sm:p-4">
-        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
-          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between">
+    <div id="upgrade-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/65 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl max-w-lg w-full max-h-full flex flex-col overflow-hidden">
+          <div class="px-4 py-3 bg-[#f3e1c4] border-b-2 border-[#c8a378] flex items-center justify-between gap-2 shrink-0">
             <h2 class="font-extrabold text-sm sm:text-base text-[#422e20]">🏡 Upgrade Toko &amp; Greenhouse</h2>
-            <button id="btn-close-upg" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold">✕</button>
+            <button id="btn-close-upg" class="cozy-btn w-8 h-8 rounded-lg bg-[#e2c69e] border-2 border-[#a8825a] text-[#422e20] font-bold shrink-0">✕</button>
           </div>
-          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2.5 flex-1" id="upgrade-list"></div>
+          <div class="p-3.5 overflow-y-auto cozy-scroll space-y-2.5 flex-1 min-h-0" id="upgrade-list"></div>
         </div>
       </div>
 
       <!-- End of Day Summary Modal -->
-      <div id="summary-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/75 flex items-center justify-center p-3">
+      <div id="summary-modal" class="hidden absolute inset-0 z-30 bg-[#241912]/75 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
         <div class="cozy-panel rounded-2xl max-w-md w-full p-5 space-y-3.5">
           <div class="text-center">
             <div class="text-3xl mb-1">🌙📒</div>
@@ -856,7 +856,7 @@
             <button id="contest-tab-stage" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e]">🌸 Ikut Kontes</button>
             <button id="contest-tab-trophies" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent">🏆 Lemari Piala</button>
           </div>
-          <div id="contest-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 bg-[#fdf6e7]"></div>
+          <div id="contest-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
         </div>
       </div>
 
@@ -872,7 +872,7 @@
             <button id="btn-close-staff" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
           </div>
           <div id="staff-buff-bar" class="px-3 py-1.5 bg-[#eef7e6] border-b-2 border-[#a8d194] text-[10px] font-black text-[#25591f] flex items-center gap-2 overflow-x-auto shrink-0"></div>
-          <div id="staff-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 bg-[#fdf6e7]"></div>
+          <div id="staff-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
         </div>
       </div>
 
@@ -9602,7 +9602,7 @@
       // === END FESTIVAL CONTEST ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-144450';
+      const APP_VERSION = '20261228-144919';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
