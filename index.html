@@ -467,6 +467,9 @@
           <button id="btn-almanac-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#edf6ff] hover:bg-[#dceeff] flex items-center justify-between text-xs font-bold text-[#1f4d78]">
             <span>📖 Almanak Koleksi</span><span class="text-[#3670a6]" id="hub-almanac-pct">0% ›</span>
           </button>
+          <button id="btn-finance-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#deefd0] flex items-center justify-between text-xs font-bold text-[#25591f]">
+            <span>📊 Laporan Keuangan</span><span class="text-[#3e7d34]" id="hub-finance-net">Bulan Ini ›</span>
+          </button>
           <button id="btn-slots-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#dfefd3] flex items-center justify-between text-xs font-bold text-[#25591f]">
             <span>💾 Load &amp; Save Slot (3 Slot)</span><span class="text-[#4a8542]" id="hub-active-slot">Slot 1 ›</span>
           </button>
@@ -879,6 +882,24 @@
             <button id="almanac-tab-customers" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer">👥 Pelanggan</button>
           </div>
           <div id="almanac-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Kairosoft Monthly Profit/Loss & Year-End 12-Month Bar Chart Modal -->
+      <div id="finance-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-full flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="font-black text-sm kairo-stroke shrink-0" id="finance-modal-title">📊 Laporan Keuangan</h2>
+              <span id="finance-badge-pill" class="px-2 py-0.5 rounded-full bg-[#fff8dc]/95 text-[#25591f] text-[10px] font-black shrink-0">Bulan Ini</span>
+            </div>
+            <button id="btn-close-finance" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div class="px-3 pt-2 bg-[#f3e5cc] border-b-2 border-[#c8a97e] flex gap-1.5 shrink-0">
+            <button id="finance-tab-monthly" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] cursor-pointer">📅 Laba/Rugi Bulanan</button>
+            <button id="finance-tab-yearly" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent cursor-pointer">📆 Diagram Akhir Tahun</button>
+          </div>
+          <div id="finance-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
         </div>
       </div>
 
@@ -2658,6 +2679,7 @@
         timeMinutes: 420, money: 60000, reputation: 0, starRating: 0.0, rp: 10, fertilizer: 2,
         potLayoutMode: false, selectedPotForMove: null, staff: [], trophies: [], enteredContests: [], builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
         monthlyStats: { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 },
+        monthlyFinance: { income: 0, expense: 0, served: 0 }, yearlyHistory: [], pastYears: [], lastDayBalance: 60000,
         shopLevel: 1, greenhouseLevel: 1, parkingLevel: 1,
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
@@ -2716,7 +2738,7 @@
           money: state.money, reputation: state.reputation, starRating: state.starRating, monthlyStats: state.monthlyStats, rp: state.rp, fertilizer: state.fertilizer,
           shopLevel: state.shopLevel, greenhouseLevel: state.greenhouseLevel, parkingLevel: state.parkingLevel,
           flowerLevels: state.flowerLevels, nabilaSkill: state.nabilaSkill,
-          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], catalyst: state.catalyst, joPetDay: state.joPetDay,
+          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
           pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders
@@ -2748,6 +2770,10 @@
         if (Array.isArray(d.discoveredBuildCombos)) state.discoveredBuildCombos = d.discoveredBuildCombos;
         if (Array.isArray(d.trophies)) state.trophies = d.trophies;
         if (Array.isArray(d.enteredContests)) state.enteredContests = d.enteredContests;
+        if (d.monthlyFinance && typeof d.monthlyFinance === 'object') state.monthlyFinance = Object.assign({ income: 0, expense: 0, served: 0 }, d.monthlyFinance);
+        if (Array.isArray(d.yearlyHistory)) state.yearlyHistory = d.yearlyHistory;
+        if (Array.isArray(d.pastYears)) state.pastYears = d.pastYears;
+        state.lastDayBalance = typeof d.lastDayBalance === 'number' ? d.lastDayBalance : state.money;
         if (typeof d.shopOpen === 'boolean') state.shopOpen = d.shopOpen;
         if (Array.isArray(d.staff)) state.staff = d.staff;
         ensureStaffState();
@@ -2880,7 +2906,7 @@
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
         state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null;
         state.staff = createInitialStaff(); state.trophies = []; state.enteredContests = []; state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
-        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
+        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000;
         state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = [];
         state.nabila.inTown = false; state.fazri.activeErrand = null;
@@ -6509,7 +6535,7 @@
           document.getElementById('sum-rating-change').textContent = `${arrow} ★${oldR.toFixed(1)} → ★${evR.newRating.toFixed(1)}`;
           document.getElementById('sum-rating-detail').textContent = evR.detail;
           ratingBox.classList.remove('hidden');
-          state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
+          state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000;
         } else {
           rentRow.classList.add('hidden');
           ratingBox.classList.add('hidden');
@@ -6530,6 +6556,17 @@
         document.getElementById('sum-flower-report').textContent = reportNote + (wiltedCount > 0
           ? `${wiltedCount} tangkai bunga layu akan dibersihkan besok pagi.`
           : 'Semua bunga potong masih segar untuk dibuka besok pagi!');
+        // Catat arus kas harian ke Pembukuan Bulanan & Riwayat Tahunan
+        if (!state.monthlyFinance) state.monthlyFinance = { income: 0, expense: 0, served: 0 };
+        if (!Array.isArray(state.yearlyHistory)) state.yearlyHistory = [];
+        const dayInc = Math.max(0, state.dailyStats.income || 0);
+        const startBal = typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money;
+        const impliedOut = Math.max(expense + rent, (startBal + dayInc) - state.money);
+        state.monthlyFinance.income += dayInc;
+        state.monthlyFinance.expense += Math.round(impliedOut);
+        state.monthlyFinance.served += (state.dailyStats.customersServed || 0);
+        state.lastDayBalance = state.money;
+
         document.getElementById('summary-modal').classList.remove('hidden');
         updateHUD();
       }
@@ -6537,16 +6574,59 @@
       function advanceToNextDay() {
         state.day++;
         state.calDate++;
+        let _closedMonthSnap = null;
+        let _closedYearSnap = null;
         if (state.calDate > 30) {
-          state.calDate = 1;
-          state.calMonth++;
-          if (state.calMonth > 12) { state.calMonth = 1; state.calYear++; }
-          state.seasonCount = (state.seasonCount || 1) + 1;
+          const prevMonth = state.calMonth;
+          const prevYear = state.calYear;
           const payroll = getTotalMonthlySalary();
+          if (!state.monthlyFinance) state.monthlyFinance = { income: 0, expense: 0, served: 0 };
+          if (!Array.isArray(state.yearlyHistory)) state.yearlyHistory = [];
+          if (!Array.isArray(state.pastYears)) state.pastYears = [];
+
           if (payroll > 0) {
             state.money = Math.max(0, state.money - payroll);
+            state.monthlyFinance.expense += payroll;
             showToast(`💸 Gaji bulanan staf dibayarkan: -${fmtRp(payroll)}`);
           }
+          _closedMonthSnap = {
+            year: prevYear,
+            month: prevMonth,
+            income: Math.round(state.monthlyFinance.income || 0),
+            expense: Math.round(state.monthlyFinance.expense || 0),
+            net: Math.round((state.monthlyFinance.income || 0) - (state.monthlyFinance.expense || 0)),
+            served: state.monthlyFinance.served || 0,
+            rating: state.starRating || 0
+          };
+          state.yearlyHistory = state.yearlyHistory.filter(x => !(x.year === prevYear && x.month === prevMonth));
+          state.yearlyHistory.push(_closedMonthSnap);
+          state.monthlyFinance = { income: 0, expense: 0, served: 0 };
+          state.lastDayBalance = state.money;
+
+          state.calDate = 1;
+          state.calMonth++;
+          if (state.calMonth > 12) {
+            // Year-End Closing & Rank Reward!
+            const yrMonths = state.yearlyHistory.filter(x => x.year === prevYear);
+            const totInc = yrMonths.reduce((a, b) => a + b.income, 0);
+            const totExp = yrMonths.reduce((a, b) => a + b.expense, 0);
+            const totNet = totInc - totExp;
+            const totSrv = yrMonths.reduce((a, b) => a + b.served, 0);
+            const yrTrophies = (state.trophies || []).filter(t => t.year === prevYear).length;
+            const rankInfo = computeYearlyRank(totNet);
+            state.money += rankInfo.bonusMoney;
+            state.rp += rankInfo.bonusRp;
+            state.lastDayBalance = state.money;
+            _closedYearSnap = {
+              year: prevYear, months: yrMonths,
+              totalIncome: totInc, totalExpense: totExp, totalNet: totNet,
+              totalServed: totSrv, trophies: yrTrophies, rank: rankInfo
+            };
+            state.pastYears.push(_closedYearSnap);
+            state.calMonth = 1;
+            state.calYear++;
+          }
+          state.seasonCount = (state.seasonCount || 1) + 1;
         }
         state.seasonIndex = getSeasonIndexForMonth(state.calMonth);
         const season = SEASONS[state.seasonIndex];
@@ -6599,6 +6679,12 @@
         showToast(evToday
           ? `${evToday.icon} EVENT TAHUNAN: ${evToday.name}! (+${evToday.rp}💡RP) Ketuk banner untuk ikut 🏆 Kontes!`
           : `Selamat pagi! ${state.calDate} ${MONTHS_FULL[state.calMonth - 1]} Th.${state.calYear} — Toko masih TUTUP (waktu siap-siap kebun, atau ketuk Buka lebih awal!).`);
+        if (_closedYearSnap) {
+          openFinanceModal('yearly', _closedMonthSnap, _closedYearSnap);
+          if (typeof AudioFX !== 'undefined' && AudioFX.playFanfare) AudioFX.playFanfare();
+        } else if (_closedMonthSnap) {
+          openFinanceModal('monthly', _closedMonthSnap, null);
+        }
       }
 
       // ============================================================
@@ -9154,7 +9240,7 @@
         deleteSaveSlot(currentSaveSlot);
         state.day = 1; state.calYear = 1; state.calMonth = 3; state.calDate = 10; state.seasonIndex = 1; state.seasonCount = 1;
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
-        state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null; state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null; state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
+        state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null; state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null; state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = []; state.nabila.inTown = false; state.fazri.activeErrand = null; document.getElementById('town-status-banner').classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
@@ -9188,7 +9274,7 @@
         'welcome-overlay', 'save-slots-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
-        'summary-modal', 'contest-modal', 'almanac-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
+        'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
       ];
       function isAnyModalVisible() {
         for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
@@ -9851,8 +9937,221 @@
       if (tAlmP) tAlmP.addEventListener('click', () => { almanacActiveTab = 'customers'; renderAlmanacModal(); });
       // === END ALMANAC ===
 
+      // === MONTHLY PROFIT/LOSS & YEAR-END 12-MONTH BAR CHART ===
+      let financeActiveTab = 'monthly';
+      let financePreviewMonth = null;
+      let financePreviewYear = null;
+
+      function computeYearlyRank(net) {
+        if (net >= 40000000) return { rank: 'S', label: 'Master Florist', color: '#c88700', bg: '#fff3c4', bonusMoney: 5000000, bonusRp: 50 };
+        if (net >= 20000000) return { rank: 'A', label: 'Butik Legendaris', color: '#287a32', bg: '#e3f7e1', bonusMoney: 2500000, bonusRp: 35 };
+        if (net >= 8000000) return { rank: 'B', label: 'Toko Favorit', color: '#1e66a8', bg: '#e3f2ff', bonusMoney: 1200000, bonusRp: 25 };
+        if (net >= 2500000) return { rank: 'C', label: 'Usaha Berkembang', color: '#6b4ba8', bg: '#f0eaff', bonusMoney: 600000, bonusRp: 18 };
+        if (net >= 0) return { rank: 'D', label: 'Bertahan Stabil', color: '#7a5230', bg: '#f5e8d3', bonusMoney: 300000, bonusRp: 12 };
+        return { rank: 'F', label: 'Perlu Evaluasi', color: '#a82c2c', bg: '#fce8e6', bonusMoney: 150000, bonusRp: 8 };
+      }
+
+      function fmtCompactRp(n) {
+        const abs = Math.abs(n || 0);
+        const sign = n < 0 ? '-' : '';
+        if (abs >= 1000000) return sign + (abs / 1000000).toFixed(1).replace(/\.0$/, '') + 'jt';
+        if (abs >= 1000) return sign + Math.round(abs / 1000) + 'rb';
+        return sign + Math.round(abs);
+      }
+
+      function openFinanceModal(tab = 'monthly', monthSnap = null, yearSnap = null) {
+        financeActiveTab = tab;
+        financePreviewMonth = monthSnap;
+        financePreviewYear = yearSnap;
+        const modal = document.getElementById('finance-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        renderFinanceModal();
+      }
+
+      function renderFinanceModal() {
+        const body = document.getElementById('finance-modal-body');
+        const tM = document.getElementById('finance-tab-monthly');
+        const tY = document.getElementById('finance-tab-yearly');
+        const pill = document.getElementById('finance-badge-pill');
+        if (!body) return;
+
+        const activeCls = 'px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] cursor-pointer';
+        const idleCls = 'px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent cursor-pointer';
+        if (tM) tM.className = financeActiveTab === 'monthly' ? activeCls : idleCls;
+        if (tY) tY.className = financeActiveTab === 'yearly' ? activeCls : idleCls;
+
+        if (financeActiveTab === 'monthly') {
+          const snap = financePreviewMonth || {
+            year: state.calYear,
+            month: state.calMonth,
+            income: Math.round((state.monthlyFinance && state.monthlyFinance.income) || 0),
+            expense: Math.round((state.monthlyFinance && state.monthlyFinance.expense) || 0),
+            net: Math.round(((state.monthlyFinance && state.monthlyFinance.income) || 0) - ((state.monthlyFinance && state.monthlyFinance.expense) || 0)),
+            served: (state.monthlyFinance && state.monthlyFinance.served) || 0,
+            rating: state.starRating || 0
+          };
+          const isProfit = snap.net >= 0;
+          const mName = MONTHS_FULL[(snap.month || 1) - 1] || 'Bulan';
+          if (pill) pill.textContent = financePreviewMonth ? `Rekap ${mName}` : `${mName} (Berjalan)`;
+
+          const maxBar = Math.max(100000, snap.income, snap.expense);
+          const incW = Math.min(100, Math.round((snap.income / maxBar) * 100));
+          const expW = Math.min(100, Math.round((snap.expense / maxBar) * 100));
+
+          body.innerHTML = `
+            <div class="rounded-2xl border-2 ${isProfit ? 'border-[#8bc27a] bg-[#eef7e6]' : 'border-[#e09c96] bg-[#fceae8]'} p-3.5 text-center space-y-1">
+              <div class="text-[10px] font-black uppercase tracking-wider ${isProfit ? 'text-[#2b6324]' : 'text-[#96261d]'}">
+                ${financePreviewMonth ? `Laporan Tutup Bulan ${mName} Th.${snap.year}` : `Sementara ${mName} Th.${snap.year}`}
+              </div>
+              <div class="text-2xl font-black ${isProfit ? 'text-[#1e5c17]' : 'text-[#a82419]'}">
+                ${isProfit ? 'UNTUNG' : 'RUGI'} ${isProfit ? '+' : '-'}${fmtRp(Math.abs(snap.net))}
+              </div>
+              <div class="text-[10px] font-semibold text-[#5a4532]">
+                Pelanggan: <b>${snap.served}</b> orang • Rating: <b>★${(snap.rating || 0).toFixed(1)}</b>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-[#d6b68a] bg-[#fffdf7] p-3 space-y-2.5 text-xs">
+              <div class="space-y-1">
+                <div class="flex justify-between font-bold text-[#25591f]">
+                  <span>💰 Omzet Kotor</span><span>+${fmtRp(snap.income)}</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-[#e8dfcf] overflow-hidden">
+                  <div class="h-full rounded-full bg-[#4fa94c]" style="width:${incW}%"></div>
+                </div>
+              </div>
+              <div class="space-y-1">
+                <div class="flex justify-between font-bold text-[#9c3229]">
+                  <span>🧾 Modal &amp; Pengeluaran</span><span>-${fmtRp(snap.expense)}</span>
+                </div>
+                <div class="w-full h-3 rounded-full bg-[#e8dfcf] overflow-hidden">
+                  <div class="h-full rounded-full bg-[#d95b50]" style="width:${expW}%"></div>
+                </div>
+              </div>
+              <div class="pt-2 border-t border-[#ebd9b8] flex justify-between font-black text-sm ${isProfit ? 'text-[#1e5c17]' : 'text-[#a82419]'}">
+                <span>Omzet Bersih</span>
+                <span>${snap.net >= 0 ? '+' : '-'}${fmtRp(Math.abs(snap.net))}</span>
+              </div>
+            </div>
+            <p class="text-[10px] text-[#7a5a3a] text-center">Modal &amp; pengeluaran mencakup biaya operasional harian, sewa, gaji staf, benih, grosir, pot, bangunan, dan upgrade.</p>
+          `;
+          return;
+        }
+
+        // YEARLY 12-MONTH BAR CHART TAB
+        const yData = financePreviewYear || (() => {
+          const curY = state.calYear;
+          const closed = (state.yearlyHistory || []).filter(x => x.year === curY);
+          const merged = closed.slice();
+          if (!merged.some(x => x.month === state.calMonth)) {
+            merged.push({
+              year: curY, month: state.calMonth,
+              income: Math.round((state.monthlyFinance && state.monthlyFinance.income) || 0),
+              expense: Math.round((state.monthlyFinance && state.monthlyFinance.expense) || 0),
+              net: Math.round(((state.monthlyFinance && state.monthlyFinance.income) || 0) - ((state.monthlyFinance && state.monthlyFinance.expense) || 0)),
+              served: (state.monthlyFinance && state.monthlyFinance.served) || 0,
+              rating: state.starRating || 0
+            });
+          }
+          const totInc = merged.reduce((a, b) => a + b.income, 0);
+          const totExp = merged.reduce((a, b) => a + b.expense, 0);
+          const totNet = totInc - totExp;
+          return {
+            year: curY, months: merged,
+            totalIncome: totInc, totalExpense: totExp, totalNet: totNet,
+            totalServed: merged.reduce((a, b) => a + b.served, 0),
+            trophies: (state.trophies || []).filter(t => t.year === curY).length,
+            rank: computeYearlyRank(totNet)
+          };
+        })();
+
+        if (pill) pill.textContent = `Tahun ${yData.year} • Rank ${yData.rank.rank}`;
+        const mMap = {};
+        (yData.months || []).forEach(m => { mMap[m.month] = m; });
+        const maxMonthVal = Math.max(200000, ...(yData.months || []).map(m => Math.max(m.income || 0, m.expense || 0)));
+
+        const barsHtml = Array.from({ length: 12 }, (_, idx) => {
+          const m = idx + 1;
+          const rec = mMap[m] || { income: 0, expense: 0, net: 0 };
+          const hInc = rec.income > 0 ? Math.max(4, Math.round((rec.income / maxMonthVal) * 86)) : 0;
+          const hExp = rec.expense > 0 ? Math.max(4, Math.round((rec.expense / maxMonthVal) * 86)) : 0;
+          const netShort = (rec.income || rec.expense) ? fmtCompactRp(rec.net) : '-';
+          const netColor = rec.net > 0 ? 'text-[#25631f]' : (rec.net < 0 ? 'text-[#a82419]' : 'text-[#a0896d]');
+          return `
+            <div class="flex flex-col items-center flex-1 min-w-[22px]" title="${MONTHS_ID[idx]}: Omzet ${fmtRp(rec.income)} | Modal ${fmtRp(rec.expense)} | Bersih ${fmtRp(rec.net)}">
+              <div class="h-[92px] w-full flex items-end justify-center gap-[2px] border-b border-[#c9b089]">
+                <div class="w-[7px] sm:w-[9px] rounded-t bg-[#4fa94c]" style="height:${hInc}%"></div>
+                <div class="w-[7px] sm:w-[9px] rounded-t bg-[#d95b50]" style="height:${hExp}%"></div>
+              </div>
+              <div class="text-[9px] font-black text-[#4a2e16] mt-0.5">${MONTHS_ID[idx]}</div>
+              <div class="text-[8px] font-bold ${netColor} leading-tight">${netShort}</div>
+            </div>
+          `;
+        }).join('');
+
+        const isYrProfit = yData.totalNet >= 0;
+        body.innerHTML = `
+          <div class="rounded-2xl border-2 border-[#d4b277] p-3 flex items-center justify-between gap-2.5" style="background:${yData.rank.bg}">
+            <div>
+              <div class="text-[10px] font-black uppercase tracking-wider text-[#6e5034]">${financePreviewYear ? `Rekap Akhir Tahun ${yData.year}` : `Proyeksi Tahun ${yData.year} (Berjalan)`}</div>
+              <div class="font-black text-base" style="color:${yData.rank.color}">Peringkat ${yData.rank.rank} — ${yData.rank.label}</div>
+              <div class="text-[10px] font-bold text-[#4a2e16]">
+                ${financePreviewYear ? `Bonus diterima: <b>+${fmtRp(yData.rank.bonusMoney)}</b> &amp; <b>+${yData.rank.bonusRp}💡RP</b>` : `Estimasi bonus akhir tahun: <b>+${fmtRp(yData.rank.bonusMoney)}</b>`}
+              </div>
+            </div>
+            <div class="w-12 h-12 rounded-2xl border-2 border-[#d4a648] bg-white flex items-center justify-center text-2xl font-black shrink-0" style="color:${yData.rank.color}">${yData.rank.rank}</div>
+          </div>
+
+          <div class="rounded-xl border border-[#d6b68a] bg-[#fffdf7] p-2.5 space-y-2">
+            <div class="flex items-center justify-between text-[10px] font-black text-[#5c3c1e]">
+              <span>📊 Diagram Batang 12 Bulan</span>
+              <div class="flex items-center gap-2">
+                <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#4fa94c]"></span>Omzet</span>
+                <span class="flex items-center gap-1"><span class="inline-block w-2.5 h-2.5 rounded-sm bg-[#d95b50]"></span>Modal</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto pb-1">
+              <div class="flex items-end gap-1 min-w-[300px]">${barsHtml}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 text-center">
+            <div class="rounded-xl border border-[#d6b68a] bg-[#fffdf7] p-2">
+              <div class="text-[9px] font-bold text-[#6e5034]">Omzet Kotor</div>
+              <div class="text-[11px] font-black text-[#25631f]">+${fmtCompactRp(yData.totalIncome)}</div>
+            </div>
+            <div class="rounded-xl border border-[#d6b68a] bg-[#fffdf7] p-2">
+              <div class="text-[9px] font-bold text-[#6e5034]">Modal Keluar</div>
+              <div class="text-[11px] font-black text-[#a82419]">-${fmtCompactRp(yData.totalExpense)}</div>
+            </div>
+            <div class="rounded-xl border border-[#d6b68a] bg-[#fffdf7] p-2">
+              <div class="text-[9px] font-bold text-[#6e5034]">Laba Bersih</div>
+              <div class="text-[11px] font-black ${isYrProfit ? 'text-[#1e5c17]' : 'text-[#a82419]'}">${isYrProfit ? '+' : '-'}${fmtCompactRp(Math.abs(yData.totalNet))}</div>
+            </div>
+          </div>
+          <div class="text-[10px] text-center text-[#6e5034]">Total pelanggan: <b>${yData.totalServed}</b> orang • Piala tahun ini: <b>${yData.trophies}</b> 🏆</div>
+        `;
+      }
+
+      // Bind Finance Modal buttons
+      const btnFinHub = document.getElementById('btn-finance-from-hub');
+      if (btnFinHub) btnFinHub.addEventListener('click', () => {
+        if (typeof closeHub === 'function') closeHub();
+        openFinanceModal('monthly');
+      });
+      const btnCloseFin = document.getElementById('btn-close-finance');
+      if (btnCloseFin) btnCloseFin.addEventListener('click', () => {
+        document.getElementById('finance-modal').classList.add('hidden');
+      });
+      const tFinM = document.getElementById('finance-tab-monthly');
+      if (tFinM) tFinM.addEventListener('click', () => { financeActiveTab = 'monthly'; renderFinanceModal(); });
+      const tFinY = document.getElementById('finance-tab-yearly');
+      if (tFinY) tFinY.addEventListener('click', () => { financeActiveTab = 'yearly'; renderFinanceModal(); });
+      // === END FINANCE REPORT ===
+
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-154656';
+      const APP_VERSION = '20261228-155340';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
