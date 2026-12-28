@@ -470,6 +470,13 @@
         </div>
       </div>
 
+      <!-- Lightweight Auto-Update Banner -->
+      <div id="auto-update-banner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[90] max-w-[92vw] px-3 py-2 rounded-2xl bg-[#fffaf0]/95 border-2 border-[#b98249] shadow-lg flex items-center gap-2 text-xs text-[#4a2e16]">
+        <span class="font-semibold whitespace-nowrap">✨ Update baru tersedia!</span>
+        <button id="btn-update-reload" class="px-2.5 py-1 rounded-xl bg-[#4fa94c] hover:bg-[#439140] text-white font-bold whitespace-nowrap cursor-pointer">Simpan & Muat Ulang</button>
+        <button id="btn-update-dismiss" class="px-1.5 py-1 rounded-lg hover:bg-[#efe1c8] text-[#7a5230] font-bold cursor-pointer" title="Nanti saja">✕</button>
+      </div>
+
       <!-- Kairosoft Main Menu Overlay -->
       <div id="welcome-overlay" class="fixed inset-0 z-50 bg-gradient-to-b from-[#1d2c19]/65 via-[#2a1d12]/55 to-[#1a120c]/75 backdrop-blur-[2px] flex items-center justify-center p-4 pb-16 sm:pb-8">
         <div class="main-menu-stage w-full max-w-sm flex flex-col items-center text-center select-none">
@@ -9055,6 +9062,80 @@
       window.addEventListener('resize', () => { resizeCanvas(); });
       window.addEventListener('orientationchange', () => { setTimeout(() => { resizeCanvas(); }, 120); });
 
+      // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
+      const APP_VERSION = '20261228-143358';
+      function initAutoUpdateChecker() {
+        try {
+          if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+          const banner = document.getElementById('auto-update-banner');
+          const btnReload = document.getElementById('btn-update-reload');
+          const btnDismiss = document.getElementById('btn-update-dismiss');
+          if (!banner || !btnReload || !btnDismiss) return;
+
+          let updateFound = false;
+          let checking = false;
+          let lastCheckAt = 0;
+          let timerId = null;
+
+          const safeSaveBeforeReload = () => {
+            const welcome = document.getElementById('welcome-overlay');
+            if (welcome && !welcome.classList.contains('hidden')) return;
+            if (typeof saveGame === 'function') saveGame();
+          };
+
+          btnReload.addEventListener('click', () => {
+            safeSaveBeforeReload();
+            location.reload();
+          });
+          btnDismiss.addEventListener('click', () => {
+            banner.classList.add('hidden');
+          });
+
+          const stopPolling = () => {
+            if (timerId !== null) {
+              clearInterval(timerId);
+              timerId = null;
+            }
+          };
+
+          const checkVersion = async () => {
+            if (updateFound || checking || document.hidden) return;
+            const now = Date.now();
+            if (now - lastCheckAt < 60000) return;
+            lastCheckAt = now;
+            checking = true;
+            const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            const abortTimer = ctrl ? setTimeout(() => ctrl.abort(), 4000) : null;
+            try {
+              const res = await fetch('./version.json?t=' + now, {
+                cache: 'no-store',
+                signal: ctrl ? ctrl.signal : undefined
+              });
+              if (!res.ok) return;
+              const data = await res.json();
+              if (data && data.version && String(data.version) !== APP_VERSION) {
+                updateFound = true;
+                stopPolling();
+                safeSaveBeforeReload();
+                banner.classList.remove('hidden');
+              }
+            } catch (e) {
+              // Diam saja saat offline atau version.json belum ada
+            } finally {
+              if (abortTimer) clearTimeout(abortTimer);
+              checking = false;
+            }
+          };
+
+          timerId = setInterval(checkVersion, 120000);
+          document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) checkVersion();
+          });
+          window.addEventListener('beforeunload', stopPolling, { once: true });
+        } catch (e) {}
+      }
+      // === END AUTO-UPDATE CHECKER ===
+
       window.onload = () => {
         loadGame();
         if (!state.dailyOrders || !state.dailyOrders.length) state.dailyOrders = generateDailyOrders();
@@ -9065,6 +9146,7 @@
         setTool('hand');
         updateHUD();
         startPhaserEngine();
+        initAutoUpdateChecker();
       };
     })();
   </script>
