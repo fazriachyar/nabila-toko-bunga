@@ -319,12 +319,13 @@
           <span id="hud-season-icon" class="text-[11px] sm:text-xs">🌸</span>
           <span id="hud-day" class="kairo-stroke-blue text-[10px] sm:text-xs whitespace-nowrap">10 Mar</span>
         </button>
-        <button id="btn-speed" class="cozy-btn kairo-btn-cream flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-extrabold shrink-0" title="Kecepatan waktu (1x / 2x)">
+        <button id="btn-speed" class="cozy-btn kairo-btn-cream flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-extrabold shrink-0" title="Kecepatan waktu (1x / 2x / 3x) • Ketuk untuk ubah">
           <span id="hud-weather-icon" class="text-[11px] sm:text-xs">☀️</span>
           <span id="hud-clock" class="text-[#4a260a] text-[10px] sm:text-xs">07:00</span>
+          <span id="hud-phase-tag" class="hidden min-[380px]:inline px-1 rounded bg-[#f5e3c3] text-[#6b3e12] text-[9px] sm:text-[10px] font-black">Pagi</span>
           <span id="hud-speed-tag" class="px-1 rounded bg-[#e8a63c] text-white text-[9px] sm:text-[10px] font-black">1x</span>
         </button>
-        <button id="btn-shop-open" type="button" class="cozy-btn flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 shrink-0 transition" title="Buka atau Tutup Toko (bisa buka lebih awal!)">
+        <button id="btn-shop-open" type="button" class="cozy-btn flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 shrink-0 transition" title="Jadwal Otomatis: Buka 08:30 – Tutup 18:30 (Ketuk untuk buka/tutup manual)">
           <span id="hud-open-dot" class="text-[10px]">🔴</span>
           <span id="hud-open-label">Tutup</span>
         </button>
@@ -2734,7 +2735,7 @@
       }
 
       const state = {
-        started: false, shopOpen: false, day: 1, calYear: 1, calMonth: 3, calDate: 10, seasonIndex: 1, seasonCount: 1,
+        started: false, shopOpen: false, autoOpenedToday: false, autoClosedToday: false, manualShopOverride: false, day: 1, calYear: 1, calMonth: 3, calDate: 10, seasonIndex: 1, seasonCount: 1,
         weather: 'Cerah', tomorrowWeather: 'Berangin', gameSpeed: 1,
         timeMinutes: 420, money: 60000, reputation: 0, starRating: 0.0, rp: 10, fertilizer: 2,
         potLayoutMode: false, selectedPotForMove: null, staff: [], trophies: [], enteredContests: [], builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
@@ -2770,6 +2771,17 @@
         nextSpawnTimer: 21.0, doorSwing: 0, bellHop: 0, activeCustomerForBouquet: null,
         bouquetDraft: { selectedUids: [], wrapId: 'kraft' }
       };
+
+      const SHOP_OPEN_MIN = 510;   // 08:30 otomatis buka
+      const SHOP_CLOSE_MIN = 1110; // 18:30 otomatis tutup
+      const DAY_END_MIN = 1290;    // 21:30 selesai hari (termasuk suasana malam)
+
+      function getDayPhase(mins) {
+        if (mins < 630) return { key: 'pagi', label: 'Pagi', icon: '🌅', bg: '#fde9c2', color: '#7a440d' };
+        if (mins < 930) return { key: 'siang', label: 'Siang', icon: '☀️', bg: '#fff4b8', color: '#8a5200' };
+        if (mins < 1110) return { key: 'sore', label: 'Sore', icon: '🌇', bg: '#ffd4ad', color: '#8f300a' };
+        return { key: 'malam', label: 'Malam', icon: '🌙', bg: '#2c366b', color: '#ffe89e' };
+      }
 
       function rollWeatherForSeason(sIdx) {
         const pool = SEASONS[sIdx % SEASONS.length].weatherPool;
@@ -6762,7 +6774,10 @@
           AudioFX.playFanfare();
         }
         state.timeMinutes = 420;
-        state.shopOpen = false; // Morning prep time: tend orchids or open early!
+        state.shopOpen = false; // Morning prep time: auto-opens at 08:30 (or open early manually!)
+        state.autoOpenedToday = false;
+        state.autoClosedToday = false;
+        state.manualShopOverride = false;
         state.feverTimer = 0;
         state.dailyStats = { customersServed: 0, income: 0, expense: getDailyExpense() };
 
@@ -6800,9 +6815,11 @@
         document.getElementById('summary-modal').classList.add('hidden');
         updateHUD(); saveGame();
         const evToday = getAnnualEvent();
+        const wIconMorn = ({ Cerah: '☀️', Hujan: '🌧️', Berawan: '⛅', Berangin: '🍃' })[state.weather] || '🌤️';
+        const rainNote = state.weather === 'Hujan' ? ' • Pot otomatis basah!' : '';
         showToast(evToday
-          ? `${evToday.icon} EVENT TAHUNAN: ${evToday.name}! (+${evToday.rp}💡RP) Ketuk banner untuk ikut 🏆 Kontes!`
-          : `Selamat pagi! ${state.calDate} ${MONTHS_FULL[state.calMonth - 1]} Th.${state.calYear} — Toko masih TUTUP (waktu siap-siap kebun, atau ketuk Buka lebih awal!).`);
+          ? `${evToday.icon} EVENT TAHUNAN: ${evToday.name}! (+${evToday.rp}💡RP) Cuaca ${wIconMorn} ${state.weather}. Ketuk banner untuk ikut 🏆 Kontes!`
+          : `🌅 Pagi! ${state.calDate} ${MONTHS_FULL[state.calMonth - 1]} • ${wIconMorn} ${state.weather}${rainNote} • Jadwal toko 08:30–18:30.`);
         if (_closedYearSnap) {
           openFinanceModal('yearly', _closedMonthSnap, _closedYearSnap);
           if (typeof AudioFX !== 'undefined' && AudioFX.playFanfare) AudioFX.playFanfare();
@@ -6834,7 +6851,18 @@
         const hh = String(Math.floor(state.timeMinutes / 60)).padStart(2, '0');
         const mm = String(Math.floor(state.timeMinutes % 60)).padStart(2, '0');
         document.getElementById('hud-clock').textContent = `${hh}:${mm}`;
-        document.getElementById('hud-speed-tag').textContent = `${state.gameSpeed}x`;
+        const phase = getDayPhase(state.timeMinutes);
+        const phaseEl = document.getElementById('hud-phase-tag');
+        if (phaseEl) {
+          phaseEl.textContent = (window.innerWidth >= 640) ? `${phase.icon} ${phase.label}` : phase.label;
+          phaseEl.style.backgroundColor = phase.bg;
+          phaseEl.style.color = phase.color;
+        }
+        const spdBtn = document.getElementById('btn-speed');
+        if (spdBtn) spdBtn.title = `Cuaca: ${state.weather} • ${phase.label} (${hh}:${mm}) • Kecepatan ${state.gameSpeed}x (Ketuk: 1x/2x/3x)`;
+        const spdTag = document.getElementById('hud-speed-tag');
+        spdTag.textContent = `${state.gameSpeed}x`;
+        spdTag.style.backgroundColor = state.gameSpeed === 3 ? '#d94826' : (state.gameSpeed === 2 ? '#e07b1a' : '#e8a63c');
         document.getElementById('hud-money').textContent = fmtRp(state.money);
         const rEl = document.getElementById('hud-rating');
         if (rEl) rEl.textContent = (state.starRating || 0).toFixed(1);
@@ -6873,14 +6901,21 @@
         const openDot = document.getElementById('hud-open-dot');
         const openLbl = document.getElementById('hud-open-label');
         if (openBtn && openDot && openLbl) {
+          const isWide = window.innerWidth >= 640;
+          const isLate = state.timeMinutes >= SHOP_CLOSE_MIN;
+          const isPreOpen = state.timeMinutes < SHOP_OPEN_MIN;
           if (state.shopOpen) {
-            openDot.textContent = '🟢';
-            openLbl.textContent = 'Buka';
-            openBtn.className = 'cozy-btn flex items-center gap-1 px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#25591f] bg-gradient-to-b from-[#6fd160] to-[#42943b] text-white shrink-0 transition';
+            openDot.textContent = isLate ? '🌙' : '🟢';
+            openLbl.textContent = isLate ? (isWide ? 'Lembur' : 'Lembur') : (isWide ? 'Buka • 08:30–18:30' : 'Buka');
+            openBtn.className = isLate
+              ? 'cozy-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#312e81] bg-gradient-to-b from-[#6366f1] to-[#4338ca] text-white shrink-0 transition'
+              : 'cozy-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#25591f] bg-gradient-to-b from-[#6fd160] to-[#42943b] text-white shrink-0 transition';
           } else {
-            openDot.textContent = '🔴';
-            openLbl.textContent = 'Tutup';
-            openBtn.className = 'cozy-btn flex items-center gap-1 px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#8c3229] bg-gradient-to-b from-[#fff2eb] to-[#f7c5b8] text-[#7a1e15] shrink-0 transition';
+            openDot.textContent = isLate ? '🌙' : '🔴';
+            openLbl.textContent = isPreOpen
+              ? (isWide ? 'Tutup • Buka 08:30' : '08:30')
+              : (isLate ? (isWide ? 'Tutup Malam' : 'Tutup') : 'Tutup');
+            openBtn.className = 'cozy-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#8c3229] bg-gradient-to-b from-[#fff2eb] to-[#f7c5b8] text-[#7a1e15] shrink-0 transition';
           }
         }
 
@@ -7529,28 +7564,119 @@
 
       function drawWeatherAndLighting(t) {
         const season = SEASONS[state.seasonIndex];
+        const mins = state.timeMinutes;
         ctx.fillStyle = season.skyTint;
         ctx.fillRect(0, 0, W, H);
 
-        state.ambientFlies.forEach(p => {
-          const isoPt = worldToIso(p.x, p.y, 14 * S); const px = Math.round(isoPt.x), py = Math.round(isoPt.y);
-          if (state.weather === 'Hujan') {
-            ctx.fillStyle = 'rgba(180, 218, 250, 0.55)';
-            ctx.fillRect(px, py, 2, 10);
-          } else if (season.name === 'Pancaroba' || state.weather === 'Berangin') {
-            ctx.fillStyle = 'rgba(255, 185, 205, 0.75)';
+        // 1. Weather atmospheric tint & drifting cloud bands (lightweight, mobile-safe)
+        if (state.weather === 'Hujan') {
+          ctx.fillStyle = 'rgba(42, 68, 108, 0.19)';
+          ctx.fillRect(0, 0, W, H);
+        } else if (state.weather === 'Berawan') {
+          ctx.fillStyle = 'rgba(95, 118, 145, 0.13)';
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = 'rgba(55, 72, 96, 0.07)';
+          for (let i = 0; i < 3; i++) {
+            const cx = ((t * 14 + i * (W * 0.42)) % (W + 260)) - 130;
+            const cy = H * (0.22 + i * 0.28);
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 120 * S, 36 * S, -0.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        } else if (state.weather === 'Cerah' && mins >= 540 && mins <= 960) {
+          ctx.fillStyle = 'rgba(255, 244, 196, 0.06)';
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // 2. Weather particles (Rain streaks, Wind petals/leaves, Day pollen, Night fireflies)
+        const isNight = mins >= 1110;
+        if (state.weather === 'Hujan') {
+          ctx.strokeStyle = isNight ? 'rgba(165, 205, 245, 0.48)' : 'rgba(195, 228, 255, 0.62)';
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          state.ambientFlies.forEach((p, idx) => {
+            for (let k = 0; k < 2; k++) {
+              const rx = ((p.x + k * 0.47 + (idx % 3) * 0.13) % 1) * W;
+              const ry = ((p.y + k * 0.53) % 1) * H;
+              ctx.moveTo(rx, ry);
+              ctx.lineTo(rx - 4, ry + 13);
+            }
+          });
+          ctx.stroke();
+        } else if (state.weather === 'Berangin' || season.name === 'Pancaroba') {
+          state.ambientFlies.forEach((p, idx) => {
+            const isoPt = worldToIso(p.x, p.y, 16 * S);
+            const px = Math.round(isoPt.x), py = Math.round(isoPt.y);
+            ctx.fillStyle = (idx % 2 === 0) ? 'rgba(255, 185, 205, 0.82)' : 'rgba(138, 212, 120, 0.78)';
             ctx.fillRect(px, py, 4, 3);
-          } else {
-            const alpha = 0.25 + 0.25 * Math.sin(t * 2 + p.phase);
+          });
+        } else if (isNight) {
+          // Warm glowing fireflies (kunang-kunang) over the night garden
+          state.ambientFlies.forEach(p => {
+            const isoPt = worldToIso(p.x, p.y, 12 * S);
+            const px = Math.round(isoPt.x), py = Math.round(isoPt.y);
+            const pulse = 0.35 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.5 + p.phase));
+            ctx.fillStyle = `rgba(255, 240, 140, ${pulse * 0.32})`;
+            ctx.beginPath(); ctx.arc(px, py, 5 * S, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(255, 250, 185, ${pulse})`;
+            ctx.fillRect(px - 1, py - 1, 2.5, 2.5);
+          });
+        } else {
+          state.ambientFlies.forEach(p => {
+            const isoPt = worldToIso(p.x, p.y, 14 * S);
+            const px = Math.round(isoPt.x), py = Math.round(isoPt.y);
+            const alpha = 0.22 + 0.22 * Math.sin(t * 2 + p.phase);
             ctx.fillStyle = `rgba(255, 245, 185, ${alpha})`;
             ctx.fillRect(px, py, p.size, p.size);
-          }
-        });
+          });
+        }
 
-        if (state.timeMinutes > 930) {
-          const k = Math.min(1, (state.timeMinutes - 930) / 270);
-          ctx.fillStyle = `rgba(48, 28, 56, ${k * 0.28})`;
+        // 3. Smooth Day / Afternoon / Dusk / Night Lighting Cycle (07:00 -> 21:30)
+        if (mins < 570) {
+          // Crisp warm sunrise (07:00 -> 09:30)
+          const k = 1 - Math.max(0, Math.min(1, (mins - 420) / 150));
+          ctx.fillStyle = `rgba(255, 214, 152, ${k * 0.13})`;
           ctx.fillRect(0, 0, W, H);
+        } else if (mins >= 930 && mins < 1110) {
+          // Golden-amber afternoon / sunset (15:30 -> 18:30)
+          const k = (mins - 930) / 180;
+          const warmAlpha = Math.sin(k * Math.PI) * 0.20;
+          ctx.fillStyle = `rgba(255, 138, 56, ${warmAlpha})`;
+          ctx.fillRect(0, 0, W, H);
+          if (k > 0.45) {
+            const duskK = (k - 0.45) / 0.55;
+            ctx.fillStyle = `rgba(38, 28, 68, ${duskK * 0.24})`;
+            ctx.fillRect(0, 0, W, H);
+          }
+        } else if (mins >= 1110) {
+          // Cozy deep indigo night (18:30 -> 21:30)
+          const k = Math.min(1, (mins - 1110) / 120);
+          ctx.fillStyle = `rgba(18, 24, 58, ${0.26 + k * 0.20})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // 4. Warm Lamp & Shop Window Glow Pools at Dusk & Night (17:00+)
+        if (mins >= 1020) {
+          const glowK = Math.min(1, (mins - 1020) / 110);
+          const drawWarmGlow = (gx, gy, r, strength) => {
+            ctx.fillStyle = `rgba(255, 214, 102, ${0.13 * glowK * strength})`;
+            ctx.beginPath(); ctx.arc(gx, gy, r, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(255, 238, 165, ${0.18 * glowK * strength})`;
+            ctx.beginPath(); ctx.arc(gx, gy, r * 0.48, 0, Math.PI * 2); ctx.fill();
+          };
+          // 4 vintage streetlamps along sidewalk
+          [0.06, 0.36, 0.68, 0.95].forEach(lx => {
+            const pt = worldToIso(lx, 0.878);
+            drawWarmGlow(Math.round(pt.x), Math.round(pt.y - 32 * S), 34 * S, 1.0);
+          });
+          // Flower shop warm interior & doorway glow (brighter when open!)
+          const sb = getShopBounds();
+          const doorPt = worldToIso(sb.x + sb.w * 0.5, sb.y + sb.h * 0.88, 16 * S);
+          drawWarmGlow(Math.round(doorPt.x), Math.round(doorPt.y), (state.shopOpen ? 52 : 32) * S, state.shopOpen ? 1.15 : 0.65);
+          // Greenhouse cozy glow
+          const gb = getGreenhouseBounds();
+          const ghPt = worldToIso(gb.x + gb.w * 0.5, gb.y + gb.h * 0.55, 16 * S);
+          drawWarmGlow(Math.round(ghPt.x), Math.round(ghPt.y), 44 * S, 0.75);
         }
       }
 
@@ -7605,8 +7731,9 @@
         if (!state.started) return;
 
         state.ambientFlies.forEach(p => {
-          if (state.weather === 'Hujan') { p.y += dt * 0.65; p.x -= dt * 0.08; }
-          else { p.y += dt * 0.04; p.x += Math.sin(performance.now() * 0.001 + p.phase) * dt * 0.02; }
+          if (state.weather === 'Hujan') { p.y += dt * 0.85; p.x -= dt * 0.14; }
+          else if (state.weather === 'Berangin') { p.y += dt * 0.09; p.x += dt * 0.16; }
+          else { p.y += dt * 0.04; p.x += Math.sin(performance.now() * 0.001 + p.phase) * dt * 0.025; }
           if (p.y > 1) { p.y = 0; p.x = Math.random(); }
           if (p.x < 0) p.x = 1;
           if (p.x > 1) p.x = 0;
@@ -7621,9 +7748,29 @@
         if (isAnyModalOpen()) return;
 
         dt = dt * (state.gameSpeed || 1);
-        state.timeMinutes += dt * 2.1;
-        if (state.timeMinutes >= 1200) {
-          state.timeMinutes = 1200;
+        state.timeMinutes += dt * 5.8;
+
+        // Jadwal otomatis Jam Buka (08:30) & Jam Tutup (18:30)
+        if (!state.autoOpenedToday && state.timeMinutes >= SHOP_OPEN_MIN && state.timeMinutes < SHOP_CLOSE_MIN) {
+          state.autoOpenedToday = true;
+          if (!state.shopOpen && !state.manualShopOverride) {
+            state.shopOpen = true;
+            state.nextSpawnTimer = Math.min(state.nextSpawnTimer, 2.5);
+            if (typeof AudioFX !== 'undefined' && AudioFX.playBell) AudioFX.playBell();
+            showToast('🔔 Jam Buka 08:30! Toko otomatis dibuka (Jadwal 08:30–18:30).');
+          }
+        }
+        if (!state.autoClosedToday && state.timeMinutes >= SHOP_CLOSE_MIN) {
+          state.autoClosedToday = true;
+          if (state.shopOpen) {
+            state.shopOpen = false;
+            if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+            showToast('🌙 Jam Tutup 18:30! Pelanggan baru berhenti datang — waktunya beres-beres malam atau buka lembur.');
+          }
+        }
+
+        if (state.timeMinutes >= DAY_END_MIN) {
+          state.timeMinutes = DAY_END_MIN;
           openEndOfDayModal();
           return;
         }
@@ -9520,23 +9667,27 @@
       if (btnShopOpen) btnShopOpen.addEventListener('click', () => {
         AudioFX.init();
         state.shopOpen = !state.shopOpen;
+        state.manualShopOverride = true;
         if (state.shopOpen) {
           AudioFX.playBell();
-          state.nextSpawnTimer = Math.min(state.nextSpawnTimer, 3.5);
-          const isEarly = state.timeMinutes < 510;
-          showToast(isEarly
-            ? '🟢 Toko dibuka lebih awal! Pelanggan pagi mulai berdatangan!'
-            : '🟢 Toko Buka! Pelanggan siap datang!');
+          state.nextSpawnTimer = Math.min(state.nextSpawnTimer, 3.0);
+          if (state.timeMinutes < SHOP_OPEN_MIN) {
+            showToast('🟢 Toko dibuka lebih awal! Pelanggan pagi mulai berdatangan (jadwal otomatis 08:30).');
+          } else if (state.timeMinutes >= SHOP_CLOSE_MIN) {
+            showToast('🌙 Buka Lembur Malam! Pelanggan malam masih bisa mampir sampai 21:30.');
+          } else {
+            showToast('🟢 Toko Buka! Pelanggan siap datang (tutup otomatis 18:30).');
+          }
         } else {
           AudioFX.playPlant();
-          showToast('🔴 Toko Tutup — Waktunya Nabila & Fazri siap-siap di kebun anggrek!');
+          showToast('🔴 Toko Tutup — Waktunya Nabila & staf siap-siap di kebun anggrek!');
         }
         updateHUD(); saveGame();
       });
       document.getElementById('btn-speed').addEventListener('click', () => {
-        state.gameSpeed = state.gameSpeed === 1 ? 2 : 1;
+        state.gameSpeed = state.gameSpeed === 1 ? 2 : (state.gameSpeed === 2 ? 3 : 1);
         AudioFX.playPlant();
-        showToast(`Kecepatan waktu: ${state.gameSpeed}x`);
+        showToast(`⏩ Kecepatan waktu: ${state.gameSpeed}x`);
         updateHUD();
       });
       const btnFazriDock = document.getElementById('btn-fazri-modal'); if (btnFazriDock) btnFazriDock.addEventListener('click', openFazriModal);
@@ -10725,7 +10876,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-171946';
+      const APP_VERSION = '20261228-173326';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
