@@ -377,9 +377,9 @@
         ⚡ FEVER! 60d
       </div>
       <!-- Floating Build Placement Mode Banner -->
-      <div id="build-mode-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 kairo-stat-pill text-[#4a260a] px-3 py-1.5 rounded-full text-xs font-extrabold shadow-md flex items-center gap-2 max-w-[94vw]">
+      <div id="build-mode-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-40 kairo-stat-pill text-[#4a260a] px-3 py-1.5 rounded-full text-xs font-extrabold shadow-lg flex items-center gap-2 max-w-[94vw]" style="display:none;">
         <span id="build-mode-label" class="truncate">🏗️ Ketuk lokasi untuk memasang item</span>
-        <button id="btn-cancel-build-mode" class="cozy-btn kairo-btn-cream px-2.5 py-0.5 rounded-full text-[11px] font-black shrink-0">✕ Batal</button>
+        <button id="btn-cancel-build-mode" type="button" class="cozy-btn px-3 py-1 rounded-full bg-gradient-to-b from-[#e85d4a] to-[#bd3422] border-2 border-[#6e1a0f] text-white text-[11px] font-black shrink-0">✕ Batal</button>
       </div>
       <!-- Floating Greenhouse Pot Layout Mode Banner -->
       <div id="pot-layout-banner" class="hidden absolute top-2.5 left-1/2 -translate-x-1/2 z-20 bg-[#fff8e6]/95 border border-[#d6a94b] text-[#593c08] px-3 py-1.5 rounded-full text-xs font-semibold shadow-md flex items-center gap-2 max-w-[94vw]">
@@ -1874,12 +1874,31 @@
         const active = !!(itemTypeId || movingUid);
         const banner = document.getElementById('build-mode-banner');
         const lbl = document.getElementById('build-mode-label');
-        if (banner) banner.classList.toggle('hidden', !active);
+        if (banner) {
+          banner.classList.toggle('hidden', !active);
+          banner.style.display = active ? 'flex' : 'none';
+        }
         if (active && lbl) {
           const def = BUILD_CATALOG.find(d => d.id === itemTypeId);
           lbl.textContent = movingUid
             ? `📐 Pindah ${def ? def.short : 'Item'}: ketuk petak hijau/emas`
             : `🏗️ Pasang ${def ? def.short : 'Item'} (${def ? def.zoneLabel : ''}): ketuk petak hijau/emas!`;
+        }
+        const qBtn = document.getElementById('btn-quick-build');
+        if (qBtn) {
+          if (active) {
+            qBtn.innerHTML = '<span class="text-lg leading-none">✕</span><span class="text-[10px] font-black leading-none tracking-wide">Batal</span>';
+            qBtn.style.background = 'linear-gradient(to bottom, #e85d4a, #bd3422)';
+            qBtn.style.borderColor = '#6e1a0f';
+            qBtn.style.color = '#ffffff';
+            qBtn.title = 'Keluar dari Mode Build';
+          } else {
+            qBtn.innerHTML = '<span class="text-lg leading-none">🏗️</span><span class="text-[10px] font-black leading-none tracking-wide">Build</span>';
+            qBtn.style.background = '';
+            qBtn.style.borderColor = '';
+            qBtn.style.color = '';
+            qBtn.title = 'Buka Menu Build & Dekorasi Toko';
+          }
         }
       }
 
@@ -4366,8 +4385,8 @@
               ctx.restore();
             }
             // Translucent ghost preview of the EXACT item texture on the hovered slot!
-            if (nearestSlot && bDef) {
-              const gPt = worldToIso(nearestSlot.nx, nearestSlot.ny);
+            if (hoveredSlot && bDef) {
+              const gPt = worldToIso(hoveredSlot.nx, hoveredSlot.ny);
               const gTex = getBuildItemCanvas(bDef.id);
               const gH = Math.round(44 * S);
               ctx.save();
@@ -10352,7 +10371,7 @@
       radialBackdropEl.addEventListener('click', (e) => { e.stopPropagation(); });
       window.addEventListener('keydown', (e) => {
         keys[e.code] = true;
-        if (e.code === 'Escape') { closePotRadialMenu(); closeAllModals(); }
+        if (e.code === 'Escape') { setBuildPlacementMode(null, null); setPotLayoutMode(false); closePotRadialMenu(); closeAllModals(); }
       });
       window.addEventListener('keyup', (e) => { keys[e.code] = false; });
       window.addEventListener('blur', () => {
@@ -10537,6 +10556,11 @@
         e.stopPropagation();
         if (!state.started) return;
         AudioFX.init(); AudioFX.playPlant();
+        if (state.buildPlacingTypeId || state.buildMovingUid) {
+          setBuildPlacementMode(null, null);
+          showToast('✕ Keluar dari Mode Build.');
+          return;
+        }
         openBuildModal();
       });
       document.querySelectorAll('#build-subtabs .build-tab-btn').forEach(btn => {
@@ -10547,7 +10571,12 @@
         });
       });
       document.getElementById('btn-close-build').addEventListener('click', () => document.getElementById('build-modal').classList.add('hidden'));
-      document.getElementById('btn-cancel-build-mode').addEventListener('click', () => { setBuildPlacementMode(null, null); showToast('Mode Build dibatalkan.'); });
+      document.getElementById('btn-cancel-build-mode').addEventListener('click', (e) => {
+        e.stopPropagation();
+        setBuildPlacementMode(null, null);
+        AudioFX.playPlant();
+        showToast('✕ Mode Build dibatalkan.');
+      });
       document.getElementById('btn-upgrade-modal').addEventListener('click', () => { closeHub(); openBuildModal('upgrade'); });
       document.getElementById('btn-close-upg').addEventListener('click', () => document.getElementById('upgrade-modal').classList.add('hidden'));
       document.getElementById('btn-close-bq').addEventListener('click', () => {
@@ -11702,7 +11731,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-175211';
+      const APP_VERSION = '20261228-181549';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
