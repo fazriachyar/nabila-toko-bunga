@@ -418,6 +418,17 @@
         </button>
       </div>
 
+      <!-- Co-op Guest (Fazri) Virtual Analog Joystick (only visible when joined as Fazri) -->
+      <div id="fazri-joystick" class="hidden absolute bottom-5 left-4 z-30 select-none touch-none" style="width:104px;height:104px;">
+        <div id="fazri-joy-base" class="w-full h-full rounded-full bg-[#2a190d]/45 border-2 border-[#ffefc8]/80 flex items-center justify-center shadow-lg relative">
+          <div class="text-[9px] font-black text-[#ffefc8]/70 absolute top-1.5 pointer-events-none">▲</div>
+          <div class="text-[9px] font-black text-[#ffefc8]/70 absolute bottom-1.5 pointer-events-none">▼</div>
+          <div class="text-[9px] font-black text-[#ffefc8]/70 absolute left-2 pointer-events-none">◀</div>
+          <div class="text-[9px] font-black text-[#ffefc8]/70 absolute right-2 pointer-events-none">▶</div>
+          <div id="fazri-joy-knob" class="w-11 h-11 rounded-full bg-gradient-to-b from-[#6db9f2] to-[#266fb0] border-2 border-[#fff6dc] shadow-md flex items-center justify-center text-sm pointer-events-none" style="transform:translate(0px,0px);">🧑</div>
+        </div>
+      </div>
+
       <!-- Bottom-Right Quick Action Buttons: Build + Aksi -->
       <div class="absolute bottom-5 right-4 sm:bottom-5 sm:right-6 z-20 flex items-center gap-2.5">
         <button id="btn-quick-build" type="button" class="cozy-btn kairo-btn-cream w-13 h-13 sm:w-14 sm:h-14 rounded-full flex flex-col items-center justify-center gap-0.5 border-2 border-[#8f5818] bg-gradient-to-b from-[#ffe89e] to-[#f0b94a] text-[#4a260a] shadow-lg" style="width:52px;height:52px;" title="Buka Menu Build & Dekorasi Toko">
@@ -3089,6 +3100,36 @@
           if (hudBar) hudBar.classList.add('hidden');
           if (hubSt) hubSt.textContent = fbReady ? 'Siap Main ›' : 'Offline ›';
         }
+
+        // Toggle Guest (Fazri) Mode vs Host/Solo (Nabila) Mode controls cleanly!
+        const isGuest = (coop.role === 'guest');
+        const joyEl = document.getElementById('fazri-joystick');
+        if (joyEl) joyEl.classList.toggle('hidden', !isGuest);
+
+        // Hide Nabila-only management buttons while controlling Fazri
+        ['btn-quick-build', 'btn-next-day', 'btn-menu-hub'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.classList.toggle('hidden', isGuest);
+        });
+        // Make Host-only header controls read-only for Guest
+        ['btn-shop-open', 'btn-speed', 'btn-calendar-modal'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.style.pointerEvents = isGuest ? 'none' : '';
+            el.style.opacity = isGuest ? '0.88' : '';
+          }
+        });
+        // Transform bottom-right Aksi FAB for Fazri vs Nabila
+        const radBtn = document.getElementById('btn-radial-hub');
+        if (radBtn) {
+          if (isGuest) {
+            radBtn.innerHTML = '<span class="text-lg leading-none">🧑</span><span class="text-[10px] font-black leading-none tracking-wide">Bantu</span>';
+            radBtn.title = 'Aksi cepat Fazri (siram/panen pot terdekat atau sapa pelanggan)';
+          } else {
+            radBtn.innerHTML = '<span class="text-lg leading-none">🌸</span><span class="text-[10px] font-black leading-none tracking-wide">Aksi</span>';
+            radBtn.title = 'Buka Menu Aksi Melingkar (atau ketuk Nabila, Fazri, Jo, Pot, Pelanggan)';
+          }
+        }
       }
 
       function sanitizeForFirebase(obj) {
@@ -3505,6 +3546,18 @@
           };
           hStateRef.on('value', onHostState);
           coop.listeners.push({ ref: hStateRef, event: 'value', cb: onHostState });
+
+          // Reset Fazri local control state & disable any Nabila edit modes
+          setBuildPlacementMode(null, null);
+          setPotLayoutMode(false);
+          closePotRadialMenu();
+          closeAllModals();
+          state.fazri.ridingScooter = false;
+          state.fazri.activeErrand = null;
+          state.fazri.waypoints = [];
+          state.fazri.pendingAction = null;
+          state.fazri.x = 0.50;
+          state.fazri.y = getZones().shopEnd + 0.06;
 
           AudioFX.init();
           if (typeof AudioFX !== 'undefined' && AudioFX.playBell) AudioFX.playBell();
@@ -8414,41 +8467,59 @@
 
         if (isAnyModalOpen()) return;
 
-        // ---- CO-OP GUEST MODE (FAZRI DIRECT CONTROL) ----
+        // ---- CO-OP GUEST MODE (FAZRI FREE 360° MOVEMENT: JOYSTICK + WASD + TAP) ----
         if (coop.role === 'guest') {
           const fz = state.fazri;
-          unstickActor(fz);
+          fz.ridingScooter = false;
           if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
           if (state.nabila.bubbleTimer > 0) state.nabila.bubbleTimer = Math.max(0, state.nabila.bubbleTimer - dt);
-          let gx = 0, gy = 0;
-          if (keys['ArrowUp'] || keys['KeyW']) { gx -= 0.7; gy -= 0.7; }
-          if (keys['ArrowDown'] || keys['KeyS']) { gx += 0.7; gy += 0.7; }
-          if (keys['ArrowLeft'] || keys['KeyA']) { gx -= 0.7; gy += 0.7; }
-          if (keys['ArrowRight'] || keys['KeyD']) { gx += 0.7; gy -= 0.7; }
-          const gSpd = 0.28;
+
+          // Combine Keyboard (WASD/Arrows) + Mobile Virtual Joystick (screen-space -> isometric world-space!)
+          let sxIn = 0, syIn = 0;
+          if (keys['ArrowUp'] || keys['KeyW']) syIn -= 1;
+          if (keys['ArrowDown'] || keys['KeyS']) syIn += 1;
+          if (keys['ArrowLeft'] || keys['KeyA']) sxIn -= 1;
+          if (keys['ArrowRight'] || keys['KeyD']) sxIn += 1;
+          if (fazriJoy.active && (Math.abs(fazriJoy.dx) > 0.08 || Math.abs(fazriJoy.dy) > 0.08)) {
+            sxIn = fazriJoy.dx;
+            syIn = fazriJoy.dy;
+          }
+          // Convert screen-space joystick/key vector to isometric world axes:
+          // isoX ~ (wx - wy), isoY ~ (wx + wy)  =>  wx ~ (sxIn + syIn), wy ~ (syIn - sxIn)
+          let gx = sxIn + syIn;
+          let gy = syIn - sxIn;
+          const gSpd = 0.32;
           let gMoving = false;
-          if (gx !== 0 || gy !== 0) {
+          const moveFazriFree = (nxTarget, nyTarget) => {
+            // Free exploration across entire village yard, sidewalk, shop, and greenhouse!
+            fz.x = Math.max(-0.30, Math.min(1.30, nxTarget));
+            fz.y = Math.max(0.06, Math.min(0.89, nyTarget));
+          };
+
+          if (Math.abs(gx) > 0.01 || Math.abs(gy) > 0.01) {
             const len = Math.hypot(gx, gy);
-            if (Math.abs(gx) > Math.abs(gy)) { fz.facing = 'side'; fz.flip = gx < 0 ? -1 : 1; }
-            else { fz.facing = gy < 0 ? 'up' : 'down'; fz.flip = 1; }
-            moveActorWithCollision(fz, fz.x + (gx / len) * gSpd * dt, fz.y + (gy / len) * gSpd * dt, true);
+            const mag = Math.min(1, Math.hypot(sxIn, syIn));
+            const vx = (gx / len) * gSpd * mag;
+            const vy = (gy / len) * gSpd * mag;
+            if (Math.abs(sxIn) > Math.abs(syIn) * 0.85) { fz.facing = 'side'; fz.flip = sxIn < 0 ? -1 : 1; }
+            else { fz.facing = syIn < 0 ? 'up' : 'down'; fz.flip = 1; }
+            moveFazriFree(fz.x + vx * dt, fz.y + vy * dt);
             fz.waypoints = []; fz.pendingAction = null;
-            fz.walkCycle += dt * 9.5;
+            fz.walkCycle += dt * 10.0;
             gMoving = true;
           } else if (fz.waypoints && fz.waypoints.length > 0) {
             const wp = fz.waypoints[0];
             const dist = Math.hypot(wp.x - fz.x, wp.y - fz.y);
             if (dist <= 0.018) {
-              moveActorWithCollision(fz, wp.x, wp.y, true);
+              moveFazriFree(wp.x, wp.y);
               fz.waypoints.shift();
             } else {
               const vx = wp.x - fz.x, vy = wp.y - fz.y;
-              if (Math.abs(vx) > Math.abs(vy) * 1.05) { fz.facing = 'side'; fz.flip = vx < 0 ? -1 : 1; }
-              else { fz.facing = vy < 0 ? 'up' : 'down'; fz.flip = 1; }
-              const prevFx = fz.x, prevFy = fz.y;
-              moveActorWithCollision(fz, fz.x + (vx / dist) * gSpd * dt, fz.y + (vy / dist) * gSpd * dt, true);
-              if (Math.hypot(fz.x - prevFx, fz.y - prevFy) < 0.0005) fz.waypoints.shift();
-              fz.walkCycle += dt * 9.5;
+              const isoDx = vx - vy, isoDy = vx + vy;
+              if (Math.abs(isoDx) > Math.abs(isoDy) * 0.85) { fz.facing = 'side'; fz.flip = isoDx < 0 ? -1 : 1; }
+              else { fz.facing = isoDy < 0 ? 'up' : 'down'; fz.flip = 1; }
+              moveFazriFree(fz.x + (vx / dist) * gSpd * dt, fz.y + (vy / dist) * gSpd * dt);
+              fz.walkCycle += dt * 10.0;
               gMoving = true;
             }
           } else if (fz.pendingAction) {
@@ -8705,10 +8776,10 @@
         // ---- FAZRI ASSISTANT AI (OR REMOTE PARTNER CONTROL IN CO-OP!) ----
         const fz = state.fazri;
         if (state.nabila.bubbleTimer > 0) state.nabila.bubbleTimer = Math.max(0, state.nabila.bubbleTimer - dt);
-        if (!fz.ridingScooter) unstickActor(fz);
+        const isCoopFazriControlled = (coop.role === 'host' && coop.partnerOnline);
+        if (!fz.ridingScooter && !isCoopFazriControlled) unstickActor(fz);
         if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
         if (fz.pitchCooldown > 0) fz.pitchCooldown = Math.max(0, fz.pitchCooldown - dt);
-        const isCoopFazriControlled = (coop.role === 'host' && coop.partnerOnline);
         if (isCoopFazriControlled) {
           fz.ridingScooter = false;
           if (coop.remoteFazriTarget) {
@@ -10086,13 +10157,65 @@
       // ============================================================
       function handleCanvasPointer(clientX, clientY) {
         if (!state.started) return;
-        if (state.nabila.inTown) { showToast('🗺️ Nabila sedang di kota. Klik "Pulang" untuk kembali mengelola toko!'); return; }
         AudioFX.init();
         const rect = canvas.getBoundingClientRect();
         const sx = ((clientX - rect.left) / rect.width) * W;
         const sy = ((clientY - rect.top) / rect.height) * H;
         const wPos = isoToWorld(sx, sy);
         const nx = wPos.nx, ny = wPos.ny;
+
+        // CO-OP GUEST (FAZRI) EXCLUSIVE CONTROLS — Nabila, Build Mode & Fazri AI Wheel are DISABLED!
+        if (coop.role === 'guest') {
+          const fz = state.fazri;
+          // 1. Tap Jo -> Fazri pets Jo
+          const jIsoG = worldToIso(state.cat.x, state.cat.y);
+          if (Math.hypot(sx - jIsoG.x, sy - (jIsoG.y - 10 * S)) < Math.max(24, 26 * S)) {
+            fz.waypoints = [{ x: state.cat.x, y: Math.min(0.86, state.cat.y + 0.04) }];
+            fz.pendingAction = () => {
+              sendCoopAction({ type: 'pet_jo' });
+              spawnBurst(state.cat.x, state.cat.y - 0.02, '#ff8fab', 6, 'heart');
+              fz.bubbleText = 'Meong Jo! 😻'; fz.bubbleTimer = 2.2;
+            };
+            return;
+          }
+          // 2. Tap Waiting Customer -> Fazri walks over & greets/serves!
+          for (const c of state.customers) {
+            if (c.phase === 'waiting') {
+              const cIsoG = worldToIso(c.x, c.y);
+              if (Math.hypot(sx - cIsoG.x, sy - (cIsoG.y - 24 * S)) < Math.max(36, 40 * S)) {
+                fz.waypoints = [{ x: c.x, y: Math.max(0.08, c.y - 0.04) }];
+                fz.pendingAction = () => {
+                  sendCoopAction({ type: 'customer', custId: c.id });
+                  fz.bubbleText = 'Siap melayani! 💐'; fz.bubbleTimer = 2.2;
+                  if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+                };
+                return;
+              }
+            }
+          }
+          // 3. Tap Greenhouse Pot -> Fazri walks over & auto-waters / harvests / cleans / plants!
+          const potHitG = Math.max(28, 30 * S);
+          for (const item of getPotPositions()) {
+            const pIsoG = worldToIso(item.x, item.y);
+            if (Math.hypot(sx - pIsoG.x, sy - (pIsoG.y - 16 * S)) < potHitG) {
+              const tx = item.x, ty = Math.min(getZones().ghEnd - 0.03, item.y + 0.04);
+              fz.waypoints = [{ x: tx, y: ty }];
+              fz.pendingAction = () => {
+                sendCoopAction({ type: 'pot', potId: item.pot.id });
+                if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
+              };
+              return;
+            }
+          }
+          // 4. Tap anywhere on the village/shop/greenhouse -> Fazri walks freely directly there!
+          const tx = Math.max(-0.28, Math.min(1.28, nx));
+          const ty = Math.max(0.06, Math.min(0.89, ny));
+          fz.waypoints = [{ x: tx, y: ty }];
+          fz.pendingAction = null;
+          return;
+        }
+
+        if (state.nabila.inTown) { showToast('🗺️ Nabila sedang di kota. Klik "Pulang" untuk kembali mengelola toko!'); return; }
 
         // -1. Build Placement / Move Mode (with isometric grid snapping & overlap check!)
         if (state.buildPlacingTypeId || state.buildMovingUid) {
@@ -10174,53 +10297,6 @@
             openNabilaRadialMenu();
             return;
           }
-        }
-
-        // CO-OP GUEST (FAZRI) DIRECT TAP CONTROLS!
-        if (coop.role === 'guest') {
-          const fz = state.fazri;
-          const jIsoG = worldToIso(state.cat.x, state.cat.y);
-          if (Math.hypot(sx - jIsoG.x, sy - (jIsoG.y - 10 * S)) < Math.max(24, 26 * S)) {
-            fz.waypoints = buildDoorwayPath(fz.x, fz.y, state.cat.x, Math.min(0.84, state.cat.y + 0.04));
-            fz.pendingAction = () => {
-              sendCoopAction({ type: 'pet_jo' });
-              spawnBurst(state.cat.x, state.cat.y - 0.02, '#ff8fab', 6, 'heart');
-              fz.bubbleText = 'Meong Jo! 😻'; fz.bubbleTimer = 2.2;
-            };
-            return;
-          }
-          for (const c of state.customers) {
-            if (c.phase === 'waiting') {
-              const cIsoG = worldToIso(c.x, c.y);
-              if (Math.hypot(sx - cIsoG.x, sy - (cIsoG.y - 24 * S)) < Math.max(36, 40 * S)) {
-                fz.waypoints = buildDoorwayPath(fz.x, fz.y, c.x, Math.max(0.08, c.y - 0.04));
-                fz.pendingAction = () => {
-                  sendCoopAction({ type: 'customer', custId: c.id });
-                  fz.bubbleText = 'Siap melayani! 💐'; fz.bubbleTimer = 2.2;
-                  if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
-                };
-                return;
-              }
-            }
-          }
-          const potHitG = Math.max(28, 30 * S);
-          for (const item of getPotPositions()) {
-            const pIsoG = worldToIso(item.x, item.y);
-            if (Math.hypot(sx - pIsoG.x, sy - (pIsoG.y - 16 * S)) < potHitG) {
-              const tx = item.x, ty = Math.min(getZones().ghEnd - 0.03, item.y + 0.04);
-              fz.waypoints = buildDoorwayPath(fz.x, fz.y, tx, ty);
-              fz.pendingAction = () => {
-                sendCoopAction({ type: 'pot', potId: item.pot.id });
-                if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
-              };
-              return;
-            }
-          }
-          const tx = Math.max(0.06, Math.min(0.94, nx));
-          const ty = Math.max(0.08, Math.min(0.84, ny));
-          fz.waypoints = buildDoorwayPath(fz.x, fz.y, tx, ty);
-          fz.pendingAction = null;
-          return;
         }
 
         // 1. Click Jo -> Circular Radial Pet Wheel!
@@ -10385,10 +10461,95 @@
         panDragging = false; panMoved = false; activePanPointerId = null;
       });
 
+      // Virtual Analog Joystick for Co-op Guest (Fazri)
+      const fazriJoy = { active: false, pointerId: null, dx: 0, dy: 0 };
+      const joyBaseEl = document.getElementById('fazri-joy-base');
+      const joyKnobEl = document.getElementById('fazri-joy-knob');
+      if (joyBaseEl && joyKnobEl) {
+        const updateJoy = (clientX, clientY) => {
+          const rect = joyBaseEl.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          const maxR = rect.width * 0.36;
+          let ox = clientX - cx, oy = clientY - cy;
+          const dist = Math.hypot(ox, oy);
+          if (dist > maxR) { ox = (ox / dist) * maxR; oy = (oy / dist) * maxR; }
+          fazriJoy.dx = ox / maxR;
+          fazriJoy.dy = oy / maxR;
+          joyKnobEl.style.transform = `translate(${Math.round(ox)}px, ${Math.round(oy)}px)`;
+        };
+        const resetJoy = () => {
+          fazriJoy.active = false;
+          fazriJoy.pointerId = null;
+          fazriJoy.dx = 0;
+          fazriJoy.dy = 0;
+          joyKnobEl.style.transform = 'translate(0px, 0px)';
+        };
+        joyBaseEl.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+          fazriJoy.active = true;
+          fazriJoy.pointerId = e.pointerId;
+          if (joyBaseEl.setPointerCapture) try { joyBaseEl.setPointerCapture(e.pointerId); } catch (err) {}
+          updateJoy(e.clientX, e.clientY);
+        });
+        joyBaseEl.addEventListener('pointermove', (e) => {
+          if (!fazriJoy.active || e.pointerId !== fazriJoy.pointerId) return;
+          e.stopPropagation();
+          e.preventDefault();
+          updateJoy(e.clientX, e.clientY);
+        });
+        joyBaseEl.addEventListener('pointerup', (e) => {
+          if (e.pointerId === fazriJoy.pointerId) { e.stopPropagation(); resetJoy(); }
+        });
+        joyBaseEl.addEventListener('pointercancel', (e) => {
+          if (e.pointerId === fazriJoy.pointerId) resetJoy();
+        });
+      }
+
+      function triggerFazriNearbyAction() {
+        const fz = state.fazri;
+        // 1. Nearest waiting customer within reach
+        let nearCust = null, nearCustD = 0.22;
+        state.customers.forEach(c => {
+          if (c.phase !== 'waiting') return;
+          const d = Math.hypot(c.x - fz.x, c.y - fz.y);
+          if (d < nearCustD) { nearCustD = d; nearCust = c; }
+        });
+        if (nearCust) {
+          sendCoopAction({ type: 'customer', custId: nearCust.id });
+          fz.bubbleText = 'Siap melayani! 💐'; fz.bubbleTimer = 2.2;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+          return;
+        }
+        // 2. Nearest greenhouse pot within reach
+        let nearPot = null, nearPotD = 0.20;
+        getPotPositions().forEach(it => {
+          const d = Math.hypot(it.x - fz.x, it.y - fz.y);
+          if (d < nearPotD) { nearPotD = d; nearPot = it; }
+        });
+        if (nearPot) {
+          sendCoopAction({ type: 'pot', potId: nearPot.pot.id });
+          if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
+          return;
+        }
+        // 3. Jo the cat nearby
+        if (Math.hypot(state.cat.x - fz.x, state.cat.y - fz.y) < 0.18) {
+          sendCoopAction({ type: 'pet_jo' });
+          fz.bubbleText = 'Meong Jo! 😻'; fz.bubbleTimer = 2.2;
+          return;
+        }
+        showToast('🧑 Dekati pot anggrek, pelanggan, atau Jo lalu ketuk Bantu (atau ketuk langsung objeknya)!');
+      }
+
       document.getElementById('btn-radial-hub').addEventListener('click', (e) => {
         e.stopPropagation();
         if (!state.started) return;
         AudioFX.init();
+        if (coop.role === 'guest') {
+          triggerFazriNearbyAction();
+          return;
+        }
         openNabilaRadialMenu(0.5, 0.72);
       });
       // Co-op modal & quick-emote event listeners
@@ -11737,7 +11898,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-182506';
+      const APP_VERSION = '20261228-185009';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
