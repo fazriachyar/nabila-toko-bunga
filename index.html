@@ -464,6 +464,9 @@
           <button id="btn-contest-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#fff6d6] hover:bg-[#f9e7a8] flex items-center justify-between text-xs font-bold text-[#754800]">
             <span>🏆 Kontes &amp; Piala</span><span class="text-[#a86a1e]" id="hub-trophy-count">0 piala ›</span>
           </button>
+          <button id="btn-almanac-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#edf6ff] hover:bg-[#dceeff] flex items-center justify-between text-xs font-bold text-[#1f4d78]">
+            <span>📖 Almanak Koleksi</span><span class="text-[#3670a6]" id="hub-almanac-pct">0% ›</span>
+          </button>
           <button id="btn-slots-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#dfefd3] flex items-center justify-between text-xs font-bold text-[#25591f]">
             <span>💾 Load &amp; Save Slot (3 Slot)</span><span class="text-[#4a8542]" id="hub-active-slot">Slot 1 ›</span>
           </button>
@@ -857,6 +860,25 @@
             <button id="contest-tab-trophies" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent">🏆 Lemari Piala</button>
           </div>
           <div id="contest-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Kairosoft Almanac / Encyclopedia Modal -->
+      <div id="almanac-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-full flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="font-black text-sm kairo-stroke shrink-0">📖 Almanak Koleksi</h2>
+              <span id="almanac-pct-pill" class="px-2 py-0.5 rounded-full bg-[#fff8dc]/95 text-[#25591f] text-[10px] font-black shrink-0">0%</span>
+            </div>
+            <button id="btn-close-almanac" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div class="px-3 pt-2 bg-[#f3e5cc] border-b-2 border-[#c8a97e] flex gap-1.5 shrink-0 overflow-x-auto">
+            <button id="almanac-tab-flowers" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] whitespace-nowrap cursor-pointer">🌸 Bunga</button>
+            <button id="almanac-tab-combos" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer">✨ Combo</button>
+            <button id="almanac-tab-customers" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer">👥 Pelanggan</button>
+          </div>
+          <div id="almanac-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
         </div>
       </div>
 
@@ -6073,7 +6095,14 @@
         }
 
         let marketRows = '';
-        FLOWER_LIST.forEach(fl => {
+        const researchableFlowers = FLOWER_LIST.filter(fl =>
+          !fl.rare ||
+          (state.discoveredFusions || []).includes(fl.id) ||
+          (state.stock || []).some(s => s && s.flowerId === fl.id) ||
+          ((state.seeds && state.seeds[fl.id]) || 0) > 0
+        );
+        const hiddenHybridCount = FLOWER_LIST.length - researchableFlowers.length;
+        researchableFlowers.forEach(fl => {
           const m = state.marketMult[fl.id] || 1.0;
           const est = Math.round(fl.baseSell * m);
           const tag = m >= 1.15 ? 'text-[#28632b]' : (m <= 0.88 ? 'text-[#a33d32]' : 'text-[#614632]');
@@ -6251,6 +6280,12 @@
         flHead.className = 'text-xs font-extrabold text-[#422e20] pt-1';
         flHead.textContent = '🌺 Riset Varietas Bunga (+15% Harga Jual & Stat per Level):';
         box.appendChild(flHead);
+        if (hiddenHybridCount > 0) {
+          const hNote = document.createElement('div');
+          hNote.className = 'text-[10px] font-semibold text-[#7a5a3a] bg-[#f7ecda] border border-[#dfc396] rounded-lg px-2.5 py-1';
+          hNote.textContent = `🔒 ${hiddenHybridCount} anggrek kombinasi masih tersembunyi — temukan lewat Lab Fusion dulu agar muncul di Riset.`;
+          box.appendChild(hNote);
+        }
 
         FLOWER_LIST.forEach(fl => {
           const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
@@ -6610,6 +6645,7 @@
         if (elStf) { ensureStaffState(); elStf.textContent = `${state.staff.filter(s => s.hired).length}/${STAFF_ROSTER.length} ›`; }
         const elBld = document.getElementById('hub-build-count'); if (elBld) elBld.textContent = `${(state.builtItems || []).length} item ›`;
         const elTrp = document.getElementById('hub-trophy-count'); if (elTrp) elTrp.textContent = `${(state.trophies || []).length} piala ›`;
+        const elAlm = document.getElementById('hub-almanac-pct'); if (elAlm && typeof getAlmanacProgress === 'function') elAlm.textContent = `${getAlmanacProgress().pct}% ›`;
         const elStk = document.getElementById('hud-stock-count'); if (elStk) elStk.textContent = state.stock.length;
         const elSeed = document.getElementById('active-seed-label'); if (elSeed) elSeed.textContent = `${FLOWERS[state.selectedSeed].short} (${state.seeds[state.selectedSeed] || 0})`;
         document.getElementById('orders-badge').textContent = state.dailyOrders.filter(o => !o.completed).length;
@@ -9152,7 +9188,7 @@
         'welcome-overlay', 'save-slots-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
-        'summary-modal', 'contest-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
+        'summary-modal', 'contest-modal', 'almanac-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
       ];
       function isAnyModalVisible() {
         for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
@@ -9642,8 +9678,181 @@
       });
       // === END FESTIVAL CONTEST ===
 
+      // === KAIROSOFT ALMANAC / ENCYCLOPEDIA ===
+      let almanacActiveTab = 'flowers';
+
+      function isFlowerUnlockedInAlmanac(fl) {
+        if (!fl.rare) return true;
+        return (state.discoveredFusions || []).includes(fl.id) ||
+          (state.stock || []).some(s => s && s.flowerId === fl.id) ||
+          ((state.seeds && state.seeds[fl.id]) || 0) > 0;
+      }
+
+      function getAlmanacProgress() {
+        const totalFlowers = FLOWER_LIST.length;
+        const foundFlowers = FLOWER_LIST.filter(isFlowerUnlockedInAlmanac).length;
+        const totalCombos = (typeof BUILD_COMBOS !== 'undefined') ? BUILD_COMBOS.length : 0;
+        const foundCombos = (state.discoveredBuildCombos || []).length;
+        const total = Math.max(1, totalFlowers + totalCombos);
+        const found = Math.min(total, foundFlowers + foundCombos);
+        const pct = Math.round((found / total) * 100);
+        return { foundFlowers, totalFlowers, foundCombos, totalCombos, pct };
+      }
+
+      function openAlmanacModal(tab = 'flowers') {
+        almanacActiveTab = tab;
+        const modal = document.getElementById('almanac-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        renderAlmanacModal();
+      }
+
+      function updateAlmanacTabs() {
+        const prog = getAlmanacProgress();
+        const pill = document.getElementById('almanac-pct-pill');
+        if (pill) pill.textContent = `${prog.pct}% Lengkap`;
+        const activeCls = 'px-2.5 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] whitespace-nowrap cursor-pointer';
+        const idleCls = 'px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer';
+        const tF = document.getElementById('almanac-tab-flowers');
+        const tC = document.getElementById('almanac-tab-combos');
+        const tP = document.getElementById('almanac-tab-customers');
+        if (tF) tF.className = almanacActiveTab === 'flowers' ? activeCls : idleCls;
+        if (tC) tC.className = almanacActiveTab === 'combos' ? activeCls : idleCls;
+        if (tP) tP.className = almanacActiveTab === 'customers' ? activeCls : idleCls;
+      }
+
+      function renderAlmanacModal() {
+        updateAlmanacTabs();
+        const body = document.getElementById('almanac-modal-body');
+        if (!body) return;
+        const prog = getAlmanacProgress();
+
+        if (almanacActiveTab === 'flowers') {
+          const cards = FLOWER_LIST.map(fl => {
+            const unlocked = isFlowerUnlockedInAlmanac(fl);
+            const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
+            const tierBadge = fl.rare
+              ? `<span class="text-[9px] font-black px-1 py-0.5 rounded ${fl.tier===4?'bg-[#ffe066] text-[#5c3600]':fl.tier===3?'bg-[#dfd1ff] text-[#3c197a]':fl.tier===2?'bg-[#ffd6eb] text-[#7a194a]':'bg-[#e0f0ff] text-[#174a7a]'}">T${fl.tier||1}</span>`
+              : `<span class="text-[9px] font-bold px-1 py-0.5 rounded bg-[#e8f5e3] text-[#2a6125]">Basic</span>`;
+            if (!unlocked) {
+              return `<div class="rounded-xl border-2 border-dashed border-[#d4be98] bg-[#f4ebda] p-2 flex flex-col items-center text-center gap-1 opacity-85">
+                <div class="w-11 h-11 rounded-lg bg-[#e5d5b8] flex items-center justify-center text-xl">❓</div>
+                <div class="font-black text-[10px] text-[#755a3f]">???</div>
+                <div class="flex items-center gap-1">${tierBadge}<span class="text-[9px] text-[#8a6d4d]">Lab Fusion</span></div>
+              </div>`;
+            }
+            return `<div class="rounded-xl border-2 border-[#d6b68a] bg-[#fffdf7] p-2 flex flex-col items-center text-center gap-1">
+              <div class="w-11 h-11 rounded-lg bg-[#f7ebd4] border border-[#dfc396] flex items-center justify-center">
+                <img src="${SPRITE_DATA[fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-9 w-auto object-contain" alt="${fl.short}" />
+              </div>
+              <div class="font-black text-[10px] text-[#3e2b1d] leading-tight truncate w-full">${fl.short}</div>
+              <div class="flex items-center gap-1">${tierBadge}<span class="text-[9px] font-bold text-[#2f6e28]">Lv.${lv}</span></div>
+              <div class="text-[9px] text-[#6e5034]">${fmtRp(fl.baseSell)} • ✨${fl.estetika}</div>
+            </div>`;
+          }).join('');
+
+          body.innerHTML = `
+            <div class="rounded-xl border border-[#c9dec2] bg-[#eef7e6] px-3 py-2 flex items-center justify-between text-[11px] font-black text-[#25591f]">
+              <span>Koleksi Bunga &amp; Anggrek</span>
+              <span>${prog.foundFlowers} / ${prog.totalFlowers} ditemukan</span>
+            </div>
+            <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${cards}</div>
+          `;
+          return;
+        }
+
+        if (almanacActiveTab === 'combos') {
+          const list = (typeof BUILD_COMBOS !== 'undefined') ? BUILD_COMBOS : [];
+          const foundSet = new Set(state.discoveredBuildCombos || []);
+          const rows = list.map(cb => {
+            const ok = foundSet.has(cb.id);
+            if (!ok) {
+              return `<div class="rounded-xl border-2 border-dashed border-[#d4be98] bg-[#f4ebda] p-2.5 flex items-center justify-between gap-2 text-xs text-[#7a5d42]">
+                <div><b>❓ + ❓</b> <span class="text-[10px]">— Combo tersembunyi</span></div>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#e5d5b8]">Belum</span>
+              </div>`;
+            }
+            return `<div class="rounded-xl border-2 border-[#c8d8a8] bg-[#f7fced] p-2.5 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-black text-xs text-[#2d521b] truncate">✨ ${cb.name}</div>
+                <div class="text-[10px] text-[#4e6e3e]">${cb.desc || 'Bonus combo aktif saat berdekatan!'}</div>
+              </div>
+              <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#d9f0c5] text-[#25591f] shrink-0">Terbuka</span>
+            </div>`;
+          }).join('');
+
+          body.innerHTML = `
+            <div class="rounded-xl border border-[#c9dec2] bg-[#eef7e6] px-3 py-2 flex items-center justify-between text-[11px] font-black text-[#25591f]">
+              <span>Combo Bangunan Toko</span>
+              <span>${prog.foundCombos} / ${prog.totalCombos} terbuka</span>
+            </div>
+            <div class="space-y-1.5">${rows || '<div class="text-xs text-[#7a5a3a] text-center py-4">Belum ada combo terdaftar.</div>'}</div>
+          `;
+          return;
+        }
+
+        // Customers tab
+        const specialVip = [
+          { id: 'vip', title: 'Kolektor VIP', icon: '👑', patienceRate: 1.55, tipMult: 1.75, desc: 'Hadir mulai Toko Lv.3. Memesan buket berkelas & membayar tip besar.' },
+          { id: 'sultan', title: 'Sultan Anggrek', icon: '💎', patienceRate: 1.65, tipMult: 2.35, desc: 'Khusus memesan anggrek hibrida hasil Lab Fusion dengan harga sangat mahal!' }
+        ];
+        const custRows = (CUSTOMER_ARCHETYPES || []).map(a => {
+          const spKey = (typeof ARCHETYPE_SPRITES !== 'undefined' && ARCHETYPE_SPRITES[a.id]) ? ARCHETYPE_SPRITES[a.id][0] : 'cust_01';
+          const imgSrc = SPRITE_DATA[spKey] || '';
+          return `<div class="rounded-xl border border-[#dfc396] bg-[#fffdf7] p-2 flex items-center gap-2.5">
+            <div class="w-10 h-11 rounded-lg bg-[#f7ebd4] flex items-center justify-center shrink-0">
+              ${imgSrc ? `<img src="${imgSrc}" class="pixel-img h-9 w-auto object-contain" alt="${a.title}" />` : '🧑'}
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-black text-xs text-[#3e2b1d]">${a.title}</span>
+                <span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#fff1c2] text-[#754800]">Tip ×${a.tipMult.toFixed(2)}</span>
+              </div>
+              <div class="text-[10px] text-[#6e5034] truncate">"${(a.quotes && a.quotes[0]) || ''}"</div>
+            </div>
+          </div>`;
+        }).join('');
+        const vipRows = specialVip.map(v => `
+          <div class="rounded-xl border-2 border-[#e0b84f] bg-[#fff8dc] p-2 flex items-center gap-2.5">
+            <div class="w-10 h-11 rounded-lg bg-[#ffeaa3] flex items-center justify-center text-xl shrink-0">${v.icon}</div>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-black text-xs text-[#5c3600]">${v.title}</span>
+                <span class="text-[9px] font-black px-1.5 py-0.5 rounded bg-[#ffd45c] text-[#4a2b00]">Tip ×${v.tipMult.toFixed(2)}</span>
+              </div>
+              <div class="text-[10px] text-[#754800]">${v.desc}</div>
+            </div>
+          </div>
+        `).join('');
+
+        body.innerHTML = `
+          <div class="text-[10px] font-black uppercase tracking-wider text-[#7a4b1e]">Pelanggan Khusus &amp; Hibrida</div>
+          <div class="space-y-1.5">${vipRows}</div>
+          <div class="text-[10px] font-black uppercase tracking-wider text-[#7a4b1e] pt-1">Warga &amp; Pelanggan Reguler</div>
+          <div class="space-y-1.5">${custRows}</div>
+        `;
+      }
+
+      // Bind Almanac buttons
+      const btnAlmanacHub = document.getElementById('btn-almanac-from-hub');
+      if (btnAlmanacHub) btnAlmanacHub.addEventListener('click', () => {
+        if (typeof closeHub === 'function') closeHub();
+        openAlmanacModal('flowers');
+      });
+      const btnCloseAlmanac = document.getElementById('btn-close-almanac');
+      if (btnCloseAlmanac) btnCloseAlmanac.addEventListener('click', () => {
+        document.getElementById('almanac-modal').classList.add('hidden');
+      });
+      const tAlmF = document.getElementById('almanac-tab-flowers');
+      if (tAlmF) tAlmF.addEventListener('click', () => { almanacActiveTab = 'flowers'; renderAlmanacModal(); });
+      const tAlmC = document.getElementById('almanac-tab-combos');
+      if (tAlmC) tAlmC.addEventListener('click', () => { almanacActiveTab = 'combos'; renderAlmanacModal(); });
+      const tAlmP = document.getElementById('almanac-tab-customers');
+      if (tAlmP) tAlmP.addEventListener('click', () => { almanacActiveTab = 'customers'; renderAlmanacModal(); });
+      // === END ALMANAC ===
+
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-151710';
+      const APP_VERSION = '20261228-154656';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
