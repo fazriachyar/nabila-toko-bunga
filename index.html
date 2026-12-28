@@ -9110,32 +9110,46 @@
           if (st.actionCooldown > 0) st.actionCooldown = Math.max(0, st.actionCooldown - dt);
           if (!Array.isArray(st.waypoints)) st.waypoints = [];
 
-          const spd = 0.15 + (st.speed || 4) * 0.009;
+          const spd = 0.17 + (st.speed || 4) * 0.010;
+          const setStaffDest = (tx, ty) => {
+            st.waypoints = buildDoorwayPath(st.x, st.y, tx, ty);
+            st.targetX = tx;
+            st.targetY = ty;
+            st.stuckTimer = 0;
+          };
           let moving = false;
 
-          // Follow waypoints if assigned, else direct target
+          // Follow doorway-routed waypoints with anti-stuck watchdog (never deadlocks against walls!)
           if (st.waypoints.length > 0) {
             const wp = st.waypoints[0];
             const wd = Math.hypot(wp.x - st.x, wp.y - st.y);
-            if (wd <= 0.018) {
+            if (wd <= 0.022) {
               st.x = wp.x; st.y = wp.y;
               st.waypoints.shift();
+              st.stuckTimer = 0;
             } else {
               const vx = wp.x - st.x, vy = wp.y - st.y;
-              if (Math.abs(vx) > 0.004) st.flip = vx < 0 ? -1 : 1;
+              if (Math.abs(vx) > Math.abs(vy) * 0.9) { st.facing = 'side'; st.flip = vx < 0 ? -1 : 1; }
+              else { st.facing = vy < 0 ? 'up' : 'down'; st.flip = 1; }
               const prevX = st.x, prevY = st.y;
               moveActorWithCollision(st, st.x + (vx / wd) * spd * dt, st.y + (vy / wd) * spd * dt, true);
-              if (Math.hypot(st.x - prevX, st.y - prevY) < 0.0004) st.waypoints.shift();
-              st.walkCycle += dt * 8.5;
-              moving = true;
-            }
-          } else {
-            const sd = Math.hypot((st.targetX ?? st.x) - st.x, (st.targetY ?? st.y) - st.y);
-            if (sd > 0.018) {
-              const vx = st.targetX - st.x, vy = st.targetY - st.y;
-              if (Math.abs(vx) > 0.004) st.flip = vx < 0 ? -1 : 1;
-              moveActorWithCollision(st, st.x + (vx / sd) * spd * dt, st.y + (vy / sd) * spd * dt, true);
-              st.walkCycle += dt * 8.0;
+              const movedDist = Math.hypot(st.x - prevX, st.y - prevY);
+              if (movedDist < 0.0005) {
+                st.stuckTimer = (st.stuckTimer || 0) + dt;
+                if (st.stuckTimer > 0.30) {
+                  // Gently step past doorway/corner snag instead of freezing!
+                  const stepFrac = Math.min(1, (spd * dt * 2.5) / Math.max(0.01, wd));
+                  st.x += vx * stepFrac;
+                  st.y += vy * stepFrac;
+                  if (st.stuckTimer > 0.75) {
+                    st.waypoints.shift();
+                    st.stuckTimer = 0;
+                  }
+                }
+              } else {
+                st.stuckTimer = 0;
+              }
+              st.walkCycle += dt * 8.8;
               moving = true;
             }
           }
@@ -9202,10 +9216,12 @@
                 st.bubbleText = 'Stok bunga habis nih!';
                 st.bubbleTimer = 2.4;
               }
-              // Patrol neat shop interior
-              st.targetX = sbStf.x1 + 0.10 + Math.random() * Math.max(0.10, sbStf.w - 0.20);
-              st.targetY = zStf.ghEnd + 0.08 + Math.random() * Math.max(0.08, (zStf.shopEnd - zStf.ghEnd) - 0.14);
-              st.timer = 2.4 + Math.random() * 1.6;
+              // Patrol neat shop interior (routed via doorway)
+              setStaffDest(
+                sbStf.x1 + 0.10 + Math.random() * Math.max(0.10, sbStf.w - 0.20),
+                zStf.ghEnd + 0.08 + Math.random() * Math.max(0.08, (zStf.shopEnd - zStf.ghEnd) - 0.14)
+              );
+              st.timer = 1.6 + Math.random() * 1.2;
             }
             return;
           }
@@ -9269,9 +9285,11 @@
                 st.timer = Math.max(0.9, 2.2 - (st.speed || 5) * 0.10);
               }
             } else {
-              st.targetX = gbStf.x1 + 0.08 + Math.random() * Math.max(0.08, gbStf.w - 0.16);
-              st.targetY = gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16);
-              st.timer = 2.5 + Math.random() * 1.5;
+              setStaffDest(
+                gbStf.x1 + 0.08 + Math.random() * Math.max(0.08, gbStf.w - 0.16),
+                gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16)
+              );
+              st.timer = 1.5 + Math.random() * 1.1;
             }
             return;
           }
@@ -9352,9 +9370,11 @@
               }
             }
 
-            st.targetX = pbStf.x1 + 0.08 + Math.random() * Math.max(0.10, pbStf.w - 0.16);
-            st.targetY = zStf.parkStart + 0.09 + Math.random() * 0.09;
-            st.timer = 2.2 + Math.random() * 1.4;
+            setStaffDest(
+              pbStf.x1 + 0.08 + Math.random() * Math.max(0.10, pbStf.w - 0.16),
+              zStf.parkStart + 0.09 + Math.random() * 0.09
+            );
+            st.timer = 1.5 + Math.random() * 1.1;
           }
         });
 
@@ -11898,7 +11918,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-185009';
+      const APP_VERSION = '20261228-195050';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
