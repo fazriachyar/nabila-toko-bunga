@@ -2911,6 +2911,82 @@
         return pool[Math.floor(Math.random() * pool.length)];
       }
 
+      function pickSmartSeedForHelper(preferOrchids = false) {
+        const candidates = FLOWER_LIST.filter(f => !f.rare && (state.seeds[f.id] || 0) > 0);
+        if (candidates.length === 0) return null;
+        if (candidates.length === 1) return candidates[0].id;
+
+        const season = (SEASONS[state.seasonIndex] && SEASONS[state.seasonIndex].name) || '';
+        const plantedCounts = {};
+        (state.pots || []).forEach(p => {
+          if (p && p.unlocked && p.flowerId) plantedCounts[p.flowerId] = (plantedCounts[p.flowerId] || 0) + 1;
+        });
+        const stockCounts = {};
+        (state.stock || []).forEach(s => {
+          if (s && s.flowerId) stockCounts[s.flowerId] = (stockCounts[s.flowerId] || 0) + 1;
+        });
+        const orderDemand = {};
+        (state.dailyOrders || []).forEach(o => {
+          if (o && o.flowerId && !o.done) orderDemand[o.flowerId] = (orderDemand[o.flowerId] || 0) + (o.qty || 1);
+        });
+        (state.onlineOrders || []).forEach(o => {
+          if (o && o.flowerId) orderDemand[o.flowerId] = (orderDemand[o.flowerId] || 0) + (o.qty || 1);
+        });
+        (state.customers || []).forEach(c => {
+          if (c && c.phase === 'waiting' && c.desiredFlowerId) orderDemand[c.desiredFlowerId] = (orderDemand[c.desiredFlowerId] || 0) + 2;
+        });
+
+        const scored = candidates.map(f => {
+          const mm = (state.marketMult && state.marketMult[f.id]) ? state.marketMult[f.id] : 1.0;
+          const isBestSeason = Array.isArray(f.bestSeasons) && f.bestSeasons.includes(season);
+          const planted = plantedCounts[f.id] || 0;
+          const stocked = stockCounts[f.id] || 0;
+          const demand = orderDemand[f.id] || 0;
+
+          let score = (mm - 0.8) * 3.5;                  // Ikuti tren harga pasar harian
+          if (isBestSeason) score += 1.4;                // Bonus musim cocok
+          if (demand > 0) score += Math.min(3.0, demand * 1.1); // Prioritas pesanan & pelanggan
+          score -= planted * 1.65;                       // Hindari tanam bunga yang itu-itu saja
+          score -= Math.min(2.0, stocked * 0.45);        // Hindari stok menumpuk
+          if (preferOrchids && f.category === 'orchid') score += 0.35;
+          score += Math.random() * 1.4;                  // Variasi alami
+
+          return { id: f.id, score };
+        });
+
+        scored.sort((a, b) => b.score - a.score);
+        const top = scored.slice(0, Math.min(3, scored.length));
+        return top[Math.floor(Math.random() * top.length)].id;
+      }
+
+      function getClaimedPotIds(excludeActor) {
+        const claimed = new Set();
+        const fz = state.fazri;
+        if (fz && fz !== excludeActor && fz.task === 'greenhouse' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedPotId != null) {
+          claimed.add(fz.claimedPotId);
+        }
+        (state.staff || []).forEach(s => {
+          if (s && s.hired && s.id === 'dimas' && s !== excludeActor && s.claimedPotId != null) {
+            claimed.add(s.claimedPotId);
+          }
+        });
+        return claimed;
+      }
+
+      function getClaimedCustIds(excludeActor) {
+        const claimed = new Set();
+        const fz = state.fazri;
+        if (fz && fz !== excludeActor && fz.task === 'guard' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedCustId != null) {
+          claimed.add(fz.claimedCustId);
+        }
+        (state.staff || []).forEach(s => {
+          if (s && s.hired && s.id === 'rara' && s !== excludeActor && s.claimedCustId != null) {
+            claimed.add(s.claimedCustId);
+          }
+        });
+        return claimed;
+      }
+
       function rollMarketPrices() {
         const season = SEASONS[state.seasonIndex].name;
         const isEvent = ((state.day - 1) % 7) + 1 === SEASONS[state.seasonIndex].eventDay;
@@ -3389,7 +3465,7 @@
             if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
             fz.bubbleText = '💧 Disiram!'; fz.bubbleTimer = 2.0;
           } else if (!pot.flowerId) {
-            const availSeed = (state.seeds[state.selectedSeed] > 0) ? state.selectedSeed : FLOWER_LIST.find(f => !f.rare && (state.seeds[f.id] || 0) > 0)?.id;
+            const availSeed = pickSmartSeedForHelper(false);
             if (availSeed) {
               state.seeds[availSeed]--;
               pot.flowerId = availSeed; pot.stage = 1; pot.growthProgress = 0; pot.moisture = 85; pot.watered = true; pot.vitality = 100; pot.wilted = false; pot.popScale = 1.2;
@@ -8781,6 +8857,8 @@
         const fz = state.fazri;
         if (state.nabila.bubbleTimer > 0) state.nabila.bubbleTimer = Math.max(0, state.nabila.bubbleTimer - dt);
         const isCoopFazriControlled = (coop.role === 'host' && coop.partnerOnline);
+        if (isCoopFazriControlled || fz.task !== 'greenhouse') fz.claimedPotId = null;
+        if (isCoopFazriControlled || fz.task !== 'guard') fz.claimedCustId = null;
         if (!fz.ridingScooter && !isCoopFazriControlled) unstickActor(fz, true);
         if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
         if (fz.pitchCooldown > 0) fz.pitchCooldown = Math.max(0, fz.pitchCooldown - dt);
@@ -8927,7 +9005,9 @@
                   fz.waypoints = buildDoorwayPath(fz.x, fz.y, counterX, counterY);
                   fz.timer = 0.6;
                 } else {
-                  const waitCust = state.customers.find(c => c.phase === 'waiting');
+                  const claimedCustFz = getClaimedCustIds(fz);
+                  const waitCust = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id));
+                  fz.claimedCustId = waitCust ? waitCust.id : null;
                   if (waitCust && state.stock.length >= 1) {
                     const take = Math.min(waitCust.desiredCount || 2, state.stock.length);
                     let earn = 8000;
@@ -9016,24 +9096,35 @@
                 fz.timer = 3.5;
               } else if (fz.task === 'greenhouse') {
                 const pots = getPotPositions();
-                const pickOrchidSeed = () => {
-                  const sel = state.selectedSeed;
-                  if (sel && sel.startsWith('anggrek_') && (state.seeds[sel] || 0) > 0) return sel;
-                  const orchidIds = Object.values(FLOWERS)
-                    .filter(f => f.id.startsWith('anggrek_') && !f.rare && (state.seeds[f.id] || 0) > 0)
-                    .sort((a, b) => (state.seeds[b.id] || 0) - (state.seeds[a.id] || 0));
-                  if (orchidIds.length > 0) return orchidIds[0].id;
-                  const anySeed = Object.values(FLOWERS).find(f => !f.rare && (state.seeds[f.id] || 0) > 0);
-                  return anySeed ? anySeed.id : null;
-                };
-                const targetBloom = pots.find(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4);
-                const targetDry = pots.find(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.moisture < 55);
-                const targetWilted = pots.find(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted);
+                const claimedFz = getClaimedPotIds(fz);
+                const nearestUnclaimed = (arr) => arr
+                  .filter(p => !claimedFz.has(p.pot.id))
+                  .sort((a, b) => Math.hypot(a.x - fz.x, a.y - fz.y) - Math.hypot(b.x - fz.x, b.y - fz.y))[0] || null;
+                const pickOrchidSeed = () => pickSmartSeedForHelper(true);
                 const availSeed = pickOrchidSeed();
-                const targetEmpty = availSeed ? pots.find(p => p.pot.unlocked && !p.pot.flowerId) : null;
-                const target = targetBloom || targetDry || targetWilted || targetEmpty;
+                const needsWork = (p) => {
+                  const pt = p.pot;
+                  if (!pt.unlocked) return false;
+                  if (pt.flowerId && !pt.wilted && pt.stage >= 4) return true;
+                  if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 65) return true;
+                  if (pt.flowerId && pt.wilted) return true;
+                  if (!pt.flowerId && availSeed) return true;
+                  return false;
+                };
+                // Keep existing claim if still valid & unclaimed by Dimas
+                let target = (fz.claimedPotId != null && !claimedFz.has(fz.claimedPotId))
+                  ? pots.find(p => p.pot.id === fz.claimedPotId && needsWork(p)) || null
+                  : null;
+                if (!target) {
+                  const targetBloom = nearestUnclaimed(pots.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4));
+                  const targetDry = nearestUnclaimed(pots.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && (p.pot.moisture || 0) < 65));
+                  const targetWilted = nearestUnclaimed(pots.filter(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted));
+                  const targetEmpty = availSeed ? nearestUnclaimed(pots.filter(p => p.pot.unlocked && !p.pot.flowerId)) : null;
+                  target = targetBloom || targetDry || targetWilted || targetEmpty;
+                }
+                fz.claimedPotId = target ? target.pot.id : null;
                 if (target) {
-                  if (Math.hypot(fz.x - target.x, fz.y - (target.y + 0.03)) < 0.055) {
+                  if (Math.hypot(fz.x - target.x, fz.y - (target.y + 0.03)) < 0.085) {
                     const pt = target.pot;
                     if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
                       const fl = FLOWERS[pt.flowerId];
@@ -9050,7 +9141,7 @@
                       fz.bubbleText = 'Bersihin layu~ 🧹'; fz.bubbleTimer = 1.8;
                       spawnBurst(target.x, target.y - 0.01, '#9c7853', 7, 'leaf');
                       AudioFX.playPlant(); saveGame();
-                    } else if (pt.flowerId && pt.moisture < 55) {
+                    } else if (pt.flowerId && (pt.moisture || 0) < 65) {
                       pt.moisture = 100; pt.watered = true; pt.vitality = Math.min(100, (pt.vitality || 80) + 28); pt.popScale = 1.22;
                       fz.bubbleText = 'Siram dulu~ 💧'; fz.bubbleTimer = 1.8;
                       spawnBurst(target.x, target.y - 0.01, '#6ec6ff', 7, 'water');
@@ -9071,10 +9162,11 @@
                         AudioFX.playPlant(); updateHUD(); saveGame();
                       }
                     }
-                    fz.timer = 1.3;
+                    fz.claimedPotId = null;
+                    fz.timer = 0.75;
                   } else {
                     fz.waypoints = buildDoorwayPath(fz.x, fz.y, target.x, Math.min(zF.ghEnd - 0.03, target.y + 0.03));
-                    fz.timer = 0.5;
+                    fz.timer = 0;
                   }
                 } else {
                   const hasEmpty = pots.some(p => p.pot.unlocked && !p.pot.flowerId);
@@ -9124,20 +9216,84 @@
           if (st.actionCooldown > 0) st.actionCooldown = Math.max(0, st.actionCooldown - dt);
           if (!Array.isArray(st.waypoints)) st.waypoints = [];
 
-          const spd = 0.17 + (st.speed || 4) * 0.010;
-          const setStaffDest = (tx, ty) => {
+          // Faster, responsive staff walk speed (Lv.1 Rara=0.246, Dimas=0.270, Sinta=0.282)
+          const spd = 0.21 + (st.speed || 4) * 0.012;
+          const setStaffDest = (tx, ty, isPatrol = false) => {
             st.waypoints = buildDoorwayPath(st.x, st.y, tx, ty);
             st.targetX = tx;
             st.targetY = ty;
+            st.isPatrolling = isPatrol;
             st.stuckTimer = 0;
           };
+
+          // Helper to detect urgent jobs so idle patrol gets INTERRUPTED immediately!
+          const findRaraCust = () => {
+            if (state.stock.length < 1) return null;
+            const claimedC = getClaimedCustIds(st);
+            return state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id)) || null;
+          };
+          const pickSeedForDimas = () => pickSmartSeedForHelper(false);
+          const findDimasTask = () => {
+            const pots = getPotPositions();
+            const claimedP = getClaimedPotIds(st);
+            const availSeed = pickSeedForDimas();
+            const needsWork = (p) => {
+              const pt = p.pot;
+              if (!pt.unlocked) return false;
+              if (pt.flowerId && !pt.wilted && pt.stage >= 4) return true;
+              if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 65) return true;
+              if (pt.flowerId && pt.wilted) return true;
+              if (!pt.flowerId && availSeed) return true;
+              return false;
+            };
+            if (st.claimedPotId != null && !claimedP.has(st.claimedPotId)) {
+              const keep = pots.find(p => p.pot.id === st.claimedPotId && needsWork(p));
+              if (keep) return keep;
+            }
+            const nearest = (arr) => arr
+              .filter(p => !claimedP.has(p.pot.id))
+              .sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0] || null;
+            const tBloom = nearest(pots.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4));
+            if (tBloom) return tBloom;
+            const tDry = nearest(pots.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && (p.pot.moisture || 0) < 65));
+            if (tDry) return tDry;
+            const tWilt = nearest(pots.filter(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted));
+            if (tWilt) return tWilt;
+            if (availSeed) {
+              const tEmpty = nearest(pots.filter(p => p.pot.unlocked && !p.pot.flowerId));
+              if (tEmpty) return tEmpty;
+            }
+            return null;
+          };
+          const hasSintaUrgent = () => {
+            if ((st.actionCooldown || 0) <= 0) {
+              const readyOnline = (state.onlineOrders || []).some(o => (state.stock || []).filter(s => s && s.flowerId === o.flowerId).length >= (o.qty || 1));
+              if (readyOnline) return true;
+              if (state.shopOpen && state.passersby.some(p => !p.pitched && p.x > 0.14 && p.x < 0.86)) return true;
+            }
+            if (state.shopOpen && state.customers.some(c => c.phase === 'waiting' && c.patience < 78)) return true;
+            return false;
+          };
+
+          // Interrupt idle patrol / idle wait the instant a real job appears!
+          let hasUrgentJob = false;
+          if (st.id === 'rara') hasUrgentJob = !!findRaraCust();
+          else if (st.id === 'dimas') hasUrgentJob = !!findDimasTask();
+          else if (st.id === 'sinta') hasUrgentJob = hasSintaUrgent();
+
+          if (hasUrgentJob && (st.isPatrolling || (st.waypoints.length === 0 && (st.timer || 0) > 0))) {
+            st.isPatrolling = false;
+            st.waypoints = [];
+            st.timer = 0;
+          }
+
           let moving = false;
 
           // Follow doorway-routed waypoints with progress-based anti-stuck (immune to wall/furniture oscillation!)
           if (st.waypoints.length > 0) {
             const wp = st.waypoints[0];
             const wd = Math.hypot(wp.x - st.x, wp.y - st.y);
-            if (wd <= 0.024) {
+            if (wd <= 0.026) {
               st.x = wp.x; st.y = wp.y;
               st.waypoints.shift();
               st.stuckTimer = 0;
@@ -9149,12 +9305,12 @@
               const newDist = Math.hypot(wp.x - st.x, wp.y - st.y);
               if (newDist >= wd - 0.0003) {
                 st.stuckTimer = (st.stuckTimer || 0) + dt;
-                if (st.stuckTimer > 0.22) {
+                if (st.stuckTimer > 0.20) {
                   // Glide cleanly toward waypoint so corner/doorway snag NEVER happens!
-                  const step = Math.min(wd, spd * dt * 1.35);
+                  const step = Math.min(wd, spd * dt * 1.4);
                   st.x += (vx / wd) * step;
                   st.y += (vy / wd) * step;
-                  if (st.stuckTimer > 0.65) {
+                  if (st.stuckTimer > 0.58) {
                     st.waypoints.shift();
                     st.stuckTimer = 0;
                   }
@@ -9162,26 +9318,26 @@
               } else {
                 st.stuckTimer = 0;
               }
-              st.walkCycle += dt * 8.8;
+              st.walkCycle += dt * 9.5;
               moving = true;
             }
           }
 
           if (moving) return;
+          st.isPatrolling = false;
           st.timer = (st.timer || 0) - dt;
           if (st.timer > 0) return;
 
           // --- JOBDESK 1: RARA (Florist Junior — Auto melayani pelanggan di kasir & rangkai buket!) ---
           if (st.id === 'rara') {
-            const waitCust = state.shopOpen
-              ? state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet)
-              : null;
+            const waitCust = findRaraCust();
+            st.claimedCustId = waitCust ? waitCust.id : null;
             if (waitCust && state.stock.length >= 1) {
               const counterX = Math.max(sbStf.x1 + 0.08, Math.min(sbStf.x2 - 0.08, waitCust.x));
               const counterY = zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * 0.28;
-              if (Math.hypot(st.x - counterX, st.y - counterY) > 0.065) {
-                st.waypoints = buildDoorwayPath(st.x, st.y, counterX, counterY);
-                st.timer = 0.25;
+              if (Math.hypot(st.x - counterX, st.y - counterY) > 0.11) {
+                setStaffDest(counterX, counterY, false);
+                st.timer = 0;
               } else if ((st.actionCooldown || 0) <= 0) {
                 const take = Math.min(waitCust.desiredCount || 2, state.stock.length);
                 let earn = 9000;
@@ -9214,52 +9370,45 @@
                 }
                 const lines = ['Buket spesial dari Rara! 💐', 'Sudah dirangkai cantik kak!', 'Terima kasih sudah mampir! ✨'];
                 st.bubbleText = lines[Math.floor(Math.random() * lines.length)];
-                st.bubbleTimer = 2.6;
-                st.actionCooldown = Math.max(1.4, 3.0 - (st.speed || 3) * 0.12);
+                st.bubbleTimer = 2.4;
+                st.claimedCustId = null;
+                st.actionCooldown = Math.max(0.75, 1.55 - (st.speed || 3) * 0.10);
                 AudioFX.playCash();
                 spawnBurst(waitCust.x, waitCust.y - 0.03, '#ff85b3', 10, 'sparkle');
                 showToast(`💐 Rara melayani ${waitCust.name}! +${fmtRp(earn)}`);
                 updateHUD(); saveGame();
-                st.timer = 1.2;
+                st.timer = 0.35;
               } else {
-                st.timer = 0.6;
+                st.timer = 0.18;
               }
             } else {
-              if (waitCust && state.stock.length === 0 && (st.bubbleTimer || 0) <= 0) {
+              const anyWaiting = state.customers.some(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet);
+              if (anyWaiting && state.stock.length === 0 && (st.bubbleTimer || 0) <= 0) {
                 st.bubbleText = 'Stok bunga habis nih!';
                 st.bubbleTimer = 2.4;
               }
-              // Patrol neat shop interior (routed via doorway)
+              // Standby near counter so Rara is ready immediately when a customer arrives
               setStaffDest(
-                sbStf.x1 + 0.10 + Math.random() * Math.max(0.10, sbStf.w - 0.20),
-                zStf.ghEnd + 0.08 + Math.random() * Math.max(0.08, (zStf.shopEnd - zStf.ghEnd) - 0.14)
+                sbStf.x1 + 0.16 + Math.random() * Math.max(0.08, sbStf.w - 0.32),
+                zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.26 + Math.random() * 0.14),
+                true
               );
-              st.timer = 1.6 + Math.random() * 1.2;
+              st.timer = 0.9 + Math.random() * 0.6;
             }
             return;
           }
 
           // --- JOBDESK 2: DIMAS (Ahli Kebun — Auto panen, siram, bersihkan layu & tanam di Greenhouse!) ---
           if (st.id === 'dimas') {
-            const pots = getPotPositions();
-            const pickSeedForDimas = () => {
-              const sel = state.selectedSeed;
-              if (sel && (state.seeds[sel] || 0) > 0) return sel;
-              const any = Object.values(FLOWERS).find(f => !f.rare && (state.seeds[f.id] || 0) > 0);
-              return any ? any.id : null;
-            };
-            const tBloom = pots.find(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4);
-            const tDry = pots.find(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && (p.pot.moisture || 0) < 60);
-            const tWilt = pots.find(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted);
             const availSeed = pickSeedForDimas();
-            const tEmpty = availSeed ? pots.find(p => p.pot.unlocked && !p.pot.flowerId) : null;
-            const target = tBloom || tDry || tWilt || tEmpty;
+            const target = findDimasTask();
+            st.claimedPotId = target ? target.pot.id : null;
 
             if (target) {
               const tx = target.x, ty = Math.min(zStf.ghEnd - 0.03, target.y + 0.035);
-              if (Math.hypot(st.x - tx, st.y - ty) > 0.06) {
-                st.waypoints = buildDoorwayPath(st.x, st.y, tx, ty);
-                st.timer = 0.25;
+              if (Math.hypot(st.x - tx, st.y - ty) > 0.095) {
+                setStaffDest(tx, ty, false);
+                st.timer = 0;
               } else {
                 const pt = target.pot;
                 if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
@@ -9272,37 +9421,39 @@
                   pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
                   state.rp += 1;
                   st.bubbleText = `Panen ${fl.short}! 🌿`;
-                  st.bubbleTimer = 2.4;
+                  st.bubbleTimer = 2.2;
                   AudioFX.playPlant();
                   spawnBurst(target.x, target.y - 0.02, '#78e08f', 8, 'sparkle');
                   updateHUD(); saveGame();
-                } else if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 60) {
+                } else if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 65) {
                   pt.watered = true; pt.moisture = 100; pt.vitality = Math.min(100, (pt.vitality || 80) + 15);
                   st.bubbleText = 'Disiram biar subur! 💧';
-                  st.bubbleTimer = 2.2;
+                  st.bubbleTimer = 2.0;
                   AudioFX.playWater();
                   spawnBurst(target.x, target.y - 0.02, '#6bd0ff', 7, 'drop');
                 } else if (pt.flowerId && pt.wilted) {
                   pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
                   st.bubbleText = 'Pot layu dibersihkan!';
-                  st.bubbleTimer = 2.0;
+                  st.bubbleTimer = 1.9;
                 } else if (!pt.flowerId && availSeed && (state.seeds[availSeed] || 0) > 0) {
                   state.seeds[availSeed]--;
                   pt.flowerId = availSeed; pt.stage = 1; pt.growthProgress = 0.1; pt.watered = true; pt.moisture = 95; pt.vitality = 100; pt.wilted = false;
                   st.bubbleText = `Tanam ${FLOWERS[availSeed].short}! 🌱`;
-                  st.bubbleTimer = 2.2;
+                  st.bubbleTimer = 2.0;
                   AudioFX.playPlant();
                   spawnBurst(target.x, target.y - 0.02, '#9be564', 6, 'sparkle');
                   updateHUD(); saveGame();
                 }
-                st.timer = Math.max(0.9, 2.2 - (st.speed || 5) * 0.10);
+                st.claimedPotId = null;
+                st.timer = Math.max(0.45, 1.15 - (st.speed || 5) * 0.08);
               }
             } else {
               setStaffDest(
                 gbStf.x1 + 0.08 + Math.random() * Math.max(0.08, gbStf.w - 0.16),
-                gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16)
+                gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16),
+                true
               );
-              st.timer = 1.5 + Math.random() * 1.1;
+              st.timer = 0.8 + Math.random() * 0.7;
             }
             return;
           }
@@ -9327,13 +9478,13 @@
               state.reputation += 3;
               state.rp += 2;
               st.bubbleText = `Kirim ke ${ord.client}! 🛵`;
-              st.bubbleTimer = 2.8;
-              st.actionCooldown = 4.5;
+              st.bubbleTimer = 2.6;
+              st.actionCooldown = 2.2;
               AudioFX.playCash();
               spawnBurst(st.x, st.y - 0.03, '#ffe066', 9, 'sparkle');
               showToast(`🛵 Sinta antar pesanan online ${ord.client}! +${fmtRp(tipBonus)}`);
               updateHUD(); saveGame();
-              st.timer = 1.6;
+              st.timer = 0.5;
               return;
             }
 
@@ -9343,18 +9494,18 @@
               const standY = zStf.parkStart + (1 - zStf.parkStart) * 0.52;
               if (nearPb && (st.actionCooldown || 0) <= 0) {
                 const tx = Math.max(0.18, Math.min(0.82, nearPb.x));
-                if (Math.hypot(st.x - tx, st.y - standY) > 0.09) {
-                  st.waypoints = buildDoorwayPath(st.x, st.y, tx, standY);
-                  st.timer = 0.3;
+                if (Math.hypot(st.x - tx, st.y - standY) > 0.13) {
+                  setStaffDest(tx, standY, false);
+                  st.timer = 0;
                 } else {
                   nearPb.pitched = true;
                   st.flip = nearPb.x < st.x ? -1 : 1;
                   const pLines = ['Mampir yuk kak, anggrek segar! 🌸', 'Promo buket hari ini kak! ✨', 'Toko Nabila lagi cantik banget!'];
                   st.bubbleText = pLines[Math.floor(Math.random() * pLines.length)];
-                  st.bubbleTimer = 2.6;
-                  st.actionCooldown = Math.max(2.2, 4.2 - (st.speed || 6) * 0.15);
+                  st.bubbleTimer = 2.4;
+                  st.actionCooldown = Math.max(1.0, 2.2 - (st.speed || 6) * 0.12);
                   const hasRoom = state.customers.length < getMaxParkingSlots() + 1;
-                  const chance = Math.min(0.85, 0.50 + (st.ramah || 6) * 0.03);
+                  const chance = Math.min(0.88, 0.55 + (st.ramah || 6) * 0.03);
                   if (hasRoom && Math.random() < chance) {
                     nearPb.decision = 'accept';
                     nearPb.pauseTimer = 0.9;
@@ -9369,25 +9520,28 @@
                     nearPb.bubbleText = 'Lain kali ya kak!';
                     nearPb.bubbleTimer = 1.6;
                   }
-                  st.timer = 1.2;
+                  st.timer = 0.45;
                 }
                 return;
               }
               // 3) Cheer up waiting customers so their patience stays high!
-              const lowPat = state.customers.find(c => c.phase === 'waiting' && c.patience < 72);
+              const lowPat = state.customers.find(c => c.phase === 'waiting' && c.patience < 78);
               if (lowPat) {
-                lowPat.patience = Math.min(100, lowPat.patience + 12);
+                lowPat.patience = Math.min(100, lowPat.patience + 16);
                 st.bubbleText = 'Sebentar ya kak, lagi dirangkai! 😊';
-                st.bubbleTimer = 2.4;
+                st.bubbleTimer = 2.2;
                 spawnBurst(lowPat.x, lowPat.y - 0.03, '#ffd166', 5, 'heart');
+                st.timer = 0.8;
+                return;
               }
             }
 
             setStaffDest(
               pbStf.x1 + 0.08 + Math.random() * Math.max(0.10, pbStf.w - 0.16),
-              zStf.parkStart + 0.09 + Math.random() * 0.09
+              zStf.parkStart + 0.09 + Math.random() * 0.09,
+              true
             );
-            st.timer = 1.5 + Math.random() * 1.1;
+            st.timer = 0.9 + Math.random() * 0.7;
           }
         });
 
@@ -11927,7 +12081,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-201515';
+      const APP_VERSION = '20261228-221658';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
