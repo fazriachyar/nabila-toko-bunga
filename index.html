@@ -470,6 +470,9 @@
           <button id="btn-finance-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#deefd0] flex items-center justify-between text-xs font-bold text-[#25591f]">
             <span>📊 Laporan Keuangan</span><span class="text-[#3e7d34]" id="hub-finance-net">Bulan Ini ›</span>
           </button>
+          <button id="btn-vip-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#fff0f6] hover:bg-[#ffe0ed] flex items-center justify-between text-xs font-bold text-[#8a214b]">
+            <span>💎 Kontrak VIP</span><span class="text-[#b83768]" id="hub-vip-count">0 aktif ›</span>
+          </button>
           <button id="btn-slots-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#dfefd3] flex items-center justify-between text-xs font-bold text-[#25591f]">
             <span>💾 Load &amp; Save Slot (3 Slot)</span><span class="text-[#4a8542]" id="hub-active-slot">Slot 1 ›</span>
           </button>
@@ -900,6 +903,23 @@
             <button id="finance-tab-yearly" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent cursor-pointer">📆 Diagram Akhir Tahun</button>
           </div>
           <div id="finance-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Kairosoft Time-Limited VIP Contracts Modal -->
+      <div id="vip-contracts-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-full flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="font-black text-sm kairo-stroke shrink-0">💎 Kontrak VIP</h2>
+              <span id="vip-active-pill" class="px-2 py-0.5 rounded-full bg-[#fff8dc]/95 text-[#8a214b] text-[10px] font-black shrink-0">0 Aktif</span>
+            </div>
+            <button id="btn-close-vip" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div class="px-3 py-1.5 bg-[#fff0f6] border-b-2 border-[#e3b5c7] text-[10px] font-semibold text-[#7a2849] shrink-0">
+            Selesaikan pesanan khusus sebelum tenggat habis untuk hadiah uang besar, 💡RP, dan 📣 Fans!
+          </div>
+          <div id="vip-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
         </div>
       </div>
 
@@ -2680,6 +2700,7 @@
         potLayoutMode: false, selectedPotForMove: null, staff: [], trophies: [], enteredContests: [], builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
         monthlyStats: { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 },
         monthlyFinance: { income: 0, expense: 0, served: 0 }, yearlyHistory: [], pastYears: [], lastDayBalance: 60000,
+        vipContracts: [],
         shopLevel: 1, greenhouseLevel: 1, parkingLevel: 1,
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
@@ -2738,7 +2759,7 @@
           money: state.money, reputation: state.reputation, starRating: state.starRating, monthlyStats: state.monthlyStats, rp: state.rp, fertilizer: state.fertilizer,
           shopLevel: state.shopLevel, greenhouseLevel: state.greenhouseLevel, parkingLevel: state.parkingLevel,
           flowerLevels: state.flowerLevels, nabilaSkill: state.nabilaSkill,
-          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay,
+          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
           pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders
@@ -2773,6 +2794,7 @@
         if (d.monthlyFinance && typeof d.monthlyFinance === 'object') state.monthlyFinance = Object.assign({ income: 0, expense: 0, served: 0 }, d.monthlyFinance);
         if (Array.isArray(d.yearlyHistory)) state.yearlyHistory = d.yearlyHistory;
         if (Array.isArray(d.pastYears)) state.pastYears = d.pastYears;
+        if (Array.isArray(d.vipContracts)) state.vipContracts = d.vipContracts;
         state.lastDayBalance = typeof d.lastDayBalance === 'number' ? d.lastDayBalance : state.money;
         if (typeof d.shopOpen === 'boolean') state.shopOpen = d.shopOpen;
         if (Array.isArray(d.staff)) state.staff = d.staff;
@@ -2906,7 +2928,7 @@
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
         state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null;
         state.staff = createInitialStaff(); state.trophies = []; state.enteredContests = []; state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
-        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000;
+        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.vipContracts = [];
         state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = [];
         state.nabila.inTown = false; state.fazri.activeErrand = null;
@@ -6535,7 +6557,7 @@
           document.getElementById('sum-rating-change').textContent = `${arrow} ★${oldR.toFixed(1)} → ★${evR.newRating.toFixed(1)}`;
           document.getElementById('sum-rating-detail').textContent = evR.detail;
           ratingBox.classList.remove('hidden');
-          state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000;
+          state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.vipContracts = [];
         } else {
           rentRow.classList.add('hidden');
           ratingBox.classList.add('hidden');
@@ -6673,6 +6695,7 @@
         Object.keys(state.salesHistory).forEach(k => state.salesHistory[k] = Math.floor(state.salesHistory[k] * 0.5));
         rollMarketPrices();
         state.dailyOrders = generateDailyOrders();
+        if (typeof tickVipContractsDaily === 'function') tickVipContractsDaily();
         document.getElementById('summary-modal').classList.add('hidden');
         updateHUD(); saveGame();
         const evToday = getAnnualEvent();
@@ -6732,6 +6755,7 @@
         const elBld = document.getElementById('hub-build-count'); if (elBld) elBld.textContent = `${(state.builtItems || []).length} item ›`;
         const elTrp = document.getElementById('hub-trophy-count'); if (elTrp) elTrp.textContent = `${(state.trophies || []).length} piala ›`;
         const elAlm = document.getElementById('hub-almanac-pct'); if (elAlm && typeof getAlmanacProgress === 'function') elAlm.textContent = `${getAlmanacProgress().pct}% ›`;
+        const elVip = document.getElementById('hub-vip-count'); if (elVip) elVip.textContent = `${(state.vipContracts || []).length} aktif ›`;
         const elStk = document.getElementById('hud-stock-count'); if (elStk) elStk.textContent = state.stock.length;
         const elSeed = document.getElementById('active-seed-label'); if (elSeed) elSeed.textContent = `${FLOWERS[state.selectedSeed].short} (${state.seeds[state.selectedSeed] || 0})`;
         document.getElementById('orders-badge').textContent = state.dailyOrders.filter(o => !o.completed).length;
@@ -9240,7 +9264,7 @@
         deleteSaveSlot(currentSaveSlot);
         state.day = 1; state.calYear = 1; state.calMonth = 3; state.calDate = 10; state.seasonIndex = 1; state.seasonCount = 1;
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
-        state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null; state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null; state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
+        state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null; state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null; state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.vipContracts = []; state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = []; state.nabila.inTown = false; state.fazri.activeErrand = null; document.getElementById('town-status-banner').classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
@@ -9274,7 +9298,7 @@
         'welcome-overlay', 'save-slots-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
-        'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
+        'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
       ];
       function isAnyModalVisible() {
         for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
@@ -10150,8 +10174,211 @@
       if (tFinY) tFinY.addEventListener('click', () => { financeActiveTab = 'yearly'; renderFinanceModal(); });
       // === END FINANCE REPORT ===
 
+      // === TIME-LIMITED VIP CONTRACTS ===
+      const VIP_CLIENTS = [
+        { name: 'Wedding Organizer Melati', icon: '💍', desc: 'Dekorasi pelaminan akhir pekan' },
+        { name: 'Hotel Bintang Lima', icon: '🏨', desc: 'Rangkaian lobi & suite eksekutif' },
+        { name: 'Kantor Wali Kota', icon: '🏛️', desc: 'Penyambutan tamu kehormatan' },
+        { name: 'Kafe Estetik Senja', icon: '☕', desc: 'Hiasan meja acara peluncuran' },
+        { name: 'Galeri Seni Nusantara', icon: '🖼️', desc: 'Pameran lukisan & instalasi' },
+        { name: 'Butik Bridal Kirana', icon: '👗', desc: 'Sesi pemotretan katalog pengantin' },
+        { name: 'Sultan Kolektor Anggrek', icon: '👑', desc: 'Koleksi eksklusif ruang pribadi' }
+      ];
+
+      function generateVipContract() {
+        const discoveredHybrids = FLOWER_LIST.filter(f => f.rare && (state.discoveredFusions || []).includes(f.id));
+        const useHybrid = discoveredHybrids.length > 0 && Math.random() < 0.45;
+        const seasonName = SEASONS[state.seasonIndex].name;
+
+        let fl;
+        let qty;
+        let mult;
+        let rp;
+        let fame;
+        let client;
+
+        if (useHybrid) {
+          fl = discoveredHybrids[Math.floor(Math.random() * discoveredHybrids.length)];
+          qty = fl.tier >= 3 ? 1 : (1 + Math.floor(Math.random() * 2));
+          mult = 2.20;
+          rp = 18 + (fl.tier || 1) * 6;
+          fame = 12 + (fl.tier || 1) * 5;
+          client = VIP_CLIENTS[6];
+        } else {
+          const seasonalBasic = BASE_FLOWERS.filter(f => f.bestSeasons.includes(seasonName));
+          fl = (seasonalBasic.length && Math.random() < 0.7)
+            ? seasonalBasic[Math.floor(Math.random() * seasonalBasic.length)]
+            : BASE_FLOWERS[Math.floor(Math.random() * BASE_FLOWERS.length)];
+          qty = 3 + Math.min(3, Math.floor((state.shopLevel || 1) * 0.8)) + Math.floor(Math.random() * 2);
+          mult = 1.85;
+          rp = 8 + Math.floor(qty * 1.5);
+          fame = 6 + Math.floor(qty * 1.2);
+          client = VIP_CLIENTS[Math.floor(Math.random() * 6)];
+        }
+
+        const rewardMoney = Math.round(fl.baseSell * qty * mult);
+        const daysLeft = useHybrid ? (4 + Math.floor(Math.random() * 2)) : (3 + Math.floor(Math.random() * 2));
+
+        return {
+          id: 'vip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          clientName: client.name,
+          clientIcon: client.icon,
+          occasion: client.desc,
+          flowerId: fl.id,
+          isHybrid: useHybrid,
+          qty,
+          rewardMoney,
+          rewardRp: rp,
+          rewardFame: fame,
+          daysLeft,
+          maxDays: daysLeft
+        };
+      }
+
+      function tickVipContractsDaily() {
+        if (!Array.isArray(state.vipContracts)) state.vipContracts = [];
+        let expiredCount = 0;
+        const kept = [];
+        state.vipContracts.forEach(c => {
+          c.daysLeft = (c.daysLeft || 1) - 1;
+          if (c.daysLeft <= 0) {
+            expiredCount++;
+          } else {
+            kept.push(c);
+          }
+        });
+        state.vipContracts = kept;
+        if (expiredCount > 0) {
+          state.reputation = Math.max(-50, (state.reputation || 0) - expiredCount * 2);
+          showToast(`⌛ ${expiredCount} Kontrak VIP melewati tenggat (-${expiredCount * 2}📣).`);
+        }
+        // Spawn new contract if below cap (2 active)
+        if (state.vipContracts.length < 2) {
+          if (state.vipContracts.length === 0 || Math.random() < 0.55) {
+            const nc = generateVipContract();
+            state.vipContracts.push(nc);
+            showToast(`💎 Kontrak VIP Baru dari ${nc.clientName}: ${nc.qty}x ${FLOWERS[nc.flowerId].short}!`);
+          }
+        }
+      }
+
+      function openVipContractsModal() {
+        if (!Array.isArray(state.vipContracts)) state.vipContracts = [];
+        if (state.vipContracts.length === 0) {
+          state.vipContracts.push(generateVipContract());
+          saveGame();
+        }
+        const modal = document.getElementById('vip-contracts-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        renderVipContractsModal();
+      }
+
+      function renderVipContractsModal() {
+        const body = document.getElementById('vip-modal-body');
+        const pill = document.getElementById('vip-active-pill');
+        if (!body) return;
+        const list = state.vipContracts || [];
+        if (pill) pill.textContent = `${list.length} Aktif`;
+
+        if (!list.length) {
+          body.innerHTML = `<div class="rounded-xl border-2 border-dashed border-[#d4b88c] bg-[#fffaf0] p-5 text-center space-y-1.5">
+            <div class="text-3xl">💎</div>
+            <div class="font-black text-sm text-[#4a2e16]">Belum Ada Kontrak VIP</div>
+            <p class="text-[11px] text-[#7a5a3a]">Kontrak baru akan datang otomatis setiap pagi!</p>
+          </div>`;
+          return;
+        }
+
+        body.innerHTML = list.map(c => {
+          const fl = FLOWERS[c.flowerId];
+          if (!fl) return '';
+          const owned = (state.stock || []).filter(s => s && s.flowerId === c.flowerId).length;
+          const ready = owned >= c.qty;
+          const urgent = c.daysLeft <= 1;
+          return `
+            <div class="rounded-2xl border-2 ${c.isHybrid ? 'border-[#d4a017] bg-[#fff8dc]' : 'border-[#d6b68a] bg-[#fffdf7]'} p-3 space-y-2 shadow-sm">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <div class="w-10 h-10 rounded-xl ${c.isHybrid ? 'bg-[#ffe899]' : 'bg-[#f7ebd4]'} flex items-center justify-center text-xl shrink-0">${c.clientIcon}</div>
+                  <div class="min-w-0">
+                    <div class="font-black text-xs text-[#3e2b1d] truncate">${c.clientName}</div>
+                    <div class="text-[10px] text-[#6e5034] truncate">${c.occasion}</div>
+                  </div>
+                </div>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-black shrink-0 ${urgent ? 'bg-[#fce8e6] text-[#a82419] border border-[#e6a49e]' : 'bg-[#eef7e6] text-[#25591f] border border-[#a8d194]'}">⏳ ${c.daysLeft} hari</span>
+              </div>
+
+              <div class="rounded-xl bg-white/80 border border-[#e8d8bc] p-2 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <img src="${SPRITE_DATA[fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-9 w-auto object-contain shrink-0" alt="${fl.short}" />
+                  <div class="min-w-0">
+                    <div class="font-black text-xs text-[#3e2b1d] truncate">${c.qty}× ${fl.name} ${c.isHybrid ? '✨' : ''}</div>
+                    <div class="text-[10px] font-bold ${ready ? 'text-[#25591f]' : 'text-[#9c4c24]'}">Stok toko: ${owned} / ${c.qty}</div>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xs font-black text-[#1e5c17]">+${fmtRp(c.rewardMoney)}</div>
+                  <div class="text-[9px] font-bold text-[#7a4f10]">+${c.rewardRp}💡 • +${c.rewardFame}📣</div>
+                </div>
+              </div>
+
+              <button type="button" data-vip-deliver="${c.id}" class="vip-deliver-btn cozy-btn w-full py-2 rounded-xl font-black text-xs border-2 cursor-pointer ${ready ? 'bg-[#4fa94c] border-[#25591f] text-white hover:brightness-95' : 'bg-[#ebe0cc] border-[#c4b195] text-[#7a5d42]'}">
+                ${ready ? '🚚 Kirim Pesanan VIP Sekarang!' : `Butuh ${c.qty - owned} tangkai lagi di stok`}
+              </button>
+            </div>
+          `;
+        }).join('');
+
+        body.querySelectorAll('.vip-deliver-btn').forEach(btn => {
+          btn.addEventListener('click', () => deliverVipContract(btn.dataset.vipDeliver));
+        });
+      }
+
+      function deliverVipContract(id) {
+        const idx = (state.vipContracts || []).findIndex(c => c.id === id);
+        if (idx === -1) return;
+        const c = state.vipContracts[idx];
+        const matching = (state.stock || []).filter(s => s && s.flowerId === c.flowerId);
+        if (matching.length < c.qty) {
+          showToast(`Stok ${FLOWERS[c.flowerId].short} belum cukup! Butuh ${c.qty} tangkai.`);
+          return;
+        }
+        // Remove oldest stalks first
+        let toRemove = c.qty;
+        state.stock = state.stock.filter(s => {
+          if (toRemove > 0 && s && s.flowerId === c.flowerId) {
+            toRemove--;
+            return false;
+          }
+          return true;
+        });
+        state.vipContracts.splice(idx, 1);
+        state.money += c.rewardMoney;
+        state.dailyStats.income = (state.dailyStats.income || 0) + c.rewardMoney;
+        state.rp += c.rewardRp;
+        state.reputation += c.rewardFame;
+        if (typeof AudioFX !== 'undefined' && AudioFX.playFanfare) AudioFX.playFanfare();
+        showToast(`💎 Kontrak ${c.clientName} selesai! +${fmtRp(c.rewardMoney)} • +${c.rewardRp}💡RP • +${c.rewardFame}📣`);
+        updateHUD();
+        saveGame();
+        renderVipContractsModal();
+      }
+
+      // Bind VIP Contracts buttons
+      const btnVipHub = document.getElementById('btn-vip-from-hub');
+      if (btnVipHub) btnVipHub.addEventListener('click', () => {
+        if (typeof closeHub === 'function') closeHub();
+        openVipContractsModal();
+      });
+      const btnCloseVip = document.getElementById('btn-close-vip');
+      if (btnCloseVip) btnCloseVip.addEventListener('click', () => {
+        document.getElementById('vip-contracts-modal').classList.add('hidden');
+      });
+      // === END VIP CONTRACTS ===
+
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-155340';
+      const APP_VERSION = '20261228-155555';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
