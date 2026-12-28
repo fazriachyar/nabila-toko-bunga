@@ -1487,19 +1487,19 @@
           id: 'rara', name: 'Rara', role: 'Florist Junior', sprite: 'cust_06',
           hireCost: 1200000, baseSalary: 450000, defaultHired: false, zone: 'shop',
           baseStats: { speed: 3, estetika: 6, ramah: 5 },
-          perkDesc: 'Bonus harga buket & tampilan estetik'
+          perkDesc: 'Auto rangkai & layani pelanggan kasir + bonus harga'
         },
         {
           id: 'dimas', name: 'Dimas', role: 'Ahli Kebun', sprite: 'cust_03',
           hireCost: 2400000, baseSalary: 700000, defaultHired: false, zone: 'greenhouse',
           baseStats: { speed: 5, estetika: 5, ramah: 3 },
-          perkDesc: 'Percepat tumbuh anggrek di greenhouse'
+          perkDesc: 'Auto siram, panen, tanam & percepat anggrek kebun'
         },
         {
           id: 'sinta', name: 'Sinta', role: 'Kurir & Promo', sprite: 'cust_10',
           hireCost: 4500000, baseSalary: 1000000, defaultHired: false, zone: 'parking',
           baseStats: { speed: 6, estetika: 4, ramah: 6 },
-          perkDesc: 'Naikkan kesabaran, tip & arus pelanggan'
+          perkDesc: 'Auto promo tarik pembeli, kirim online & jaga sabar'
         }
       ];
 
@@ -6422,6 +6422,13 @@
         flHead.className = 'text-xs font-extrabold text-[#422e20] pt-1';
         flHead.textContent = '🌺 Riset Varietas Bunga (+15% Harga Jual & Stat per Level):';
         box.appendChild(flHead);
+        const researchableFlowers = FLOWER_LIST.filter(fl =>
+          !fl.rare ||
+          (state.discoveredFusions || []).includes(fl.id) ||
+          (state.stock || []).some(s => s && s.flowerId === fl.id) ||
+          ((state.seeds && state.seeds[fl.id]) || 0) > 0
+        );
+        const hiddenHybridCount = FLOWER_LIST.length - researchableFlowers.length;
         if (hiddenHybridCount > 0) {
           const hNote = document.createElement('div');
           hNote.className = 'text-[10px] font-semibold text-[#7a5a3a] bg-[#f7ecda] border border-[#dfc396] rounded-lg px-2.5 py-1';
@@ -6429,7 +6436,7 @@
           box.appendChild(hNote);
         }
 
-        FLOWER_LIST.forEach(fl => {
+        researchableFlowers.forEach(fl => {
           const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
           const isMax = lv >= 5;
           const rpNeed = lv * 6;
@@ -8112,39 +8119,266 @@
           }
         }
 
-        // Extra hired staff gentle roaming AI
+        // Extra hired staff ACTIVE JOBDESK AI (Rara: Florist Kasir, Dimas: Ahli Kebun, Sinta: Kurir & Promo)
         ensureStaffState();
         const zStf = getZones();
         const sbStf = getShopBounds();
         const gbStf = getGreenhouseBounds();
+        const pbStf = getParkingBounds();
         state.staff.forEach(st => {
           if (!st.hired || st.id === 'fazri') return;
           const def = STAFF_ROSTER.find(d => d.id === st.id);
           if (!def) return;
           unstickActor(st);
-          st.timer -= dt;
-          if (st.timer <= 0) {
-            if (def.zone === 'greenhouse' || !state.shopOpen) {
-              st.targetX = gbStf.x1 + 0.08 + Math.random() * Math.max(0.08, gbStf.w - 0.16);
-              st.targetY = gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16);
-            } else if (def.zone === 'parking') {
-              const pbS = getParkingBounds();
-              st.targetX = pbS.x1 + 0.08 + Math.random() * Math.max(0.10, pbS.w - 0.16);
-              st.targetY = zStf.parkStart + 0.09 + Math.random() * 0.08;
+          if (st.bubbleTimer > 0) st.bubbleTimer = Math.max(0, st.bubbleTimer - dt);
+          if (st.actionCooldown > 0) st.actionCooldown = Math.max(0, st.actionCooldown - dt);
+          if (!Array.isArray(st.waypoints)) st.waypoints = [];
+
+          const spd = 0.15 + (st.speed || 4) * 0.009;
+          let moving = false;
+
+          // Follow waypoints if assigned, else direct target
+          if (st.waypoints.length > 0) {
+            const wp = st.waypoints[0];
+            const wd = Math.hypot(wp.x - st.x, wp.y - st.y);
+            if (wd <= 0.018) {
+              st.x = wp.x; st.y = wp.y;
+              st.waypoints.shift();
             } else {
+              const vx = wp.x - st.x, vy = wp.y - st.y;
+              if (Math.abs(vx) > 0.004) st.flip = vx < 0 ? -1 : 1;
+              const prevX = st.x, prevY = st.y;
+              moveActorWithCollision(st, st.x + (vx / wd) * spd * dt, st.y + (vy / wd) * spd * dt, true);
+              if (Math.hypot(st.x - prevX, st.y - prevY) < 0.0004) st.waypoints.shift();
+              st.walkCycle += dt * 8.5;
+              moving = true;
+            }
+          } else {
+            const sd = Math.hypot((st.targetX ?? st.x) - st.x, (st.targetY ?? st.y) - st.y);
+            if (sd > 0.018) {
+              const vx = st.targetX - st.x, vy = st.targetY - st.y;
+              if (Math.abs(vx) > 0.004) st.flip = vx < 0 ? -1 : 1;
+              moveActorWithCollision(st, st.x + (vx / sd) * spd * dt, st.y + (vy / sd) * spd * dt, true);
+              st.walkCycle += dt * 8.0;
+              moving = true;
+            }
+          }
+
+          if (moving) return;
+          st.timer = (st.timer || 0) - dt;
+          if (st.timer > 0) return;
+
+          // --- JOBDESK 1: RARA (Florist Junior — Auto melayani pelanggan di kasir & rangkai buket!) ---
+          if (st.id === 'rara') {
+            const waitCust = state.shopOpen
+              ? state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet)
+              : null;
+            if (waitCust && state.stock.length >= 1) {
+              const counterX = Math.max(sbStf.x1 + 0.08, Math.min(sbStf.x2 - 0.08, waitCust.x));
+              const counterY = zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * 0.28;
+              if (Math.hypot(st.x - counterX, st.y - counterY) > 0.065) {
+                st.waypoints = buildDoorwayPath(st.x, st.y, counterX, counterY);
+                st.timer = 0.25;
+              } else if ((st.actionCooldown || 0) <= 0) {
+                const take = Math.min(waitCust.desiredCount || 2, state.stock.length);
+                let earn = 9000;
+                for (let k = 0; k < take; k++) {
+                  const idx = state.stock.findIndex(s => s.flowerId === waitCust.desiredFlowerId);
+                  const picked = state.stock.splice(idx >= 0 ? idx : 0, 1)[0];
+                  const fl = FLOWERS[picked.flowerId];
+                  earn += fl.baseSell * (picked.premium ? 1.25 : 1.0);
+                }
+                const estBonus = 1 + Math.min(0.45, (st.estetika || 6) * 0.025);
+                earn = Math.round(earn * getShopTier().priceMult * getGreenhouseTier().qualMult * estBonus * (waitCust.isVip ? 1.40 : 1.0));
+                state.money += earn;
+                state.dailyStats.income += earn;
+                state.dailyStats.customersServed += 1;
+                state.reputation += waitCust.isVip ? 3 : 2;
+                state.monthlyStats.served += 1;
+                state.monthlyStats.perfect += 1;
+                state.monthlyStats.revenue += earn;
+                state.rp += 2;
+                waitCust.holdingBouquet = true;
+                waitCust.emote = '💐';
+                waitCust.phase = 'walking_out';
+                if (waitCust.isWalkIn) {
+                  const roadY = zStf.parkStart + (1 - zStf.parkStart) * 0.63;
+                  waitCust.waypoints = buildDoorwayPath(waitCust.x, waitCust.y, waitCust.exitDir > 0 ? 1.06 : -0.06, roadY);
+                } else {
+                  const v = state.vehicles.find(vh => vh.id === waitCust.id);
+                  const tx = v ? v.x : 0.5, ty = v ? v.y : zStf.parkStart + 0.12;
+                  waitCust.waypoints = buildDoorwayPath(waitCust.x, waitCust.y, tx, ty);
+                }
+                const lines = ['Buket spesial dari Rara! 💐', 'Sudah dirangkai cantik kak!', 'Terima kasih sudah mampir! ✨'];
+                st.bubbleText = lines[Math.floor(Math.random() * lines.length)];
+                st.bubbleTimer = 2.6;
+                st.actionCooldown = Math.max(1.4, 3.0 - (st.speed || 3) * 0.12);
+                AudioFX.playCash();
+                spawnBurst(waitCust.x, waitCust.y - 0.03, '#ff85b3', 10, 'sparkle');
+                showToast(`💐 Rara melayani ${waitCust.name}! +${fmtRp(earn)}`);
+                updateHUD(); saveGame();
+                st.timer = 1.2;
+              } else {
+                st.timer = 0.6;
+              }
+            } else {
+              if (waitCust && state.stock.length === 0 && (st.bubbleTimer || 0) <= 0) {
+                st.bubbleText = 'Stok bunga habis nih!';
+                st.bubbleTimer = 2.4;
+              }
+              // Patrol neat shop interior
               st.targetX = sbStf.x1 + 0.10 + Math.random() * Math.max(0.10, sbStf.w - 0.20);
               st.targetY = zStf.ghEnd + 0.08 + Math.random() * Math.max(0.08, (zStf.shopEnd - zStf.ghEnd) - 0.14);
+              st.timer = 2.4 + Math.random() * 1.6;
             }
-            st.timer = 4.0 + Math.random() * 3.5;
+            return;
           }
-          const sd = Math.hypot(st.targetX - st.x, st.targetY - st.y);
-          if (sd > 0.015) {
-            const vx = st.targetX - st.x;
-            const vy = st.targetY - st.y;
-            if (Math.abs(vx) > 0.004) st.flip = vx < 0 ? -1 : 1;
-            const spd = 0.11 + st.speed * 0.005;
-            moveActorWithCollision(st, st.x + (vx / sd) * spd * dt, st.y + (vy / sd) * spd * dt, true);
-            st.walkCycle += dt * 7.5;
+
+          // --- JOBDESK 2: DIMAS (Ahli Kebun — Auto panen, siram, bersihkan layu & tanam di Greenhouse!) ---
+          if (st.id === 'dimas') {
+            const pots = getPotPositions();
+            const pickSeedForDimas = () => {
+              const sel = state.selectedSeed;
+              if (sel && (state.seeds[sel] || 0) > 0) return sel;
+              const any = Object.values(FLOWERS).find(f => !f.rare && (state.seeds[f.id] || 0) > 0);
+              return any ? any.id : null;
+            };
+            const tBloom = pots.find(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4);
+            const tDry = pots.find(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && (p.pot.moisture || 0) < 60);
+            const tWilt = pots.find(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted);
+            const availSeed = pickSeedForDimas();
+            const tEmpty = availSeed ? pots.find(p => p.pot.unlocked && !p.pot.flowerId) : null;
+            const target = tBloom || tDry || tWilt || tEmpty;
+
+            if (target) {
+              const tx = target.x, ty = Math.min(zStf.ghEnd - 0.03, target.y + 0.035);
+              if (Math.hypot(st.x - tx, st.y - ty) > 0.06) {
+                st.waypoints = buildDoorwayPath(st.x, st.y, tx, ty);
+                st.timer = 0.25;
+              } else {
+                const pt = target.pot;
+                if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
+                  const fl = FLOWERS[pt.flowerId];
+                  const isPrem = pt.fertilized || Math.random() < (0.25 + (st.estetika || 5) * 0.03);
+                  const amt = (fl.category === 'orchid' && Math.random() < 0.35) ? 2 : 1;
+                  for (let k = 0; k < amt; k++) {
+                    state.stock.push({ uid: 'dm_' + Date.now() + '_' + k + '_' + Math.random().toString(36).slice(2, 5), flowerId: fl.id, freshness: 100, premium: isPrem, dried: false });
+                  }
+                  pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
+                  state.rp += 1;
+                  st.bubbleText = `Panen ${fl.short}! 🌿`;
+                  st.bubbleTimer = 2.4;
+                  AudioFX.playPlant();
+                  spawnBurst(target.x, target.y - 0.02, '#78e08f', 8, 'sparkle');
+                  updateHUD(); saveGame();
+                } else if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 60) {
+                  pt.watered = true; pt.moisture = 100; pt.vitality = Math.min(100, (pt.vitality || 80) + 15);
+                  st.bubbleText = 'Disiram biar subur! 💧';
+                  st.bubbleTimer = 2.2;
+                  AudioFX.playWater();
+                  spawnBurst(target.x, target.y - 0.02, '#6bd0ff', 7, 'drop');
+                } else if (pt.flowerId && pt.wilted) {
+                  pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
+                  st.bubbleText = 'Pot layu dibersihkan!';
+                  st.bubbleTimer = 2.0;
+                } else if (!pt.flowerId && availSeed && (state.seeds[availSeed] || 0) > 0) {
+                  state.seeds[availSeed]--;
+                  pt.flowerId = availSeed; pt.stage = 1; pt.growthProgress = 0.1; pt.watered = true; pt.moisture = 95; pt.vitality = 100; pt.wilted = false;
+                  st.bubbleText = `Tanam ${FLOWERS[availSeed].short}! 🌱`;
+                  st.bubbleTimer = 2.2;
+                  AudioFX.playPlant();
+                  spawnBurst(target.x, target.y - 0.02, '#9be564', 6, 'sparkle');
+                  updateHUD(); saveGame();
+                }
+                st.timer = Math.max(0.9, 2.2 - (st.speed || 5) * 0.10);
+              }
+            } else {
+              st.targetX = gbStf.x1 + 0.08 + Math.random() * Math.max(0.08, gbStf.w - 0.16);
+              st.targetY = gbStf.y1 + 0.08 + Math.random() * Math.max(0.08, (zStf.ghEnd - gbStf.y1) - 0.16);
+              st.timer = 2.5 + Math.random() * 1.5;
+            }
+            return;
+          }
+
+          // --- JOBDESK 3: SINTA (Kurir & Promo — Auto kirim online order, tarik pejalan kaki & jaga kesabaran!) ---
+          if (st.id === 'sinta') {
+            // 1) Auto-deliver online orders when stock is available!
+            const readyOnlineIdx = (state.onlineOrders || []).findIndex(o => {
+              const cnt = (state.stock || []).filter(s => s && s.flowerId === o.flowerId).length;
+              return cnt >= (o.qty || 1);
+            });
+            if (readyOnlineIdx >= 0 && (st.actionCooldown || 0) <= 0) {
+              const ord = state.onlineOrders.splice(readyOnlineIdx, 1)[0];
+              let rem = ord.qty || 1;
+              state.stock = state.stock.filter(s => {
+                if (rem > 0 && s && s.flowerId === ord.flowerId) { rem--; return false; }
+                return true;
+              });
+              const tipBonus = Math.round((ord.reward || 40000) * (1 + (st.ramah || 6) * 0.02));
+              state.money += tipBonus;
+              state.dailyStats.income += tipBonus;
+              state.reputation += 3;
+              state.rp += 2;
+              st.bubbleText = `Kirim ke ${ord.client}! 🛵`;
+              st.bubbleTimer = 2.8;
+              st.actionCooldown = 4.5;
+              AudioFX.playCash();
+              spawnBurst(st.x, st.y - 0.03, '#ffe066', 9, 'sparkle');
+              showToast(`🛵 Sinta antar pesanan online ${ord.client}! +${fmtRp(tipBonus)}`);
+              updateHUD(); saveGame();
+              st.timer = 1.6;
+              return;
+            }
+
+            // 2) Pitch passersby on the street when shop is open!
+            if (state.shopOpen) {
+              const nearPb = state.passersby.find(p => !p.pitched && p.x > 0.14 && p.x < 0.86);
+              const standY = zStf.parkStart + (1 - zStf.parkStart) * 0.52;
+              if (nearPb && (st.actionCooldown || 0) <= 0) {
+                const tx = Math.max(0.18, Math.min(0.82, nearPb.x));
+                if (Math.hypot(st.x - tx, st.y - standY) > 0.09) {
+                  st.waypoints = buildDoorwayPath(st.x, st.y, tx, standY);
+                  st.timer = 0.3;
+                } else {
+                  nearPb.pitched = true;
+                  st.flip = nearPb.x < st.x ? -1 : 1;
+                  const pLines = ['Mampir yuk kak, anggrek segar! 🌸', 'Promo buket hari ini kak! ✨', 'Toko Nabila lagi cantik banget!'];
+                  st.bubbleText = pLines[Math.floor(Math.random() * pLines.length)];
+                  st.bubbleTimer = 2.6;
+                  st.actionCooldown = Math.max(2.2, 4.2 - (st.speed || 6) * 0.15);
+                  const hasRoom = state.customers.length < getMaxParkingSlots() + 1;
+                  const chance = Math.min(0.85, 0.50 + (st.ramah || 6) * 0.03);
+                  if (hasRoom && Math.random() < chance) {
+                    nearPb.decision = 'accept';
+                    nearPb.pauseTimer = 0.9;
+                    nearPb.bubbleText = 'Wah boleh deh mampir!';
+                    nearPb.bubbleTimer = 1.8;
+                    state.rp += 1;
+                    spawnBurst(nearPb.x, nearPb.y - 0.03, '#ff6b8b', 6, 'heart');
+                    updateHUD();
+                  } else {
+                    nearPb.decision = 'skip';
+                    nearPb.pauseTimer = 0.5;
+                    nearPb.bubbleText = 'Lain kali ya kak!';
+                    nearPb.bubbleTimer = 1.6;
+                  }
+                  st.timer = 1.2;
+                }
+                return;
+              }
+              // 3) Cheer up waiting customers so their patience stays high!
+              const lowPat = state.customers.find(c => c.phase === 'waiting' && c.patience < 72);
+              if (lowPat) {
+                lowPat.patience = Math.min(100, lowPat.patience + 12);
+                st.bubbleText = 'Sebentar ya kak, lagi dirangkai! 😊';
+                st.bubbleTimer = 2.4;
+                spawnBurst(lowPat.x, lowPat.y - 0.03, '#ffd166', 5, 'heart');
+              }
+            }
+
+            st.targetX = pbStf.x1 + 0.08 + Math.random() * Math.max(0.10, pbStf.w - 0.16);
+            st.targetY = zStf.parkStart + 0.09 + Math.random() * 0.09;
+            st.timer = 2.2 + Math.random() * 1.4;
           }
         });
 
@@ -8751,6 +8985,25 @@
               ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 1, 11 * S, 4.5 * S, 0, 0, Math.PI * 2); ctx.fill();
               drawPixelSprite(def.sprite, sp.x, sp.y + 2 * S - bob, 44 * S, { flip: st.flip || 1 });
               drawNameBadge(sp.x, sp.y - 54 * S - bob - 10, `${def.name} Lv.${st.lv}`, '#2e5d88');
+              if (st.bubbleTimer > 0 && st.bubbleText) {
+                ctx.save();
+                ctx.font = `700 ${Math.max(8, Math.round(9.5 * S))}px 'Trebuchet MS', sans-serif`;
+                const tw = ctx.measureText(st.bubbleText).width + 12;
+                const bh = Math.max(15, 16 * S);
+                const bx = Math.round(sp.x - tw / 2);
+                const by = Math.round(sp.y - 74 * S - bob - 10);
+                ctx.fillStyle = 'rgba(255, 253, 245, 0.95)';
+                ctx.strokeStyle = '#6b421c';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                if (typeof ctx.roundRect === 'function') ctx.roundRect(bx, by, tw, bh, 6);
+                else ctx.rect(bx, by, tw, bh);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#3e240d';
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(st.bubbleText, sp.x, by + bh / 2);
+                ctx.restore();
+              }
             }
           });
         });
@@ -10472,7 +10725,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-170237';
+      const APP_VERSION = '20261228-171946';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
