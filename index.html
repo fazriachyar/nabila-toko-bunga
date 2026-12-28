@@ -461,6 +461,9 @@
           <button id="btn-staff-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#fff3dc] hover:bg-[#fae4bd] flex items-center justify-between text-xs font-bold text-[#6b3d0a]">
             <span>👥 Staf &amp; Training</span><span class="text-[#a86a1e]" id="hub-staff-count">1/4 ›</span>
           </button>
+          <button id="btn-contest-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#fff6d6] hover:bg-[#f9e7a8] flex items-center justify-between text-xs font-bold text-[#754800]">
+            <span>🏆 Kontes &amp; Piala</span><span class="text-[#a86a1e]" id="hub-trophy-count">0 piala ›</span>
+          </button>
           <button id="btn-slots-from-hub" class="cozy-btn w-full px-3 py-2 rounded-xl bg-[#eef7e6] hover:bg-[#dfefd3] flex items-center justify-between text-xs font-bold text-[#25591f]">
             <span>💾 Load &amp; Save Slot (3 Slot)</span><span class="text-[#4a8542]" id="hub-active-slot">Slot 1 ›</span>
           </button>
@@ -836,6 +839,24 @@
           <button id="btn-start-next-day" class="cozy-btn w-full py-3 rounded-xl bg-[#6b9b64] hover:bg-[#5a8a53] border-2 border-[#466e40] text-white font-bold text-sm">
             ☀️ Mulai Hari Berikutnya
           </button>
+        </div>
+      </div>
+
+      <!-- Kairosoft Festival Contest & Trophy Modal -->
+      <div id="contest-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 backdrop-blur-[1px] flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="font-black text-sm kairo-stroke shrink-0">🏆 Kontes &amp; Piala Festival</h2>
+              <span id="contest-trophy-pill" class="px-2 py-0.5 rounded-full bg-[#fff8dc]/95 text-[#7a3e0a] text-[10px] font-black shrink-0">0 Piala</span>
+            </div>
+            <button id="btn-close-contest" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div class="px-3 pt-2 bg-[#f3e5cc] border-b-2 border-[#c8a97e] flex gap-1.5 shrink-0">
+            <button id="contest-tab-stage" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e]">🌸 Ikut Kontes</button>
+            <button id="contest-tab-trophies" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent">🏆 Lemari Piala</button>
+          </div>
+          <div id="contest-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 bg-[#fdf6e7]"></div>
         </div>
       </div>
 
@@ -2494,7 +2515,7 @@
         started: false, shopOpen: false, day: 1, calYear: 1, calMonth: 3, calDate: 10, seasonIndex: 1, seasonCount: 1,
         weather: 'Cerah', tomorrowWeather: 'Berangin', gameSpeed: 1,
         timeMinutes: 420, money: 60000, reputation: 0, starRating: 0.0, rp: 10, fertilizer: 2,
-        potLayoutMode: false, selectedPotForMove: null, staff: [], builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
+        potLayoutMode: false, selectedPotForMove: null, staff: [], trophies: [], enteredContests: [], builtItems: [], discoveredBuildCombos: [], buildPlacingTypeId: null, buildMovingUid: null,
         monthlyStats: { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 },
         shopLevel: 1, greenhouseLevel: 1, parkingLevel: 1,
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
@@ -2554,7 +2575,7 @@
           money: state.money, reputation: state.reputation, starRating: state.starRating, monthlyStats: state.monthlyStats, rp: state.rp, fertilizer: state.fertilizer,
           shopLevel: state.shopLevel, greenhouseLevel: state.greenhouseLevel, parkingLevel: state.parkingLevel,
           flowerLevels: state.flowerLevels, nabilaSkill: state.nabilaSkill,
-          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], catalyst: state.catalyst, joPetDay: state.joPetDay,
+          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], catalyst: state.catalyst, joPetDay: state.joPetDay,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
           pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders
@@ -2584,6 +2605,8 @@
         if (Array.isArray(d.discoveredFusions)) state.discoveredFusions = d.discoveredFusions;
         if (Array.isArray(d.builtItems)) state.builtItems = d.builtItems;
         if (Array.isArray(d.discoveredBuildCombos)) state.discoveredBuildCombos = d.discoveredBuildCombos;
+        if (Array.isArray(d.trophies)) state.trophies = d.trophies;
+        if (Array.isArray(d.enteredContests)) state.enteredContests = d.enteredContests;
         if (typeof d.shopOpen === 'boolean') state.shopOpen = d.shopOpen;
         if (Array.isArray(d.staff)) state.staff = d.staff;
         ensureStaffState();
@@ -2715,7 +2738,7 @@
         state.day = 1; state.calYear = 1; state.calMonth = 3; state.calDate = 10; state.seasonIndex = 1; state.seasonCount = 1;
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
         state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null;
-        state.staff = createInitialStaff(); state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
+        state.staff = createInitialStaff(); state.trophies = []; state.enteredContests = []; state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
         state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
         state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = [];
@@ -6410,7 +6433,7 @@
         updateHUD(); saveGame();
         const evToday = getAnnualEvent();
         showToast(evToday
-          ? `${evToday.icon} EVENT TAHUNAN: ${evToday.name}! (+${evToday.rp}💡RP & Harga Naik!)`
+          ? `${evToday.icon} EVENT TAHUNAN: ${evToday.name}! (+${evToday.rp}💡RP) Ketuk banner untuk ikut 🏆 Kontes!`
           : `Selamat pagi! ${state.calDate} ${MONTHS_FULL[state.calMonth - 1]} Th.${state.calYear} — Toko masih TUTUP (waktu siap-siap kebun, atau ketuk Buka lebih awal!).`);
       }
 
@@ -6457,6 +6480,7 @@
         const elStf = document.getElementById('hub-staff-count');
         if (elStf) { ensureStaffState(); elStf.textContent = `${state.staff.filter(s => s.hired).length}/${STAFF_ROSTER.length} ›`; }
         const elBld = document.getElementById('hub-build-count'); if (elBld) elBld.textContent = `${(state.builtItems || []).length} item ›`;
+        const elTrp = document.getElementById('hub-trophy-count'); if (elTrp) elTrp.textContent = `${(state.trophies || []).length} piala ›`;
         const elStk = document.getElementById('hud-stock-count'); if (elStk) elStk.textContent = state.stock.length;
         const elSeed = document.getElementById('active-seed-label'); if (elSeed) elSeed.textContent = `${FLOWERS[state.selectedSeed].short} (${state.seeds[state.selectedSeed] || 0})`;
         document.getElementById('orders-badge').textContent = state.dailyOrders.filter(o => !o.completed).length;
@@ -6487,13 +6511,22 @@
         const banner = document.getElementById('event-banner');
         const annEv = getAnnualEvent();
         if (annEv) {
-          banner.textContent = `${annEv.icon} ${annEv.name} (Harga Buket +${Math.round((annEv.bonus - 1) * 100)}%!)`;
+          const evKey = `${state.calYear}-${state.calMonth}-${state.calDate}`;
+          const alreadyEntered = (state.enteredContests || []).includes(evKey);
+          banner.textContent = alreadyEntered
+            ? `${annEv.icon} ${annEv.name} • 🏆 Selesai Dinilai`
+            : `${annEv.icon} ${annEv.name} — 🏆 Ketuk Ikut Kontes!`;
           banner.classList.remove('hidden');
+          banner.classList.add('cursor-pointer', 'hover:brightness-95');
+          banner.title = 'Ketuk untuk membuka Kontes & Penjurian Festival';
         } else if (state.calDate === 15) {
           banner.textContent = `✨ Promo Tengah Bulan: ${season.eventName}`;
-          banner.classList.remove('hidden');
+          banner.classList.remove('hidden', 'cursor-pointer', 'hover:brightness-95');
+          banner.title = '';
         } else {
           banner.classList.add('hidden');
+          banner.classList.remove('cursor-pointer', 'hover:brightness-95');
+          banner.title = '';
         }
       }
 
@@ -9062,8 +9095,385 @@
       window.addEventListener('resize', () => { resizeCanvas(); });
       window.addEventListener('orientationchange', () => { setTimeout(() => { resizeCanvas(); }, 120); });
 
+      // === FESTIVAL CONTEST & TROPHY CASE ===
+      const CONTEST_THEMES = {
+        '3-13': { themeTitle: 'Anggrek & Estetika', focus: 'orchid', desc: 'Juri menilai keanggunan anggrek & estetika toko.' },
+        '9-20': { themeTitle: 'Aroma & Romansa', focus: 'aroma', desc: 'Juri terpikat aroma harum & kesegaran bunga premium.' },
+        '11-11': { themeTitle: 'Glamour & Kelangkaan', focus: 'rare', desc: 'Juri mencari spesies langka, nilai tinggi & level terbaik.' }
+      };
+      let contestActiveTab = 'stage';
+      let contestSelectedUid = null;
+      let contestTimers = [];
+
+      function clearContestTimers() {
+        contestTimers.forEach(id => clearTimeout(id));
+        contestTimers = [];
+      }
+
+      function getContestKey(y = state.calYear, m = state.calMonth, d = state.calDate) {
+        return `${y}-${m}-${d}`;
+      }
+
+      function getNextAnnualEventInfo() {
+        const list = Object.keys(ANNUAL_EVENTS).map(k => {
+          const [m, d] = k.split('-').map(Number);
+          return { key: k, month: m, date: d, ev: ANNUAL_EVENTS[k] };
+        });
+        let best = null;
+        list.forEach(item => {
+          let diff = (item.month - state.calMonth) * 30 + (item.date - state.calDate);
+          if (diff < 0) diff += 360;
+          if (!best || diff < best.diff) best = { ...item, diff };
+        });
+        return best;
+      }
+
+      function scoreFlowerForContest(stockItem, evKey) {
+        const fl = FLOWERS[stockItem.flowerId];
+        const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
+        const fresh = Math.max(0, Math.min(100, stockItem.freshness || 80));
+        const theme = CONTEST_THEMES[evKey] || { focus: 'orchid' };
+
+        const staffArr = (state.staff || []).filter(s => s.hired);
+        const staffEst = staffArr.reduce((acc, s) => acc + ((s.stats && s.stats.estetika) || 0), 0);
+        const staffRamah = staffArr.reduce((acc, s) => acc + ((s.stats && s.stats.ramah) || 0), 0);
+
+        // 1. Estetika (max 10)
+        let estetika = 2.0 + (fl.estetika / 12) + Math.min(2.2, (lv - 1) * 0.55) + Math.min(1.5, (state.nabilaSkill - 1) * 0.35);
+        if (state.upgrades && state.upgrades.decor) estetika += 0.9;
+        estetika += Math.min(1.2, staffEst * 0.06);
+        if (theme.focus === 'orchid' && fl.category === 'orchid') estetika += 1.6;
+        estetika = Math.max(2, Math.min(10, Math.round(estetika * 10) / 10));
+
+        // 2. Aroma & Kesegaran (max 10)
+        let aroma = 1.6 + (fl.aroma / 11) + (fresh / 100) * 3.0;
+        if (stockItem.premium) aroma += 1.4;
+        if (stockItem.dried) aroma -= 1.0;
+        aroma += Math.min(0.9, staffRamah * 0.05);
+        if (theme.focus === 'aroma') aroma += stockItem.premium ? 1.5 : 0.8;
+        aroma = Math.max(2, Math.min(10, Math.round(aroma * 10) / 10));
+
+        // 3. Kelangkaan & Prestasi (max 10)
+        let rare = 1.8 + Math.min(4.0, (fl.baseSell || 35000) / 28000) + Math.min(1.8, (fl.growDays || 2) * 0.45);
+        if (fl.rarity === 'rare' || fl.fusion) rare += 1.8;
+        if (theme.focus === 'rare') rare += Math.min(1.8, (lv - 1) * 0.45 + ((fl.baseSell >= 60000) ? 1.0 : 0.3));
+        rare = Math.max(2, Math.min(10, Math.round(rare * 10) / 10));
+
+        const total = Math.round((estetika + aroma + rare) * 10) / 10;
+        return { estetika, aroma, rare, total };
+      }
+
+      function computeContestOutcome(total, year) {
+        const yMult = 1 + Math.max(0, (year - 1) * 0.25);
+        if (total >= 24) {
+          return { rank: 1, rankLabel: '🥇 Juara 1', trophyIcon: '🏆', color: '#c88700', money: Math.round(1500000 * yMult), rp: 25, fame: 20, seedBonus: true };
+        }
+        if (total >= 19) {
+          return { rank: 2, rankLabel: '🥈 Juara 2', trophyIcon: '🥈', color: '#6b7b8c', money: Math.round(750000 * yMult), rp: 14, fame: 10, seedBonus: false };
+        }
+        if (total >= 14) {
+          return { rank: 3, rankLabel: '🥉 Juara 3', trophyIcon: '🥉', color: '#a05a2c', money: Math.round(350000 * yMult), rp: 8, fame: 5, seedBonus: false };
+        }
+        return { rank: 4, rankLabel: '🎖️ Harapan', trophyIcon: '🎖️', color: '#6b5340', money: Math.round(150000 * yMult), rp: 4, fame: 2, seedBonus: false };
+      }
+
+      function openContestModal(tab = 'stage') {
+        clearContestTimers();
+        contestActiveTab = tab;
+        const modal = document.getElementById('contest-modal');
+        if (!modal) return;
+        modal.classList.remove('hidden');
+        renderContestModal();
+      }
+
+      function updateContestTabs() {
+        const tStage = document.getElementById('contest-tab-stage');
+        const tTroph = document.getElementById('contest-tab-trophies');
+        const pill = document.getElementById('contest-trophy-pill');
+        if (pill) pill.textContent = `${(state.trophies || []).length} Piala`;
+        const activeCls = 'px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] cursor-pointer';
+        const idleCls = 'px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent cursor-pointer';
+        if (tStage) tStage.className = contestActiveTab === 'stage' ? activeCls : idleCls;
+        if (tTroph) tTroph.className = contestActiveTab === 'trophies' ? activeCls : idleCls;
+      }
+
+      function renderContestModal() {
+        updateContestTabs();
+        const body = document.getElementById('contest-modal-body');
+        if (!body) return;
+
+        if (contestActiveTab === 'trophies') {
+          const trophies = (state.trophies || []).slice().reverse();
+          if (!trophies.length) {
+            body.innerHTML = `<div class="rounded-xl border-2 border-dashed border-[#d4b88c] bg-[#fffaf0] p-5 text-center space-y-1.5">
+              <div class="text-3xl">🏆</div>
+              <div class="font-black text-sm text-[#4a2e16]">Lemari Piala Masih Kosong</div>
+              <p class="text-[11px] text-[#7a5a3a]">Ikuti Kontes Festival pada tanggal <b>13 Maret</b>, <b>20 September</b>, dan <b>11 November</b> untuk mengumpulkan piala emas!</p>
+            </div>`;
+            return;
+          }
+          body.innerHTML = trophies.map(t => `
+            <div class="rounded-xl border-2 border-[#d4b277] bg-[#fffdf7] p-2.5 flex items-center gap-2.5 shadow-sm">
+              <div class="w-11 h-11 rounded-xl bg-[#fff3c4] border border-[#e0b84f] flex items-center justify-center text-2xl shrink-0">${t.trophyIcon || '🏆'}</div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-black text-xs text-[#3e2b1d] truncate">${t.icon || '🌸'} ${t.eventName}</span>
+                  <span class="text-[10px] font-black px-1.5 py-0.5 rounded-full bg-[#fff1c2] text-[#754800] shrink-0">${t.rankLabel}</span>
+                </div>
+                <div class="text-[10px] text-[#6b4d32] mt-0.5">Tahun ${t.year} • Bunga: <b>${t.flowerName}</b> • Skor <b>${t.score}/30</b></div>
+                <div class="text-[10px] font-bold text-[#2f6e28] mt-0.5">+${fmtRp(t.rewardMoney)} • +${t.rewardRp}💡RP</div>
+              </div>
+            </div>
+          `).join('');
+          return;
+        }
+
+        // STAGE TAB
+        const annEv = getAnnualEvent();
+        const evMapKey = `${state.calMonth}-${state.calDate}`;
+        const runKey = getContestKey();
+        if (!annEv) {
+          const next = getNextAnnualEventInfo();
+          const nextTheme = CONTEST_THEMES[next.key] || { themeTitle: 'Umum' };
+          body.innerHTML = `
+            <div class="rounded-xl border-2 border-[#d4b88c] bg-[#fffaf0] p-4 text-center space-y-2">
+              <div class="text-3xl">${next.ev.icon}</div>
+              <div class="font-black text-sm text-[#4a2e16]">Kontes Berikutnya: ${next.ev.name}</div>
+              <div class="text-[11px] text-[#7a5a3a]">Tema: <b>${nextTheme.themeTitle}</b> • ${next.diff === 0 ? 'Hari ini!' : `<b>${next.diff} hari</b> lagi`}</div>
+              <p class="text-[10px] text-[#806244]">Siapkan anggrek terbaikmu (segar, premium, dan level tinggi) di stok toko. Bunga yang didaftarkan tidak akan hilang saat dinilai juri!</p>
+            </div>
+            <div class="rounded-xl border border-[#d4b88c] bg-[#f8eedb] p-3 space-y-1.5">
+              <div class="font-black text-[11px] text-[#5c3c1e]">📅 Jadwal Festival Tahunan</div>
+              <div class="text-[10px] text-[#6e4f33] space-y-1">
+                <div>• <b>13 Maret</b> — Festival Anggrek (Tema: Anggrek &amp; Estetika)</div>
+                <div>• <b>20 September</b> — Pesta Senja (Tema: Aroma &amp; Romansa)</div>
+                <div>• <b>11 November</b> — Mega Florist 11.11 (Tema: Glamour &amp; Kelangkaan)</div>
+              </div>
+            </div>
+          `;
+          return;
+        }
+
+        const alreadyEntered = (state.enteredContests || []).includes(runKey);
+        if (alreadyEntered) {
+          const entry = (state.trophies || []).find(t => t.contestKey === runKey);
+          body.innerHTML = `
+            <div class="rounded-xl border-2 border-[#9ec48c] bg-[#eef7e6] p-4 text-center space-y-2">
+              <div class="text-4xl">${entry ? entry.trophyIcon : '🏆'}</div>
+              <div class="font-black text-sm text-[#25591f]">Sudah Dinilai Tahun ${state.calYear}!</div>
+              ${entry ? `<div class="text-xs font-bold text-[#3e2b1d]">${entry.rankLabel} — Skor ${entry.score}/30 (${entry.flowerName})</div>
+              <div class="text-[11px] text-[#2f6e28] font-bold">Hadiah diterima: +${fmtRp(entry.rewardMoney)} &amp; +${entry.rewardRp}💡RP</div>` : ''}
+              <p class="text-[10px] text-[#4e7044]">Sampai jumpa di festival berikutnya!</p>
+            </div>
+          `;
+          return;
+        }
+
+        const theme = CONTEST_THEMES[evMapKey] || { themeTitle: 'Umum', desc: '' };
+        const validStock = (state.stock || []).filter(s => s && FLOWERS[s.flowerId]);
+        if (!contestSelectedUid || !validStock.some(s => s.uid === contestSelectedUid)) {
+          contestSelectedUid = validStock.length ? validStock[0].uid : null;
+        }
+
+        if (!validStock.length) {
+          body.innerHTML = `
+            <div class="rounded-xl border-2 border-dashed border-[#d4b88c] bg-[#fffaf0] p-4 text-center space-y-2">
+              <div class="text-3xl">${annEv.icon}</div>
+              <div class="font-black text-sm text-[#4a2e16]">${annEv.name}</div>
+              <p class="text-[11px] text-[#7a5a3a]">Stok bungamu masih kosong! Panen anggrek dari greenhouse atau beli bunga dulu untuk didaftarkan ke juri.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const cards = validStock.slice(0, 24).map(s => {
+          const fl = FLOWERS[s.flowerId];
+          const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
+          const sel = s.uid === contestSelectedUid;
+          return `<button type="button" data-contest-uid="${s.uid}" class="contest-pick-btn w-full text-left rounded-xl p-2 border-2 flex items-center justify-between gap-2 transition cursor-pointer ${sel ? 'border-[#d48b1c] bg-[#fff3cc]' : 'border-[#dec6a0] bg-[#fffdf7] hover:bg-[#faf0dc]'}">
+            <div class="min-w-0">
+              <div class="font-black text-xs text-[#3e2b1d] truncate">${fl.name} ${s.premium ? '⭐' : ''} ${s.dried ? '🥀' : ''}</div>
+              <div class="text-[10px] text-[#6e5034]">Lv.${lv} • Segar ${Math.round(s.freshness)}% • Estetika ${fl.estetika} • Aroma ${fl.aroma}</div>
+            </div>
+            <span class="text-[10px] font-black px-2 py-0.5 rounded-full ${sel ? 'bg-[#d48b1c] text-white' : 'bg-[#ede0c8] text-[#6b4d32]'} shrink-0">${sel ? 'Dipilih' : 'Pilih'}</span>
+          </button>`;
+        }).join('');
+
+        body.innerHTML = `
+          <div class="rounded-xl border-2 border-[#e0b84f] bg-[#fff6d6] p-2.5 flex items-start gap-2.5">
+            <div class="text-2xl shrink-0">${annEv.icon}</div>
+            <div class="min-w-0">
+              <div class="font-black text-xs text-[#5c3600]">${annEv.name}</div>
+              <div class="text-[10px] text-[#7a4f10]">Tema: <b>${theme.themeTitle}</b> — ${theme.desc}</div>
+            </div>
+          </div>
+          <div class="font-black text-[11px] text-[#5c3c1e]">Pilih 1 bunga andalan (tidak hilang saat dinilai):</div>
+          <div class="space-y-1.5 max-h-[38vh] overflow-y-auto cozy-scroll pr-0.5">${cards}</div>
+          <button id="btn-submit-contest" type="button" class="cozy-btn w-full py-2.5 rounded-xl bg-gradient-to-b from-[#ffd45c] to-[#d99514] border-2 border-[#8c5800] text-[#3d2100] font-black text-xs shadow cursor-pointer">
+            🎤 Mulai Penjurian Sekarang!
+          </button>
+        `;
+
+        body.querySelectorAll('.contest-pick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            contestSelectedUid = btn.dataset.contestUid;
+            renderContestModal();
+          });
+        });
+
+        const btnSubmit = document.getElementById('btn-submit-contest');
+        if (btnSubmit) {
+          btnSubmit.addEventListener('click', () => startContestJudging(contestSelectedUid, annEv, evMapKey, runKey));
+        }
+      }
+
+      function startContestJudging(uid, annEv, evMapKey, runKey) {
+        const stockItem = (state.stock || []).find(s => s && s.uid === uid && FLOWERS[s.flowerId]);
+        if (!stockItem) return;
+        const fl = FLOWERS[stockItem.flowerId];
+        const scores = scoreFlowerForContest(stockItem, evMapKey);
+        const outcome = computeContestOutcome(scores.total, state.calYear);
+        const body = document.getElementById('contest-modal-body');
+        if (!body) return;
+
+        clearContestTimers();
+        body.innerHTML = `
+          <div class="rounded-xl border-2 border-[#d4b277] bg-[#fffaf0] p-3 text-center space-y-2.5">
+            <div class="font-black text-xs text-[#6e4606]">${annEv.icon} Penjurian ${annEv.name}</div>
+            <div class="text-[11px] font-bold text-[#3e2b1d]">Peserta: Toko Nabila — <b>${fl.name}</b> ${stockItem.premium ? '⭐' : ''}</div>
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <div class="rounded-xl border border-[#dec6a0] bg-[#fffdf7] p-2">
+                <div class="text-lg">👨‍⚖️</div>
+                <div class="text-[9px] font-bold text-[#6e5034]">Juri Budi</div>
+                <div class="text-[9px] text-[#8a6a4a]">Estetika</div>
+                <div id="judge-score-1" class="text-base font-black text-[#c88700] mt-0.5">...</div>
+              </div>
+              <div class="rounded-xl border border-[#dec6a0] bg-[#fffdf7] p-2">
+                <div class="text-lg">👩‍🎨</div>
+                <div class="text-[9px] font-bold text-[#6e5034]">Juri Sari</div>
+                <div class="text-[9px] text-[#8a6a4a]">Aroma</div>
+                <div id="judge-score-2" class="text-base font-black text-[#c88700] mt-0.5">...</div>
+              </div>
+              <div class="rounded-xl border border-[#dec6a0] bg-[#fffdf7] p-2">
+                <div class="text-lg">👑</div>
+                <div class="text-[9px] font-bold text-[#6e5034]">Juri Hendra</div>
+                <div class="text-[9px] text-[#8a6a4a]">Kelangkaan</div>
+                <div id="judge-score-3" class="text-base font-black text-[#c88700] mt-0.5">...</div>
+              </div>
+            </div>
+            <div id="contest-final-reveal" class="hidden pt-2 border-t border-[#e5d2b2] space-y-2">
+              <div class="text-4xl">${outcome.trophyIcon}</div>
+              <div class="font-black text-base" style="color:${outcome.color}">${outcome.rankLabel}!</div>
+              <div class="text-xs font-bold text-[#3e2b1d]">Total Skor: <b>${scores.total} / 30</b></div>
+              <div id="contest-reward-text" class="text-[11px] font-black text-[#25591f] bg-[#eef7e6] border border-[#9ec48c] rounded-xl py-1.5 px-2"></div>
+              <button id="btn-contest-done" type="button" class="cozy-btn w-full py-2 rounded-xl bg-[#4fa94c] border-2 border-[#25591f] text-white font-black text-xs cursor-pointer">
+                🏆 Simpan Piala &amp; Selesai
+              </button>
+            </div>
+          </div>
+        `;
+
+        // Commit rewards immediately so closing modal never loses earned prize
+        if (!Array.isArray(state.enteredContests)) state.enteredContests = [];
+        if (!Array.isArray(state.trophies)) state.trophies = [];
+        let bonusSeedLabel = '';
+        if (!state.enteredContests.includes(runKey)) {
+          state.enteredContests.push(runKey);
+          state.money += outcome.money;
+          state.rp += outcome.rp;
+          state.reputation += outcome.fame;
+          if (outcome.seedBonus) {
+            const rarePool = ['anggrek_emas', 'anggrek_biru', 'anggrek_sakura', 'anggrek_vanda', 'anggrek_macan'].filter(id => FLOWERS[id]);
+            if (rarePool.length) {
+              const pick = rarePool[Math.floor(Math.random() * rarePool.length)];
+              state.seeds[pick] = (state.seeds[pick] || 0) + 1;
+              bonusSeedLabel = ` • +1 Benih ${FLOWERS[pick].short}`;
+            }
+          }
+          state.trophies.push({
+            id: 'trp_' + Date.now(),
+            contestKey: runKey,
+            year: state.calYear,
+            month: state.calMonth,
+            date: state.calDate,
+            eventName: annEv.name,
+            icon: annEv.icon,
+            rank: outcome.rank,
+            rankLabel: outcome.rankLabel,
+            trophyIcon: outcome.trophyIcon,
+            score: scores.total,
+            flowerId: fl.id,
+            flowerName: fl.name,
+            rewardMoney: outcome.money,
+            rewardRp: outcome.rp,
+            timestamp: Date.now()
+          });
+          updateHUD();
+          saveGame();
+        }
+
+        const r1 = setTimeout(() => {
+          const el = document.getElementById('judge-score-1');
+          if (el) el.textContent = `${scores.estetika}`;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+        }, 400);
+        const r2 = setTimeout(() => {
+          const el = document.getElementById('judge-score-2');
+          if (el) el.textContent = `${scores.aroma}`;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+        }, 900);
+        const r3 = setTimeout(() => {
+          const el = document.getElementById('judge-score-3');
+          if (el) el.textContent = `${scores.rare}`;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+        }, 1400);
+        const r4 = setTimeout(() => {
+          const rev = document.getElementById('contest-final-reveal');
+          const rTxt = document.getElementById('contest-reward-text');
+          if (rTxt) rTxt.textContent = `+${fmtRp(outcome.money)} • +${outcome.rp}💡RP • +${outcome.fame} Fans${bonusSeedLabel}`;
+          if (rev) rev.classList.remove('hidden');
+          if (typeof AudioFX !== 'undefined' && AudioFX.playFanfare) AudioFX.playFanfare();
+          updateContestTabs();
+          const btnDone = document.getElementById('btn-contest-done');
+          if (btnDone) btnDone.addEventListener('click', () => {
+            contestActiveTab = 'trophies';
+            renderContestModal();
+          });
+        }, 1900);
+        contestTimers.push(r1, r2, r3, r4);
+      }
+
+      // Bind Contest UI buttons
+      const btnContestHub = document.getElementById('btn-contest-from-hub');
+      if (btnContestHub) btnContestHub.addEventListener('click', () => {
+        if (typeof closeHub === 'function') closeHub();
+        openContestModal(getAnnualEvent() ? 'stage' : 'trophies');
+      });
+      const btnCloseContest = document.getElementById('btn-close-contest');
+      if (btnCloseContest) btnCloseContest.addEventListener('click', () => {
+        clearContestTimers();
+        document.getElementById('contest-modal').classList.add('hidden');
+      });
+      const tabStageBtn = document.getElementById('contest-tab-stage');
+      if (tabStageBtn) tabStageBtn.addEventListener('click', () => {
+        clearContestTimers();
+        contestActiveTab = 'stage';
+        renderContestModal();
+      });
+      const tabTrophiesBtn = document.getElementById('contest-tab-trophies');
+      if (tabTrophiesBtn) tabTrophiesBtn.addEventListener('click', () => {
+        clearContestTimers();
+        contestActiveTab = 'trophies';
+        renderContestModal();
+      });
+      const evBannerEl = document.getElementById('event-banner');
+      if (evBannerEl) evBannerEl.addEventListener('click', () => {
+        if (getAnnualEvent()) openContestModal('stage');
+      });
+      // === END FESTIVAL CONTEST ===
+
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-143358';
+      const APP_VERSION = '20261228-144028';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
