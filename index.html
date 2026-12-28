@@ -325,7 +325,7 @@
           <span id="hud-phase-tag" class="hidden min-[380px]:inline px-1 rounded bg-[#f5e3c3] text-[#6b3e12] text-[9px] sm:text-[10px] font-black">Pagi</span>
           <span id="hud-speed-tag" class="px-1 rounded bg-[#e8a63c] text-white text-[9px] sm:text-[10px] font-black">1x</span>
         </button>
-        <button id="btn-shop-open" type="button" class="cozy-btn flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 shrink-0 transition" title="Jadwal Otomatis: Buka 08:30 – Tutup 18:30 (Ketuk untuk buka/tutup manual)">
+        <button id="btn-shop-open" type="button" class="cozy-btn flex items-center gap-0.5 sm:gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 shrink-0 transition" title="Jadwal Otomatis: Buka 08:00 – Tutup 21:00 (Ketuk untuk buka/tutup manual)">
           <span id="hud-open-dot" class="text-[10px]">🔴</span>
           <span id="hud-open-label">Tutup</span>
         </button>
@@ -603,6 +603,25 @@
             <button id="btn-close-save-slots" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
           </div>
           <div id="save-slots-list" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Konfirmasi Timpa Save Slot -->
+      <div id="save-overwrite-modal" class="hidden fixed inset-0 bg-[#1f140c]/75 flex items-center justify-center p-3 pb-16 sm:p-4" style="z-index: 70;">
+        <div class="cozy-panel rounded-2xl w-full max-w-sm flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            <h3 class="font-black text-sm kairo-stroke leading-tight">⚠️ Konfirmasi Timpa Save</h3>
+            <button id="btn-cancel-overwrite-x" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div class="p-4 space-y-3 bg-[#fdf6e7]">
+            <p id="save-overwrite-msg" class="text-xs sm:text-sm font-extrabold text-[#4a260a] leading-snug">Apakah Anda yakin akan menimpa save ini?</p>
+            <div id="save-overwrite-detail" class="rounded-xl p-2.5 bg-[#fff6dc] border-2 border-[#d9b26f] text-[11px] font-bold text-[#5c3a14] space-y-0.5"></div>
+            <p class="text-[11px] font-semibold text-[#8a4a24]">Data lama pada slot ini akan terganti secara permanen.</p>
+            <div class="flex items-center gap-2 pt-1">
+              <button id="btn-cancel-overwrite" type="button" class="cozy-btn kairo-btn-cream flex-1 py-2 rounded-xl text-xs font-black text-[#4a260a]">Batal</button>
+              <button id="btn-confirm-overwrite" type="button" class="cozy-btn flex-1 py-2 rounded-xl bg-gradient-to-b from-[#e0664a] to-[#b83b24] border-2 border-[#6e1f11] text-white text-xs font-black">💾 Ya, Timpa Save</button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -2772,9 +2791,9 @@
         bouquetDraft: { selectedUids: [], wrapId: 'kraft' }
       };
 
-      const SHOP_OPEN_MIN = 510;   // 08:30 otomatis buka
-      const SHOP_CLOSE_MIN = 1110; // 18:30 otomatis tutup
-      const DAY_END_MIN = 1290;    // 21:30 selesai hari (termasuk suasana malam)
+      const SHOP_OPEN_MIN = 480;   // 08:00 otomatis buka
+      const SHOP_CLOSE_MIN = 1260; // 21:00 otomatis tutup
+      const DAY_END_MIN = 1320;    // 22:00 selesai hari (siklus Kairosoft ~50 detik/hari di 1x)
 
       function getDayPhase(mins) {
         if (mins < 630) return { key: 'pagi', label: 'Pagi', icon: '🌅', bg: '#fde9c2', color: '#7a440d' };
@@ -3005,6 +3024,45 @@
         tweenCameraTo(0, 0, 1.0);
         rollMarketPrices(); state.dailyOrders = generateDailyOrders();
       }
+      let _pendingSaveOverwriteAction = null;
+      function closeSaveOverwriteModal() {
+        document.getElementById('save-overwrite-modal').classList.add('hidden');
+        _pendingSaveOverwriteAction = null;
+      }
+      function openSaveOverwriteModal(slotNum, existingData, isNewGame, onConfirm) {
+        _pendingSaveOverwriteAction = onConfirm;
+        const msgEl = document.getElementById('save-overwrite-msg');
+        const detEl = document.getElementById('save-overwrite-detail');
+        if (msgEl) {
+          msgEl.textContent = isNewGame
+            ? `Apakah Anda yakin akan menimpa save di Slot ${slotNum} dengan game baru?`
+            : `Apakah Anda yakin akan menimpa save di Slot ${slotNum}?`;
+        }
+        if (detEl && existingData) {
+          const shopLv = existingData.shopLevel || 1;
+          const ghLv = existingData.greenhouseLevel || 1;
+          const rating = (existingData.starRating || 0).toFixed(1);
+          detEl.innerHTML = `
+            <div class="font-black text-[#4a260a]">💾 Slot ${slotNum} (${formatSavedTime(existingData.savedAt)})</div>
+            <div class="text-[#2b6322]">Th.${existingData.calYear || 1} • Hari ${existingData.day || 1} • ${fmtRp(existingData.money || 0)}</div>
+            <div class="text-[#6f523b]">🏡 Kios Lv.${shopLv} • 🪴 Kebun Lv.${ghLv} • ★${rating}</div>
+          `;
+        }
+        document.getElementById('save-overwrite-modal').classList.remove('hidden');
+      }
+      ['btn-cancel-overwrite', 'btn-cancel-overwrite-x'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('click', closeSaveOverwriteModal);
+      });
+      const _btnConfirmOv = document.getElementById('btn-confirm-overwrite');
+      if (_btnConfirmOv) {
+        _btnConfirmOv.addEventListener('click', () => {
+          const fn = _pendingSaveOverwriteAction;
+          closeSaveOverwriteModal();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
       function openSaveSlotsModal(fromMainMenu = false) {
         migrateLegacySaveIfNeeded();
         const listEl = document.getElementById('save-slots-list');
@@ -3086,20 +3144,27 @@
           const saveBtn = card.querySelector('[data-act="save"]');
           if (saveBtn) {
             saveBtn.addEventListener('click', () => {
-              if (fromMainMenu) {
-                resetStateToFresh();
-                saveGame(slotNum);
-                AudioFX.init(); AudioFX.playBell();
-                state.started = true;
-                document.getElementById('save-slots-modal').classList.add('hidden');
-                document.getElementById('welcome-overlay').classList.add('hidden');
-                updateHUD();
-                showToast(`✨ Game baru dimulai & disimpan di Slot ${slotNum}!`);
+              const executeSave = () => {
+                if (fromMainMenu) {
+                  resetStateToFresh();
+                  saveGame(slotNum);
+                  AudioFX.init(); AudioFX.playBell();
+                  state.started = true;
+                  document.getElementById('save-slots-modal').classList.add('hidden');
+                  document.getElementById('welcome-overlay').classList.add('hidden');
+                  updateHUD();
+                  showToast(`✨ Game baru dimulai & disimpan di Slot ${slotNum}!`);
+                } else {
+                  saveGame(slotNum);
+                  AudioFX.playCash();
+                  showToast(`💾 Progres berhasil disimpan ke Slot ${slotNum}!`);
+                  openSaveSlotsModal(false);
+                }
+              };
+              if (data) {
+                openSaveOverwriteModal(slotNum, data, fromMainMenu, executeSave);
               } else {
-                saveGame(slotNum);
-                AudioFX.playCash();
-                showToast(`💾 Progres berhasil disimpan ke Slot ${slotNum}!`);
-                openSaveSlotsModal(false);
+                executeSave();
               }
             });
           }
@@ -6819,7 +6884,7 @@
         const rainNote = state.weather === 'Hujan' ? ' • Pot otomatis basah!' : '';
         showToast(evToday
           ? `${evToday.icon} EVENT TAHUNAN: ${evToday.name}! (+${evToday.rp}💡RP) Cuaca ${wIconMorn} ${state.weather}. Ketuk banner untuk ikut 🏆 Kontes!`
-          : `🌅 Pagi! ${state.calDate} ${MONTHS_FULL[state.calMonth - 1]} • ${wIconMorn} ${state.weather}${rainNote} • Jadwal toko 08:30–18:30.`);
+          : `🌅 Pagi! ${state.calDate} ${MONTHS_FULL[state.calMonth - 1]} • ${wIconMorn} ${state.weather}${rainNote} • Jadwal toko 08:00–21:00.`);
         if (_closedYearSnap) {
           openFinanceModal('yearly', _closedMonthSnap, _closedYearSnap);
           if (typeof AudioFX !== 'undefined' && AudioFX.playFanfare) AudioFX.playFanfare();
@@ -6906,14 +6971,14 @@
           const isPreOpen = state.timeMinutes < SHOP_OPEN_MIN;
           if (state.shopOpen) {
             openDot.textContent = isLate ? '🌙' : '🟢';
-            openLbl.textContent = isLate ? (isWide ? 'Lembur' : 'Lembur') : (isWide ? 'Buka • 08:30–18:30' : 'Buka');
+            openLbl.textContent = isLate ? 'Lembur' : (isWide ? 'Buka • 08:00–21:00' : 'Buka');
             openBtn.className = isLate
               ? 'cozy-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#312e81] bg-gradient-to-b from-[#6366f1] to-[#4338ca] text-white shrink-0 transition'
               : 'cozy-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#25591f] bg-gradient-to-b from-[#6fd160] to-[#42943b] text-white shrink-0 transition';
           } else {
             openDot.textContent = isLate ? '🌙' : '🔴';
             openLbl.textContent = isPreOpen
-              ? (isWide ? 'Tutup • Buka 08:30' : '08:30')
+              ? (isWide ? 'Tutup • Buka 08:00' : '08:00')
               : (isLate ? (isWide ? 'Tutup Malam' : 'Tutup') : 'Tutup');
             openBtn.className = 'cozy-btn flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-lg font-black text-[10px] sm:text-[11px] border-2 border-[#8c3229] bg-gradient-to-b from-[#fff2eb] to-[#f7c5b8] text-[#7a1e15] shrink-0 transition';
           }
@@ -7712,7 +7777,7 @@
       // ============================================================
       const keys = {};
 
-      const ALL_MODALS = ['menu-hub-modal', 'bouquet-modal', 'shop-modal', 'research-modal', 'fazri-modal', 'town-modal', 'fusion-modal', 'orders-modal', 'calendar-modal', 'build-modal', 'upgrade-modal', 'inventory-modal', 'summary-modal', 'reset-modal', 'save-slots-modal', 'staff-modal'];
+      const ALL_MODALS = ['menu-hub-modal', 'bouquet-modal', 'shop-modal', 'research-modal', 'fazri-modal', 'town-modal', 'fusion-modal', 'orders-modal', 'calendar-modal', 'build-modal', 'upgrade-modal', 'inventory-modal', 'summary-modal', 'reset-modal', 'save-slots-modal', 'save-overwrite-modal', 'staff-modal'];
       function isAnyModalOpen() {
         return ALL_MODALS.some(id => !document.getElementById(id).classList.contains('hidden'));
       }
@@ -7748,16 +7813,16 @@
         if (isAnyModalOpen()) return;
 
         dt = dt * (state.gameSpeed || 1);
-        state.timeMinutes += dt * 5.8;
+        state.timeMinutes += dt * 18.0; // ~50 detik/hari (07:00-22:00) di 1x, ~25d di 2x, ~17d di 3x ala Kairosoft
 
-        // Jadwal otomatis Jam Buka (08:30) & Jam Tutup (18:30)
+        // Jadwal otomatis Jam Buka (08:00) & Jam Tutup (21:00)
         if (!state.autoOpenedToday && state.timeMinutes >= SHOP_OPEN_MIN && state.timeMinutes < SHOP_CLOSE_MIN) {
           state.autoOpenedToday = true;
           if (!state.shopOpen && !state.manualShopOverride) {
             state.shopOpen = true;
-            state.nextSpawnTimer = Math.min(state.nextSpawnTimer, 2.5);
+            state.nextSpawnTimer = Math.min(state.nextSpawnTimer, 1.5);
             if (typeof AudioFX !== 'undefined' && AudioFX.playBell) AudioFX.playBell();
-            showToast('🔔 Jam Buka 08:30! Toko otomatis dibuka (Jadwal 08:30–18:30).');
+            showToast('🔔 Jam Buka 08:00! Toko otomatis dibuka (Jadwal 08:00–21:00).');
           }
         }
         if (!state.autoClosedToday && state.timeMinutes >= SHOP_CLOSE_MIN) {
@@ -7765,7 +7830,7 @@
           if (state.shopOpen) {
             state.shopOpen = false;
             if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
-            showToast('🌙 Jam Tutup 18:30! Pelanggan baru berhenti datang — waktunya beres-beres malam atau buka lembur.');
+            showToast('🌙 Jam Tutup 21:00! Pelanggan baru berhenti datang — bersiap tutup hari pukul 22:00.');
           }
         }
 
@@ -8571,12 +8636,12 @@
 
         // Spawn customers progressively ONLY when shop is OPEN!
         if (state.shopOpen) state.nextSpawnTimer -= dt;
-        if (state.shopOpen && state.nextSpawnTimer <= 0 && state.timeMinutes < 1140) {
+        if (state.shopOpen && state.nextSpawnTimer <= 0 && state.timeMinutes < DAY_END_MIN - 30) {
           const crowd = getCrowdLevel();
           if (state.customers.length < crowd.maxActive) spawnCustomerWithVehicle();
           const annEvC = getAnnualEvent();
           const evMult = (state.feverTimer > 0 ? 0.40 : 1.0) * (annEvC ? 0.62 : 1.0);
-          state.nextSpawnTimer = (crowd.spawnMin + Math.random() * crowd.spawnVar) * evMult;
+          state.nextSpawnTimer = Math.max(2.2, (crowd.spawnMin + Math.random() * crowd.spawnVar) * 0.45 * evMult);
         }
 
         // Update Vehicles
@@ -9672,11 +9737,11 @@
           AudioFX.playBell();
           state.nextSpawnTimer = Math.min(state.nextSpawnTimer, 3.0);
           if (state.timeMinutes < SHOP_OPEN_MIN) {
-            showToast('🟢 Toko dibuka lebih awal! Pelanggan pagi mulai berdatangan (jadwal otomatis 08:30).');
+            showToast('🟢 Toko dibuka lebih awal! Pelanggan pagi mulai berdatangan (jadwal otomatis 08:00).');
           } else if (state.timeMinutes >= SHOP_CLOSE_MIN) {
-            showToast('🌙 Buka Lembur Malam! Pelanggan malam masih bisa mampir sampai 21:30.');
+            showToast('🌙 Buka Lembur Malam! Pelanggan malam masih bisa mampir sampai 22:00.');
           } else {
-            showToast('🟢 Toko Buka! Pelanggan siap datang (tutup otomatis 18:30).');
+            showToast('🟢 Toko Buka! Pelanggan siap datang (tutup otomatis 21:00).');
           }
         } else {
           AudioFX.playPlant();
@@ -9793,7 +9858,7 @@
       // 15. PHASER 4.3.0 ("ARRAKIS") ENGINE BOOTSTRAP (FloristScene extends Phaser.Scene)
       // ============================================================
       const PERF_MODAL_IDS = [
-        'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'shop-modal', 'orders-modal',
+        'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'save-overwrite-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
         'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
@@ -10876,7 +10941,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-173326';
+      const APP_VERSION = '20261228-173543';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
