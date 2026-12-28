@@ -6,6 +6,9 @@
   <title>Nabila: Jaga Toko Bunga — Pixel Art Edition</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/phaser@4.3.0/dist/phaser.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body {
@@ -506,11 +509,15 @@
               </div>
             </div>
 
-            <!-- Group 3: Sistem & Simpan -->
+            <!-- Group 3: Sistem, Co-op & Cloud Save -->
             <div class="space-y-1.5 pt-0.5 border-t border-[#e5d2b2]">
+              <button id="btn-coop-from-hub" class="cozy-btn w-full px-2.5 py-2 rounded-xl bg-gradient-to-r from-[#e6f3ff] to-[#eef7e6] hover:brightness-95 border border-[#8fbce6] flex items-center justify-between gap-2 text-left">
+                <span class="text-xs font-black text-[#174878] leading-tight">🌐 Main Berdua (Co-op Nabila &amp; Fazri)</span>
+                <span class="text-[10px] font-black text-[#2b6b9e] whitespace-nowrap" id="hub-coop-status">Offline ›</span>
+              </button>
               <div class="grid grid-cols-2 gap-1.5">
                 <button id="btn-slots-from-hub" class="cozy-btn p-2 rounded-xl bg-[#eef7e6] hover:bg-[#dfefd3] border border-[#b8dba0] flex flex-col items-start text-left gap-0.5 min-h-[44px]">
-                  <span class="text-xs font-black text-[#25591f] leading-tight">💾 Save / Load</span>
+                  <span class="text-xs font-black text-[#25591f] leading-tight">☁️ Cloud Save</span>
                   <span class="text-[10px] font-bold text-[#4a8542]" id="hub-active-slot">Slot 1 ›</span>
                 </button>
                 <button id="btn-back-main-menu" class="cozy-btn p-2 rounded-xl bg-[#fff5eb] hover:bg-[#f3e1cc] border border-[#dec2a0] flex flex-col items-start text-left gap-0.5 min-h-[44px]">
@@ -520,6 +527,20 @@
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Floating Co-op Status & Quick Emote Bar (only visible when in Co-op room) -->
+      <div id="coop-hud-bar" class="hidden fixed top-16 sm:top-14 left-2 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-[#2a190d]/90 border-2 border-[#e0a84b] text-[#fff6dc] shadow-lg text-[10px] sm:text-[11px]">
+        <span id="coop-hud-dot" class="inline-block w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+        <button id="btn-coop-hud-open" type="button" class="font-black tracking-wide hover:underline whitespace-nowrap">🌐 Room</button>
+        <span class="text-[#c9a36b]">|</span>
+        <div class="flex items-center gap-0.5">
+          <button data-emote="❤️" type="button" class="coop-emote-btn px-1 py-0.5 rounded hover:bg-[#5c3a1d]" title="Kirim ❤️">❤️</button>
+          <button data-emote="💧 Siram!" type="button" class="coop-emote-btn px-1 py-0.5 rounded hover:bg-[#5c3a1d]" title="Siram kebun">💧</button>
+          <button data-emote="🌸 Panen!" type="button" class="coop-emote-btn px-1 py-0.5 rounded hover:bg-[#5c3a1d]" title="Panen bunga">🌸</button>
+          <button data-emote="👑 Sultan!" type="button" class="coop-emote-btn px-1 py-0.5 rounded hover:bg-[#5c3a1d]" title="Ada Sultan">👑</button>
+          <button data-emote="👍 Mantap!" type="button" class="coop-emote-btn px-1 py-0.5 rounded hover:bg-[#5c3a1d]" title="Mantap">👍</button>
         </div>
       </div>
 
@@ -580,8 +601,12 @@
               <span>Mulai Game</span>
             </button>
             <button id="btn-menu-save-slots" type="button" class="cozy-btn w-full py-2.5 px-5 rounded-2xl bg-gradient-to-b from-[#fff3cf] to-[#f0c76e] border-[3px] border-[#784812] text-[#4a260a] font-black text-xs sm:text-sm tracking-wide shadow-[0_4px_0_#522f09,0_8px_16px_rgba(0,0,0,0.3)] flex items-center justify-center gap-2 cursor-pointer">
-              <span>💾</span>
-              <span>Load &amp; Save Slot</span>
+              <span>☁️</span>
+              <span>Cloud Save &amp; Load Slot</span>
+            </button>
+            <button id="btn-menu-coop" type="button" class="cozy-btn w-full py-2.5 px-5 rounded-2xl bg-gradient-to-b from-[#6db9f2] to-[#3278b8] border-[3px] border-[#19436b] text-white font-black text-xs sm:text-sm tracking-wide shadow-[0_4px_0_#13314f,0_8px_16px_rgba(0,0,0,0.3)] flex items-center justify-center gap-2 cursor-pointer">
+              <span>🌐</span>
+              <span>Main Berdua (Nabila &amp; Fazri)</span>
             </button>
             <div id="menu-save-hint" class="hidden text-[11px] font-bold text-[#ffefc8] bg-[#2a190d]/75 border border-[#a87c45]/60 px-3 py-1 rounded-full"></div>
             <div class="text-[10px] font-semibold text-[#f5e4c3]/80 tracking-wide mt-0.5">
@@ -620,6 +645,55 @@
             <div class="flex items-center gap-2 pt-1">
               <button id="btn-cancel-overwrite" type="button" class="cozy-btn kairo-btn-cream flex-1 py-2 rounded-xl text-xs font-black text-[#4a260a]">Batal</button>
               <button id="btn-confirm-overwrite" type="button" class="cozy-btn flex-1 py-2 rounded-xl bg-gradient-to-b from-[#e0664a] to-[#b83b24] border-2 border-[#6e1f11] text-white text-xs font-black">💾 Ya, Timpa Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Co-op Multiplayer Modal (Firebase Realtime Database: Nabila Host + Fazri Guest) -->
+      <div id="coop-modal" class="hidden fixed inset-0 bg-[#1f140c]/75 flex items-center justify-center p-3 pb-16 sm:p-4" style="z-index: 65;">
+        <div class="cozy-panel rounded-2xl w-full max-w-md max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            <div>
+              <h2 class="font-black text-sm kairo-stroke leading-tight">🌐 Main Berdua (Co-op Online)</h2>
+              <div id="coop-firebase-status" class="text-[10px] text-[#ffefc8] font-bold">⏳ Menghubungkan ke Firebase...</div>
+            </div>
+            <button id="btn-close-coop" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div class="p-3.5 space-y-3 overflow-y-auto cozy-scroll bg-[#fdf6e7] min-h-0">
+            <div id="coop-active-box" class="hidden rounded-2xl p-3 bg-[#e7f7e4] border-2 border-[#59a64c] space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div id="coop-active-role" class="text-xs font-black text-[#1f5918]">👩 Mode Host (Kontrol Nabila)</div>
+                  <div id="coop-active-partner" class="text-[11px] font-bold text-[#3a6b33]">Menunggu Fazri bergabung...</div>
+                </div>
+                <span id="coop-active-code" class="px-2.5 py-1 rounded-xl bg-white border-2 border-[#4d9642] font-black text-sm tracking-widest text-[#1f5918]">----</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button id="btn-coop-copy-code" type="button" class="cozy-btn kairo-btn-cream flex-1 py-1.5 rounded-xl text-xs font-black text-[#4a260a]">📋 Salin Kode Room</button>
+                <button id="btn-coop-leave" type="button" class="cozy-btn flex-1 py-1.5 rounded-xl bg-[#fce8e6] border-2 border-[#c95b4e] text-[#8c1d13] text-xs font-black">🚪 Keluar Room</button>
+              </div>
+            </div>
+
+            <div id="coop-lobby-box" class="space-y-2.5">
+              <div class="rounded-2xl p-3 bg-[#fff9e8] border-2 border-[#d9b26f] space-y-2">
+                <div class="font-black text-xs text-[#4a260a]">👩 1. Buat Room (Kontrol Nabila — Host)</div>
+                <p class="text-[11px] font-semibold text-[#6f523b] leading-snug">Buka toko kamu untuk main bareng. Kamu pegang kontrol <b>Nabila</b>, toko &amp; save tetap tersimpan di Cloud.</p>
+                <button id="btn-coop-create" type="button" class="cozy-btn kairo-btn-green w-full py-2 rounded-xl text-xs font-black text-white">🏡 Buat Room sebagai Nabila</button>
+              </div>
+
+              <div class="rounded-2xl p-3 bg-[#edf6ff] border-2 border-[#7eb0db] space-y-2">
+                <div class="font-black text-xs text-[#174878]">🧑 2. Gabung Room (Kontrol Fazri — Partner)</div>
+                <p class="text-[11px] font-semibold text-[#335a7d] leading-snug">Masukkan kode room dari HP Nabila untuk langsung mengontrol <b>Fazri</b> (jalan, siram/panen kebun, bantu pelanggan, &amp; kirim emote!).</p>
+                <div class="flex items-center gap-1.5">
+                  <input id="coop-join-input" type="text" maxlength="12" placeholder="Contoh: 4821" class="flex-1 px-3 py-2 rounded-xl bg-white border-2 border-[#7eb0db] text-xs font-black uppercase tracking-widest text-[#174878] focus:outline-none focus:border-[#2a6fa8]" />
+                  <button id="btn-coop-join" type="button" class="cozy-btn px-3.5 py-2 rounded-xl bg-gradient-to-b from-[#4da3e8] to-[#266fb0] border-2 border-[#154573] text-white text-xs font-black whitespace-nowrap">🚀 Gabung</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-xl p-2.5 bg-[#f7ecd7] border border-[#dfc396] text-[10px] font-semibold text-[#6b4926] leading-relaxed">
+              💡 <b>Tips Main Berdua:</b> Saat Fazri bergabung, AI otomatis Fazri dimatikan agar kamu bisa menggerakkannya bebas pakai tap/WASD. Ketuk pot untuk langsung siram/panen/tanam, ketuk pelanggan untuk menenangkan &amp; melayani!
             </div>
           </div>
         </div>
@@ -2931,17 +3005,518 @@
         const hubSlotEl = document.getElementById('hub-active-slot');
         if (hubSlotEl) hubSlotEl.textContent = `Slot ${currentSaveSlot} ›`;
       }
-      function saveGame(slotNum = currentSaveSlot) {
+      // ============================================================
+      // 3B. FIREBASE REALTIME DATABASE (CLOUD SAVE + CO-OP MULTIPLAYER)
+      // ============================================================
+      const FIREBASE_CONFIG = {
+        apiKey: "AIzaSyA43iSxzZtclHZ_QDqWsQLgDji8MA39jhU",
+        authDomain: "nabila-toko-bunga.firebaseapp.com",
+        databaseURL: "https://nabila-toko-bunga-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "nabila-toko-bunga",
+        storageBucket: "nabila-toko-bunga.firebasestorage.app",
+        messagingSenderId: "518279608093",
+        appId: "1:518279608093:web:257807a49e7b06d00e13f4"
+      };
+      const CLOUD_SHOP_ID = 'nabila_shared';
+      let fbDb = null, fbAuth = null, fbUid = null, fbReady = false;
+      let cloudSlotFlags = { 1: false, 2: false, 3: false };
+      let _lastCloudAutoSaveAt = 0;
+
+      const coop = {
+        role: null,
+        roomCode: null,
+        partnerOnline: false,
+        listeners: [],
+        lastHostPush: 0,
+        lastGuestPush: 0,
+        remoteFazriTarget: null,
+        remoteNabilaTarget: null
+      };
+
+      function updateCoopUI() {
+        const fbEl = document.getElementById('coop-firebase-status');
+        if (fbEl) {
+          fbEl.textContent = fbReady
+            ? '☁️ Firebase Terhubung (Singapore • Cloud Save Aktif)'
+            : '⏳ Menghubungkan ke Firebase... (Mode lokal tetap aman)';
+        }
+        const hubSt = document.getElementById('hub-coop-status');
+        const activeBox = document.getElementById('coop-active-box');
+        const lobbyBox = document.getElementById('coop-lobby-box');
+        const hudBar = document.getElementById('coop-hud-bar');
+        const hudDot = document.getElementById('coop-hud-dot');
+        const hudBtn = document.getElementById('btn-coop-hud-open');
+        const roleEl = document.getElementById('coop-active-role');
+        const partEl = document.getElementById('coop-active-partner');
+        const codeEl = document.getElementById('coop-active-code');
+
+        if (coop.role && coop.roomCode) {
+          if (activeBox) activeBox.classList.remove('hidden');
+          if (lobbyBox) lobbyBox.classList.add('hidden');
+          if (hudBar) hudBar.classList.remove('hidden');
+          if (codeEl) codeEl.textContent = coop.roomCode;
+          if (roleEl) roleEl.textContent = coop.role === 'host' ? '👩 Mode Host (Kontrol Nabila)' : '🧑 Mode Partner (Kontrol Fazri)';
+          if (partEl) {
+            partEl.textContent = coop.role === 'host'
+              ? (coop.partnerOnline ? '✅ Fazri sedang online & aktif!' : '⏳ Menunggu Fazri memasukkan kode...')
+              : (coop.partnerOnline ? '✅ Terhubung dengan toko Nabila!' : '⚠️ Koneksi ke Nabila terputus...');
+          }
+          if (hudDot) hudDot.style.backgroundColor = coop.partnerOnline ? '#4ade80' : '#f59e0b';
+          if (hudBtn) hudBtn.textContent = `🌐 ${coop.roomCode} • ${coop.role === 'host' ? 'Nabila' : 'Fazri'}`;
+          if (hubSt) hubSt.textContent = `${coop.roomCode} (${coop.partnerOnline ? 'Online' : 'Menunggu'}) ›`;
+        } else {
+          if (activeBox) activeBox.classList.add('hidden');
+          if (lobbyBox) lobbyBox.classList.remove('hidden');
+          if (hudBar) hudBar.classList.add('hidden');
+          if (hubSt) hubSt.textContent = fbReady ? 'Siap Main ›' : 'Offline ›';
+        }
+      }
+
+      function sanitizeForFirebase(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      async function syncCloudSavesFromFirebase() {
+        if (!fbReady || !fbDb) return false;
+        try {
+          const snap = await fbDb.ref(`cloud_saves/${CLOUD_SHOP_ID}`).once('value');
+          const all = snap.val() || {};
+          let updatedAny = false;
+          [1, 2, 3].forEach(n => {
+            const cData = all[`slot_${n}`];
+            if (cData && typeof cData === 'object') {
+              cloudSlotFlags[n] = true;
+              const localData = readSaveSlot(n);
+              const cTs = cData.savedAt || 0;
+              const lTs = (localData && localData.savedAt) ? localData.savedAt : 0;
+              if (!localData || cTs > lTs) {
+                try { localStorage.setItem(getSlotKey(n), JSON.stringify(cData)); updatedAny = true; } catch (e) {}
+              }
+            } else {
+              cloudSlotFlags[n] = false;
+            }
+          });
+          refreshMainMenuSaveHint();
+          return updatedAny;
+        } catch (e) {
+          console.warn('Cloud save sync error:', e);
+          return false;
+        }
+      }
+
+      function pushSlotToFirebase(slotNum, payload, force = false) {
+        if (!fbReady || !fbDb) return;
+        if (coop.role === 'guest') return;
+        const now = Date.now();
+        if (!force && now - _lastCloudAutoSaveAt < 4000) return;
+        _lastCloudAutoSaveAt = now;
+        try {
+          const clean = sanitizeForFirebase(payload);
+          fbDb.ref(`cloud_saves/${CLOUD_SHOP_ID}/slot_${slotNum}`).set(clean)
+            .then(() => { cloudSlotFlags[slotNum] = true; })
+            .catch(err => console.warn('Firebase save write error:', err));
+        } catch (e) {}
+      }
+
+      function initFirebaseServices() {
+        if (typeof firebase === 'undefined' || !firebase.initializeApp) {
+          updateCoopUI();
+          return;
+        }
+        try {
+          if (!firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          fbAuth = firebase.auth();
+          fbDb = firebase.database();
+          fbAuth.onAuthStateChanged(user => {
+            if (user) {
+              fbUid = user.uid;
+              fbReady = true;
+              updateCoopUI();
+              syncCloudSavesFromFirebase().then(() => {
+                const slotsModal = document.getElementById('save-slots-modal');
+                if (slotsModal && !slotsModal.classList.contains('hidden')) {
+                  openSaveSlotsModal(document.getElementById('welcome-overlay') && !document.getElementById('welcome-overlay').classList.contains('hidden'));
+                }
+              });
+            }
+          });
+          fbAuth.signInAnonymously().catch(err => {
+            console.warn('Firebase Anonymous Auth error:', err);
+            const fbEl = document.getElementById('coop-firebase-status');
+            if (fbEl) fbEl.textContent = '⚠️ Aktifkan Anonymous Auth di Firebase Console';
+          });
+        } catch (e) {
+          console.warn('Firebase init error:', e);
+        }
+      }
+
+      function detachCoopListeners() {
+        coop.listeners.forEach(item => {
+          try { item.ref.off(item.event, item.cb); } catch (e) {}
+        });
+        coop.listeners = [];
+      }
+
+      function leaveCoopRoom(silent = false) {
+        if (fbDb && coop.roomCode) {
+          try {
+            if (coop.role === 'host') fbDb.ref(`rooms/${coop.roomCode}/hostPresence`).remove();
+            if (coop.role === 'guest') fbDb.ref(`rooms/${coop.roomCode}/guestPresence`).remove();
+          } catch (e) {}
+        }
+        detachCoopListeners();
+        const wasGuest = coop.role === 'guest';
+        coop.role = null;
+        coop.roomCode = null;
+        coop.partnerOnline = false;
+        coop.remoteFazriTarget = null;
+        coop.remoteNabilaTarget = null;
+        updateCoopUI();
+        if (!silent) {
+          showToast(wasGuest ? '🚪 Keluar dari room Co-op. Kembali ke toko lokalmu.' : '🚪 Room Co-op ditutup. AI Fazri aktif kembali.');
+        }
+      }
+
+      function packHostSnapshot() {
+        return {
+          ts: Date.now(),
+          day: state.day, calYear: state.calYear, calMonth: state.calMonth, calDate: state.calDate,
+          seasonIndex: state.seasonIndex, weather: state.weather,
+          timeMinutes: Math.round(state.timeMinutes * 10) / 10,
+          shopOpen: !!state.shopOpen, gameSpeed: state.gameSpeed || 1,
+          money: Math.round(state.money || 0), reputation: state.reputation || 0,
+          starRating: Math.round((state.starRating || 0) * 10) / 10, rp: state.rp || 0,
+          shopLevel: state.shopLevel || 1, greenhouseLevel: state.greenhouseLevel || 1, parkingLevel: state.parkingLevel || 1,
+          nabila: {
+            x: Math.round(state.nabila.x * 1000) / 1000,
+            y: Math.round(state.nabila.y * 1000) / 1000,
+            facing: state.nabila.facing || 'down',
+            flip: state.nabila.flip || 1,
+            walkCycle: Math.round((state.nabila.walkCycle || 0) * 10) / 10,
+            inTown: !!state.nabila.inTown,
+            bubbleText: state.nabila.bubbleText || '',
+            bubbleTimer: state.nabila.bubbleTimer > 0 ? 1 : 0
+          },
+          cat: {
+            x: Math.round(state.cat.x * 1000) / 1000,
+            y: Math.round(state.cat.y * 1000) / 1000,
+            facing: state.cat.facing || 'down',
+            flip: state.cat.flip || 1
+          },
+          pots: state.pots.map(p => ({
+            id: p.id, unlocked: !!p.unlocked, flowerId: p.flowerId || null,
+            stage: p.stage || 0, moisture: Math.round(p.moisture || 0),
+            vitality: Math.round(p.vitality || 100), fertilized: !!p.fertilized,
+            wilted: !!p.wilted, gx: p.gx, gy: p.gy
+          })),
+          customers: state.customers.slice(0, 8).map(c => ({
+            id: c.id, name: c.name || 'Pelanggan',
+            x: Math.round(c.x * 1000) / 1000, y: Math.round(c.y * 1000) / 1000,
+            facing: c.facing || 'down', flip: c.flip || 1,
+            walkCycle: Math.round((c.walkCycle || 0) * 10) / 10,
+            phase: c.phase || 'waiting', spriteKey: c.spriteKey || 'cust_01',
+            patience: Math.round(c.patience || 100), wantId: c.wantId || 'anggrek_bulan',
+            isVip: !!c.isVip, slotIdx: c.slotIdx || 0
+          }))
+        };
+      }
+
+      function applyHostSnapshotOnGuest(snap) {
+        if (!snap || coop.role !== 'guest') return;
+        state.day = snap.day || state.day;
+        state.calYear = snap.calYear || state.calYear;
+        state.calMonth = snap.calMonth || state.calMonth;
+        state.calDate = snap.calDate || state.calDate;
+        if (typeof snap.seasonIndex === 'number') state.seasonIndex = snap.seasonIndex;
+        if (snap.weather) state.weather = snap.weather;
+        if (typeof snap.timeMinutes === 'number') state.timeMinutes = snap.timeMinutes;
+        state.shopOpen = !!snap.shopOpen;
+        if (snap.gameSpeed) state.gameSpeed = snap.gameSpeed;
+        if (typeof snap.money === 'number') state.money = snap.money;
+        if (typeof snap.reputation === 'number') state.reputation = snap.reputation;
+        if (typeof snap.starRating === 'number') state.starRating = snap.starRating;
+        if (typeof snap.rp === 'number') state.rp = snap.rp;
+        if (snap.shopLevel) state.shopLevel = snap.shopLevel;
+        if (snap.greenhouseLevel) state.greenhouseLevel = snap.greenhouseLevel;
+        if (snap.parkingLevel) state.parkingLevel = snap.parkingLevel;
+
+        if (snap.nabila) {
+          coop.remoteNabilaTarget = snap.nabila;
+          state.nabila.inTown = !!snap.nabila.inTown;
+          if (snap.nabila.bubbleTimer && snap.nabila.bubbleText) {
+            state.nabila.bubbleText = snap.nabila.bubbleText;
+            state.nabila.bubbleTimer = 2.5;
+          }
+        }
+        if (snap.cat) {
+          state.cat.x += (snap.cat.x - state.cat.x) * 0.35;
+          state.cat.y += (snap.cat.y - state.cat.y) * 0.35;
+          state.cat.facing = snap.cat.facing || state.cat.facing;
+          state.cat.flip = snap.cat.flip || 1;
+        }
+        if (Array.isArray(snap.pots)) {
+          snap.pots.forEach(rp => {
+            const lp = state.pots.find(p => p.id === rp.id);
+            if (lp) {
+              lp.unlocked = !!rp.unlocked;
+              lp.flowerId = rp.flowerId || null;
+              lp.stage = rp.stage || 0;
+              lp.moisture = rp.moisture;
+              lp.vitality = rp.vitality;
+              lp.fertilized = !!rp.fertilized;
+              lp.wilted = !!rp.wilted;
+              if (typeof rp.gx === 'number') lp.gx = rp.gx;
+              if (typeof rp.gy === 'number') lp.gy = rp.gy;
+            }
+          });
+        }
+        if (Array.isArray(snap.customers)) {
+          const prevMap = {};
+          state.customers.forEach(c => { prevMap[c.id] = c; });
+          state.customers = snap.customers.map(rc => {
+            const old = prevMap[rc.id];
+            return Object.assign(old || {}, rc, {
+              x: old ? (old.x + (rc.x - old.x) * 0.5) : rc.x,
+              y: old ? (old.y + (rc.y - old.y) * 0.5) : rc.y
+            });
+          });
+        } else {
+          state.customers = [];
+        }
+        updateHUD();
+      }
+
+      function handleGuestActionOnHost(act) {
+        if (!act || coop.role !== 'host') return;
+        const fz = state.fazri;
+        if (act.type === 'emote' && act.text) {
+          fz.bubbleText = String(act.text).slice(0, 28);
+          fz.bubbleTimer = 3.2;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+          showToast(`🧑 Fazri: ${fz.bubbleText}`);
+          return;
+        }
+        if (act.type === 'pet_jo') {
+          spawnBurst(state.cat.x, state.cat.y - 0.02, '#ff8fab', 6, 'heart');
+          fz.bubbleText = 'Meong Jo! 😻'; fz.bubbleTimer = 2.4;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playMeow) AudioFX.playMeow();
+          return;
+        }
+        if (act.type === 'pot' && typeof act.potId === 'number') {
+          const pot = state.pots.find(p => p.id === act.potId && p.unlocked);
+          if (!pot) return;
+          const posObj = getPotPositions().find(it => it.pot.id === pot.id);
+          const px = posObj ? posObj.x : fz.x, py = posObj ? posObj.y : fz.y;
+          if (pot.wilted) {
+            pot.flowerId = null; pot.stage = 0; pot.wilted = false; pot.vitality = 100; pot.moisture = 50;
+            spawnBurst(px, py, '#d4b483', 6, 'leaf');
+            fz.bubbleText = '🧹 Pot bersih!'; fz.bubbleTimer = 2.2;
+            showToast('🧑 Fazri membersihkan pot yang layu!');
+          } else if (pot.flowerId && pot.stage >= 4) {
+            const fl = FLOWERS[pot.flowerId];
+            if (fl) {
+              const lv = state.flowerLevels[pot.flowerId] || 1;
+              state.stock.push({ uid: 'st_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), flowerId: pot.flowerId, quality: lv, freshness: 100, dried: false });
+              pot.flowerId = null; pot.stage = 0; pot.growthProgress = 0; pot.fertilized = false; pot.moisture = 45;
+              spawnBurst(px, py, '#ffd166', 9, 'sparkle');
+              if (typeof AudioFX !== 'undefined' && AudioFX.playCash) AudioFX.playCash();
+              fz.bubbleText = `🌸 Panen ${fl.short}!`; fz.bubbleTimer = 2.4;
+              showToast(`🧑 Fazri memanen ${fl.name} ke stok toko!`);
+            }
+          } else if (pot.flowerId && (pot.moisture || 0) < 92) {
+            pot.watered = true; pot.moisture = 100; pot.vitality = Math.min(100, (pot.vitality || 100) + 15); pot.popScale = 1.18;
+            spawnBurst(px, py, '#6cc4ff', 7, 'sparkle');
+            if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
+            fz.bubbleText = '💧 Disiram!'; fz.bubbleTimer = 2.0;
+          } else if (!pot.flowerId) {
+            const availSeed = (state.seeds[state.selectedSeed] > 0) ? state.selectedSeed : FLOWER_LIST.find(f => !f.rare && (state.seeds[f.id] || 0) > 0)?.id;
+            if (availSeed) {
+              state.seeds[availSeed]--;
+              pot.flowerId = availSeed; pot.stage = 1; pot.growthProgress = 0; pot.moisture = 85; pot.watered = true; pot.vitality = 100; pot.wilted = false; pot.popScale = 1.2;
+              spawnBurst(px, py, '#88d468', 7, 'leaf');
+              if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+              fz.bubbleText = `🌱 Tanam ${FLOWERS[availSeed].short}`; fz.bubbleTimer = 2.2;
+            } else {
+              fz.bubbleText = 'Bibit habis 😅'; fz.bubbleTimer = 2.0;
+            }
+          }
+          updateHUD();
+          return;
+        }
+        if (act.type === 'customer' && act.custId) {
+          const c = state.customers.find(x => x.id === act.custId && x.phase === 'waiting');
+          if (!c) return;
+          c.patience = Math.min(100, (c.patience || 70) + 30);
+          spawnBurst(c.x, c.y - 0.02, '#ff8fab', 6, 'heart');
+          fz.bubbleText = 'Selamat datang! 😊'; fz.bubbleTimer = 2.4;
+          const matchIdx = state.stock.findIndex(s => s.flowerId === c.wantId && (s.dried || s.freshness > 20));
+          if (matchIdx >= 0) {
+            const item = state.stock.splice(matchIdx, 1)[0];
+            const fl = FLOWERS[item.flowerId];
+            const price = Math.round((fl ? fl.sellPrice : 35000) * (1 + ((state.flowerLevels[item.flowerId] || 1) - 1) * 0.12) * (c.tipMult || 1));
+            state.money += price;
+            state.dailyStats.income += price;
+            state.dailyStats.customersServed++;
+            state.reputation += 2;
+            c.phase = 'leaving';
+            spawnBurst(c.x, c.y - 0.03, '#ffe066', 10, 'sparkle');
+            if (typeof AudioFX !== 'undefined' && AudioFX.playCash) AudioFX.playCash();
+            fz.bubbleText = `💐 +${fmtRp(price)}!`; fz.bubbleTimer = 2.6;
+            showToast(`🧑 Fazri melayani ${c.name} (${fl ? fl.short : 'Bunga'}) +${fmtRp(price)}!`);
+          } else {
+            showToast(`🧑 Fazri menyapa ${c.name} (+30% kesabaran)!`);
+          }
+          updateHUD();
+        }
+      }
+
+      function sendCoopAction(actObj) {
+        if (!fbReady || !fbDb || !coop.roomCode) return;
+        if (coop.role === 'guest') {
+          fbDb.ref(`rooms/${coop.roomCode}/actions`).push(Object.assign({}, actObj, { ts: Date.now() }));
+        } else if (coop.role === 'host' && actObj.type === 'emote') {
+          state.nabila.bubbleText = String(actObj.text || '').slice(0, 28);
+          state.nabila.bubbleTimer = 3.2;
+          if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+          showToast(`👩 Nabila: ${state.nabila.bubbleText}`);
+        }
+      }
+
+      function createCoopRoom() {
+        if (!fbReady || !fbDb) {
+          showToast('⏳ Firebase belum siap — pastikan internet aktif & Anonymous Auth sudah di-enable.');
+          return;
+        }
+        leaveCoopRoom(true);
+        const code = String(Math.floor(1000 + Math.random() * 9000));
+        coop.role = 'host';
+        coop.roomCode = code;
+        coop.partnerOnline = false;
+
+        const roomRef = fbDb.ref(`rooms/${code}`);
+        const hostPresRef = roomRef.child('hostPresence');
+        hostPresRef.set({ online: true, uid: fbUid, ts: Date.now() });
+        hostPresRef.onDisconnect().remove();
+        roomRef.child('actions').remove();
+        roomRef.child('hostState').set(sanitizeForFirebase(packHostSnapshot()));
+
+        const guestPresRef = roomRef.child('guestPresence');
+        const onGuestPres = (snap) => {
+          const online = !!snap.val();
+          if (online && !coop.partnerOnline) {
+            coop.partnerOnline = true;
+            if (typeof AudioFX !== 'undefined' && AudioFX.playBell) AudioFX.playBell();
+            showToast('🧑 Fazri bergabung ke tokomu! AI Fazri dimatikan agar partner bisa kontrol penuh.');
+          } else if (!online && coop.partnerOnline) {
+            coop.partnerOnline = false;
+            showToast('🔌 Fazri keluar dari room — AI Fazri otomatis aktif kembali.');
+          }
+          updateCoopUI();
+        };
+        guestPresRef.on('value', onGuestPres);
+        coop.listeners.push({ ref: guestPresRef, event: 'value', cb: onGuestPres });
+
+        const guestStateRef = roomRef.child('guestState');
+        const onGuestState = (snap) => {
+          const val = snap.val();
+          if (val && typeof val.x === 'number' && typeof val.y === 'number') {
+            coop.remoteFazriTarget = val;
+          }
+        };
+        guestStateRef.on('value', onGuestState);
+        coop.listeners.push({ ref: guestStateRef, event: 'value', cb: onGuestState });
+
+        const actionsRef = roomRef.child('actions');
+        const onAction = (snap) => {
+          const val = snap.val();
+          if (val) {
+            handleGuestActionOnHost(val);
+            snap.ref.remove().catch(() => {});
+          }
+        };
+        actionsRef.on('child_added', onAction);
+        coop.listeners.push({ ref: actionsRef, event: 'child_added', cb: onAction });
+
+        if (!state.started) {
+          AudioFX.init();
+          state.started = true;
+          document.getElementById('welcome-overlay').classList.add('hidden');
+        }
+        updateCoopUI();
+        showToast(`🌐 Room ${code} dibuat! Bagikan kode ${code} ke Fazri.`);
+      }
+
+      async function joinCoopRoom(rawCode) {
+        if (!fbReady || !fbDb) {
+          showToast('⏳ Firebase belum siap — cek koneksi internet kamu.');
+          return;
+        }
+        const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+        if (!code) { showToast('Masukkan kode room dari HP Nabila dulu ya!'); return; }
+
+        try {
+          const hostPresSnap = await fbDb.ref(`rooms/${code}/hostPresence`).once('value');
+          if (!hostPresSnap.val()) {
+            showToast(`❌ Room ${code} tidak ditemukan atau Nabila belum membuka room.`);
+            return;
+          }
+          leaveCoopRoom(true);
+          coop.role = 'guest';
+          coop.roomCode = code;
+          coop.partnerOnline = true;
+
+          const roomRef = fbDb.ref(`rooms/${code}`);
+          const guestPresRef = roomRef.child('guestPresence');
+          guestPresRef.set({ online: true, uid: fbUid, ts: Date.now() });
+          guestPresRef.onDisconnect().remove();
+
+          const hPresRef = roomRef.child('hostPresence');
+          const onHostPres = (snap) => {
+            coop.partnerOnline = !!snap.val();
+            if (!coop.partnerOnline) showToast('⚠️ Room Nabila ditutup atau terputus.');
+            updateCoopUI();
+          };
+          hPresRef.on('value', onHostPres);
+          coop.listeners.push({ ref: hPresRef, event: 'value', cb: onHostPres });
+
+          const hStateRef = roomRef.child('hostState');
+          const onHostState = (snap) => {
+            const val = snap.val();
+            if (val) applyHostSnapshotOnGuest(val);
+          };
+          hStateRef.on('value', onHostState);
+          coop.listeners.push({ ref: hStateRef, event: 'value', cb: onHostState });
+
+          AudioFX.init();
+          if (typeof AudioFX !== 'undefined' && AudioFX.playBell) AudioFX.playBell();
+          state.started = true;
+          document.getElementById('welcome-overlay').classList.add('hidden');
+          document.getElementById('coop-modal').classList.add('hidden');
+          updateCoopUI();
+          showToast(`🚀 Berhasil gabung Room ${code}! Kamu sekarang mengontrol Fazri!`);
+        } catch (e) {
+          console.warn('Join room error:', e);
+          showToast('❌ Gagal bergabung ke room. Coba lagi ya.');
+        }
+      }
+
+      function saveGame(slotNum = currentSaveSlot, forceCloud = false) {
+        if (coop.role === 'guest') return;
         try {
           const targetSlot = Math.max(1, Math.min(3, slotNum || currentSaveSlot));
           setActiveSaveSlot(targetSlot);
           const payload = Object.assign(serializeSave(), { savedAt: Date.now(), slotNum: targetSlot });
           localStorage.setItem(getSlotKey(targetSlot), JSON.stringify(payload));
+          pushSlotToFirebase(targetSlot, payload, forceCloud);
           refreshMainMenuSaveHint();
         } catch (e) {}
       }
       function deleteSaveSlot(slotNum) {
         try { localStorage.removeItem(getSlotKey(slotNum)); } catch (e) {}
+        if (fbReady && fbDb) {
+          fbDb.ref(`cloud_saves/${CLOUD_SHOP_ID}/slot_${slotNum}`).remove().catch(() => {});
+          cloudSlotFlags[slotNum] = false;
+        }
         refreshMainMenuSaveHint();
       }
       function migrateLegacySaveIfNeeded() {
@@ -3068,9 +3643,10 @@
         const listEl = document.getElementById('save-slots-list');
         const subEl = document.getElementById('save-slots-subtitle');
         if (subEl) {
+          const cloudLbl = fbReady ? '☁️ Tersinkron ke Firebase Cloud' : '💾 Mode Lokal (Offline)';
           subEl.textContent = fromMainMenu
-            ? 'Pilih slot untuk memuat progres atau mulai game baru (maks. 3 slot)'
-            : `Sedang bermain di Slot ${currentSaveSlot} • Simpan atau muat kapan saja`;
+            ? `${cloudLbl} • Pilih slot untuk lanjut atau mulai baru`
+            : `Slot ${currentSaveSlot} • ${cloudLbl}`;
         }
         listEl.innerHTML = '';
         [1, 2, 3].forEach(slotNum => {
@@ -3092,6 +3668,7 @@
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="font-black text-xs text-[#4a260a]">💾 Slot ${slotNum}</span>
                     ${isActive ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px] font-black">AKTIF</span>' : ''}
+                    ${cloudSlotFlags[slotNum] ? '<span class="px-1.5 py-0.5 rounded-full bg-[#2a75b8] text-white text-[9px] font-black">☁️ CLOUD</span>' : ''}
                     <span class="text-[10px] font-semibold text-[#8a6a4a]">${formatSavedTime(data.savedAt)}</span>
                   </div>
                   <div class="text-xs font-extrabold text-[#2b6322] mt-1">
@@ -3155,9 +3732,9 @@
                   updateHUD();
                   showToast(`✨ Game baru dimulai & disimpan di Slot ${slotNum}!`);
                 } else {
-                  saveGame(slotNum);
+                  saveGame(slotNum, true);
                   AudioFX.playCash();
-                  showToast(`💾 Progres berhasil disimpan ke Slot ${slotNum}!`);
+                  showToast(`☁️ Progres tersimpan ke Cloud & Slot ${slotNum}!`);
                   openSaveSlotsModal(false);
                 }
               };
@@ -7777,7 +8354,7 @@
       // ============================================================
       const keys = {};
 
-      const ALL_MODALS = ['menu-hub-modal', 'bouquet-modal', 'shop-modal', 'research-modal', 'fazri-modal', 'town-modal', 'fusion-modal', 'orders-modal', 'calendar-modal', 'build-modal', 'upgrade-modal', 'inventory-modal', 'summary-modal', 'reset-modal', 'save-slots-modal', 'save-overwrite-modal', 'staff-modal'];
+      const ALL_MODALS = ['menu-hub-modal', 'bouquet-modal', 'shop-modal', 'research-modal', 'fazri-modal', 'town-modal', 'fusion-modal', 'orders-modal', 'calendar-modal', 'build-modal', 'upgrade-modal', 'inventory-modal', 'summary-modal', 'reset-modal', 'save-slots-modal', 'save-overwrite-modal', 'coop-modal', 'staff-modal'];
       function isAnyModalOpen() {
         return ALL_MODALS.some(id => !document.getElementById(id).classList.contains('hidden'));
       }
@@ -7811,6 +8388,82 @@
         }
 
         if (isAnyModalOpen()) return;
+
+        // ---- CO-OP GUEST MODE (FAZRI DIRECT CONTROL) ----
+        if (coop.role === 'guest') {
+          const fz = state.fazri;
+          unstickActor(fz);
+          if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
+          if (state.nabila.bubbleTimer > 0) state.nabila.bubbleTimer = Math.max(0, state.nabila.bubbleTimer - dt);
+          let gx = 0, gy = 0;
+          if (keys['ArrowUp'] || keys['KeyW']) { gx -= 0.7; gy -= 0.7; }
+          if (keys['ArrowDown'] || keys['KeyS']) { gx += 0.7; gy += 0.7; }
+          if (keys['ArrowLeft'] || keys['KeyA']) { gx -= 0.7; gy += 0.7; }
+          if (keys['ArrowRight'] || keys['KeyD']) { gx += 0.7; gy -= 0.7; }
+          const gSpd = 0.28;
+          let gMoving = false;
+          if (gx !== 0 || gy !== 0) {
+            const len = Math.hypot(gx, gy);
+            if (Math.abs(gx) > Math.abs(gy)) { fz.facing = 'side'; fz.flip = gx < 0 ? -1 : 1; }
+            else { fz.facing = gy < 0 ? 'up' : 'down'; fz.flip = 1; }
+            moveActorWithCollision(fz, fz.x + (gx / len) * gSpd * dt, fz.y + (gy / len) * gSpd * dt, true);
+            fz.waypoints = []; fz.pendingAction = null;
+            fz.walkCycle += dt * 9.5;
+            gMoving = true;
+          } else if (fz.waypoints && fz.waypoints.length > 0) {
+            const wp = fz.waypoints[0];
+            const dist = Math.hypot(wp.x - fz.x, wp.y - fz.y);
+            if (dist <= 0.018) {
+              moveActorWithCollision(fz, wp.x, wp.y, true);
+              fz.waypoints.shift();
+            } else {
+              const vx = wp.x - fz.x, vy = wp.y - fz.y;
+              if (Math.abs(vx) > Math.abs(vy) * 1.05) { fz.facing = 'side'; fz.flip = vx < 0 ? -1 : 1; }
+              else { fz.facing = vy < 0 ? 'up' : 'down'; fz.flip = 1; }
+              const prevFx = fz.x, prevFy = fz.y;
+              moveActorWithCollision(fz, fz.x + (vx / dist) * gSpd * dt, fz.y + (vy / dist) * gSpd * dt, true);
+              if (Math.hypot(fz.x - prevFx, fz.y - prevFy) < 0.0005) fz.waypoints.shift();
+              fz.walkCycle += dt * 9.5;
+              gMoving = true;
+            }
+          } else if (fz.pendingAction) {
+            const act = fz.pendingAction; fz.pendingAction = null; act();
+          }
+
+          if (coop.remoteNabilaTarget) {
+            const rn = coop.remoteNabilaTarget;
+            state.nabila.x += (rn.x - state.nabila.x) * Math.min(1, dt * 12);
+            state.nabila.y += (rn.y - state.nabila.y) * Math.min(1, dt * 12);
+            state.nabila.facing = rn.facing || state.nabila.facing;
+            state.nabila.flip = rn.flip || 1;
+            state.nabila.walkCycle = rn.walkCycle || state.nabila.walkCycle;
+          }
+
+          const nowMs = performance.now();
+          if (fbReady && fbDb && coop.roomCode && nowMs - coop.lastGuestPush > 120) {
+            coop.lastGuestPush = nowMs;
+            fbDb.ref(`rooms/${coop.roomCode}/guestState`).set({
+              x: Math.round(fz.x * 1000) / 1000,
+              y: Math.round(fz.y * 1000) / 1000,
+              facing: fz.facing || 'down',
+              flip: fz.flip || 1,
+              walkCycle: Math.round((fz.walkCycle || 0) * 10) / 10,
+              moving: gMoving,
+              ts: Date.now()
+            }).catch(() => {});
+          }
+          return;
+        }
+
+        // ---- CO-OP HOST SNAPSHOT PUSH (~5.5 Hz when partner online) ----
+        if (coop.role === 'host' && fbReady && fbDb && coop.roomCode) {
+          const nowMs = performance.now();
+          const pushInterval = coop.partnerOnline ? 180 : 1200;
+          if (nowMs - coop.lastHostPush > pushInterval) {
+            coop.lastHostPush = nowMs;
+            fbDb.ref(`rooms/${coop.roomCode}/hostState`).set(sanitizeForFirebase(packHostSnapshot())).catch(() => {});
+          }
+        }
 
         dt = dt * (state.gameSpeed || 1);
         state.timeMinutes += dt * 18.0; // ~50 detik/hari (07:00-22:00) di 1x, ~25d di 2x, ~17d di 3x ala Kairosoft
@@ -8024,11 +8677,25 @@
           }
         }
 
-        // ---- FAZRI ASSISTANT AI (6 COMMANDABLE TASKS) ----
+        // ---- FAZRI ASSISTANT AI (OR REMOTE PARTNER CONTROL IN CO-OP!) ----
         const fz = state.fazri;
+        if (state.nabila.bubbleTimer > 0) state.nabila.bubbleTimer = Math.max(0, state.nabila.bubbleTimer - dt);
         if (!fz.ridingScooter) unstickActor(fz);
         if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
         if (fz.pitchCooldown > 0) fz.pitchCooldown = Math.max(0, fz.pitchCooldown - dt);
+        const isCoopFazriControlled = (coop.role === 'host' && coop.partnerOnline);
+        if (isCoopFazriControlled) {
+          fz.ridingScooter = false;
+          if (coop.remoteFazriTarget) {
+            const rf = coop.remoteFazriTarget;
+            fz.x += (rf.x - fz.x) * Math.min(1, dt * 14);
+            fz.y += (rf.y - fz.y) * Math.min(1, dt * 14);
+            fz.facing = rf.facing || fz.facing;
+            fz.flip = rf.flip || 1;
+            fz.walkCycle = rf.walkCycle || fz.walkCycle;
+          }
+        }
+        if (!isCoopFazriControlled) {
         const fzSpeed = fz.ridingScooter ? 0.34 : 0.21;
         const moveFazriWaypoints = () => {
           if (fz.waypoints && fz.waypoints.length > 0) {
@@ -8323,6 +8990,7 @@
             }
           }
         }
+        } // end !isCoopFazriControlled
         if (nbMoving) {
           nb.dustTimer = (nb.dustTimer || 0) - dt;
           if (nb.dustTimer <= 0) {
@@ -9483,6 +10151,53 @@
           }
         }
 
+        // CO-OP GUEST (FAZRI) DIRECT TAP CONTROLS!
+        if (coop.role === 'guest') {
+          const fz = state.fazri;
+          const jIsoG = worldToIso(state.cat.x, state.cat.y);
+          if (Math.hypot(sx - jIsoG.x, sy - (jIsoG.y - 10 * S)) < Math.max(24, 26 * S)) {
+            fz.waypoints = buildDoorwayPath(fz.x, fz.y, state.cat.x, Math.min(0.84, state.cat.y + 0.04));
+            fz.pendingAction = () => {
+              sendCoopAction({ type: 'pet_jo' });
+              spawnBurst(state.cat.x, state.cat.y - 0.02, '#ff8fab', 6, 'heart');
+              fz.bubbleText = 'Meong Jo! 😻'; fz.bubbleTimer = 2.2;
+            };
+            return;
+          }
+          for (const c of state.customers) {
+            if (c.phase === 'waiting') {
+              const cIsoG = worldToIso(c.x, c.y);
+              if (Math.hypot(sx - cIsoG.x, sy - (cIsoG.y - 24 * S)) < Math.max(36, 40 * S)) {
+                fz.waypoints = buildDoorwayPath(fz.x, fz.y, c.x, Math.max(0.08, c.y - 0.04));
+                fz.pendingAction = () => {
+                  sendCoopAction({ type: 'customer', custId: c.id });
+                  fz.bubbleText = 'Siap melayani! 💐'; fz.bubbleTimer = 2.2;
+                  if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+                };
+                return;
+              }
+            }
+          }
+          const potHitG = Math.max(28, 30 * S);
+          for (const item of getPotPositions()) {
+            const pIsoG = worldToIso(item.x, item.y);
+            if (Math.hypot(sx - pIsoG.x, sy - (pIsoG.y - 16 * S)) < potHitG) {
+              const tx = item.x, ty = Math.min(getZones().ghEnd - 0.03, item.y + 0.04);
+              fz.waypoints = buildDoorwayPath(fz.x, fz.y, tx, ty);
+              fz.pendingAction = () => {
+                sendCoopAction({ type: 'pot', potId: item.pot.id });
+                if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
+              };
+              return;
+            }
+          }
+          const tx = Math.max(0.06, Math.min(0.94, nx));
+          const ty = Math.max(0.08, Math.min(0.84, ny));
+          fz.waypoints = buildDoorwayPath(fz.x, fz.y, tx, ty);
+          fz.pendingAction = null;
+          return;
+        }
+
         // 1. Click Jo -> Circular Radial Pet Wheel!
         {
           const jIso = worldToIso(state.cat.x, state.cat.y);
@@ -9651,8 +10366,54 @@
         AudioFX.init();
         openNabilaRadialMenu(0.5, 0.72);
       });
+      // Co-op modal & quick-emote event listeners
+      const openCoopModal = () => {
+        updateCoopUI();
+        document.getElementById('coop-modal').classList.remove('hidden');
+      };
+      const btnMenuCoop = document.getElementById('btn-menu-coop');
+      if (btnMenuCoop) btnMenuCoop.addEventListener('click', openCoopModal);
+      const btnHubCoop = document.getElementById('btn-coop-from-hub');
+      if (btnHubCoop) btnHubCoop.addEventListener('click', () => { closeHub(); openCoopModal(); });
+      const btnHudCoop = document.getElementById('btn-coop-hud-open');
+      if (btnHudCoop) btnHudCoop.addEventListener('click', openCoopModal);
+      const btnCloseCoop = document.getElementById('btn-close-coop');
+      if (btnCloseCoop) btnCloseCoop.addEventListener('click', () => document.getElementById('coop-modal').classList.add('hidden'));
+      const btnCoopCreate = document.getElementById('btn-coop-create');
+      if (btnCoopCreate) btnCoopCreate.addEventListener('click', createCoopRoom);
+      const btnCoopJoin = document.getElementById('btn-coop-join');
+      if (btnCoopJoin) btnCoopJoin.addEventListener('click', () => {
+        const inp = document.getElementById('coop-join-input');
+        joinCoopRoom(inp ? inp.value : '');
+      });
+      const btnCoopCopy = document.getElementById('btn-coop-copy-code');
+      if (btnCoopCopy) btnCoopCopy.addEventListener('click', () => {
+        if (!coop.roomCode) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(coop.roomCode).then(() => showToast(`📋 Kode room ${coop.roomCode} disalin!`)).catch(() => showToast(`Kode room: ${coop.roomCode}`));
+        } else {
+          showToast(`Kode room: ${coop.roomCode}`);
+        }
+      });
+      const btnCoopLeave = document.getElementById('btn-coop-leave');
+      if (btnCoopLeave) btnCoopLeave.addEventListener('click', () => {
+        leaveCoopRoom(false);
+        document.getElementById('coop-modal').classList.add('hidden');
+      });
+      document.querySelectorAll('.coop-emote-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const txt = btn.getAttribute('data-emote') || '❤️';
+          sendCoopAction({ type: 'emote', text: txt });
+          if (coop.role === 'guest') {
+            state.fazri.bubbleText = txt; state.fazri.bubbleTimer = 2.8;
+            if (typeof AudioFX !== 'undefined' && AudioFX.playPlant) AudioFX.playPlant();
+          }
+        });
+      });
+
       migrateLegacySaveIfNeeded();
       refreshMainMenuSaveHint();
+      initFirebaseServices();
       document.getElementById('btn-start-game').addEventListener('click', () => {
         AudioFX.init(); AudioFX.playBell(); state.started = true;
         document.getElementById('welcome-overlay').classList.add('hidden');
@@ -9858,7 +10619,7 @@
       // 15. PHASER 4.3.0 ("ARRAKIS") ENGINE BOOTSTRAP (FloristScene extends Phaser.Scene)
       // ============================================================
       const PERF_MODAL_IDS = [
-        'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'save-overwrite-modal', 'shop-modal', 'orders-modal',
+        'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'save-overwrite-modal', 'coop-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
         'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
@@ -10941,7 +11702,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-173543';
+      const APP_VERSION = '20261228-175211';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
