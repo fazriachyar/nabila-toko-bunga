@@ -2517,6 +2517,24 @@
         // Furniture & wall collision check
         if (pointHitsCollider(nx, ny, 0.026)) return { ok: false, nx, ny, reason: 'Menabrak dinding atau furnitur utama!' };
 
+        // Reserved physical spaces for Shop Facilities & Equipment (Rak Pengering, Flower Chiller, Papan Nama)
+        {
+          const facRightX = sb.x2 - Math.max(0.065, sb.w * 0.13);
+          const dryerY = z.ghEnd + (z.shopEnd - z.ghEnd) * 0.26;
+          const chillerY = z.ghEnd + (z.shopEnd - z.ghEnd) * 0.66;
+          const signX = pb.x2 - Math.max(0.045, pb.w * 0.08);
+          const signY = z.parkStart + 0.068;
+          if (Math.hypot(nx - facRightX, ny - dryerY) < 0.062) {
+            return { ok: false, nx, ny, reason: 'Area khusus Rak Pengering Bunga!' };
+          }
+          if (Math.hypot(nx - facRightX, ny - chillerY) < 0.062) {
+            return { ok: false, nx, ny, reason: 'Area khusus Flower Chiller!' };
+          }
+          if (Math.hypot(nx - signX, ny - signY) < 0.060) {
+            return { ok: false, nx, ny, reason: 'Area khusus Papan Nama Promosi!' };
+          }
+        }
+
         // Greenhouse pot clearance
         if (inGh) {
           const pots = getPotPositions();
@@ -3641,6 +3659,30 @@
         state.joFeedDay = typeof d.joFeedDay === 'number' ? d.joFeedDay : 0;
         state.cityDistricts = (d.cityDistricts && typeof d.cityDistricts === 'object') ? d.cityDistricts : {};
         state.cityContracts = Array.isArray(d.cityContracts) ? d.cityContracts : [];
+        if (Array.isArray(state.builtItems) && state.builtItems.length && typeof checkBuildSpot === 'function') {
+          const zF = getZones(), sbF = getShopBounds(), pbF = getParkingBounds();
+          const facRX = sbF.x2 - Math.max(0.065, sbF.w * 0.13);
+          const dryY = zF.ghEnd + (zF.shopEnd - zF.ghEnd) * 0.26;
+          const chiY = zF.ghEnd + (zF.shopEnd - zF.ghEnd) * 0.66;
+          const sgX = pbF.x2 - Math.max(0.045, pbF.w * 0.08);
+          const sgY = zF.parkStart + 0.068;
+          state.builtItems.forEach(bi => {
+            if (!bi) return;
+            const hitsFac = (Math.hypot(bi.x - facRX, bi.y - dryY) < 0.062)
+              || (Math.hypot(bi.x - facRX, bi.y - chiY) < 0.062)
+              || (Math.hypot(bi.x - sgX, bi.y - sgY) < 0.060);
+            if (hitsFac) {
+              const def = BUILD_CATALOG.find(x => x.id === bi.typeId);
+              if (def && typeof getValidBuildSlots === 'function') {
+                const slots = getValidBuildSlots(def.zone, def.id, bi.uid);
+                if (slots && slots.length) {
+                  slots.sort((a, b) => Math.hypot(a.nx - bi.x, a.ny - bi.y) - Math.hypot(b.nx - bi.x, b.ny - bi.y));
+                  bi.x = slots[0].nx; bi.y = slots[0].ny;
+                }
+              }
+            }
+          });
+        }
         if (d.seeds) state.seeds = Object.assign(state.seeds, d.seeds);
         if (Array.isArray(d.stock)) {
           state.stock = d.stock
@@ -8339,6 +8381,8 @@
         seedGrid.className = 'grid grid-cols-2 gap-1.5 pb-2 border-b-2 border-[#e5cfa8]';
         FLOWER_LIST.forEach(fl => {
           const count = state.seeds[fl.id] || 0;
+          const isUnlocked = !fl.rare || (state.discoveredFusions || []).includes(fl.id) || count > 0;
+          if (!isUnlocked) return;
           const active = state.selectedSeed === fl.id;
           const b = document.createElement('button');
           b.className = `cozy-btn px-2 py-1.5 rounded-lg border-2 text-xs font-bold flex items-center justify-between gap-1 ${
@@ -13842,7 +13886,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-104749';
+      const APP_VERSION = '20261229-105302';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
