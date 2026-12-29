@@ -2811,13 +2811,36 @@
       // 3. GAME STATE & SAVE SYSTEM
       // ============================================================
       const SAVE_KEY = 'nabila_toko_bunga_v2';
-      const SAVE_SLOT_KEYS = ['nabila_toko_bunga_slot_1', 'nabila_toko_bunga_slot_2', 'nabila_toko_bunga_slot_3'];
+      const SAVE_PROFILES = [
+        {
+          id: 'nabila',
+          label: 'Nabila',
+          icon: '👩',
+          cloudPath: 'nabila_shared', // Jaga path lama agar slot_1 & slot_2 Nabila tidak hilang!
+          localKeys: ['nabila_toko_bunga_slot_1', 'nabila_toko_bunga_slot_2', 'nabila_toko_bunga_slot_3']
+        },
+        {
+          id: 'fazri',
+          label: 'Fazri',
+          icon: '🧑',
+          cloudPath: 'fazri',
+          localKeys: ['nabila_toko_bunga_fazri_slot_1', 'nabila_toko_bunga_fazri_slot_2', 'nabila_toko_bunga_fazri_slot_3']
+        }
+      ];
+      const SAVE_SLOT_KEYS = SAVE_PROFILES[0].localKeys;
       const ACTIVE_SLOT_KEY = 'nabila_toko_bunga_active_slot';
+      const ACTIVE_PROFILE_KEY = 'nabila_toko_bunga_active_profile';
+      let currentSaveProfile = 'nabila';
       let currentSaveSlot = 1;
       try {
+        const storedProf = localStorage.getItem(ACTIVE_PROFILE_KEY) || 'nabila';
+        if (SAVE_PROFILES.some(p => p.id === storedProf)) currentSaveProfile = storedProf;
         const storedSlot = parseInt(localStorage.getItem(ACTIVE_SLOT_KEY) || '1', 10);
         if (storedSlot >= 1 && storedSlot <= 3) currentSaveSlot = storedSlot;
       } catch (e) {}
+      function getSaveProfileObj(profileId = currentSaveProfile) {
+        return SAVE_PROFILES.find(p => p.id === profileId) || SAVE_PROFILES[0];
+      }
 
       function createInitialPots(unlockedCount = 3) {
         const pots = [];
@@ -3093,23 +3116,29 @@
         return true;
       }
 
-      function getSlotKey(slotNum) {
+      function getSlotKey(slotNum, profileId = currentSaveProfile) {
+        const prof = getSaveProfileObj(profileId);
         const idx = Math.max(1, Math.min(3, slotNum || currentSaveSlot)) - 1;
-        return SAVE_SLOT_KEYS[idx];
+        return prof.localKeys[idx];
       }
-      function readSaveSlot(slotNum) {
+      function readSaveSlot(slotNum, profileId = currentSaveProfile) {
         try {
-          const raw = localStorage.getItem(getSlotKey(slotNum));
+          const raw = localStorage.getItem(getSlotKey(slotNum, profileId));
           if (!raw) return null;
           const parsed = JSON.parse(raw);
           return (parsed && typeof parsed === 'object') ? parsed : null;
         } catch (e) { return null; }
       }
-      function setActiveSaveSlot(slotNum) {
+      function setActiveSaveSlot(slotNum, profileId = currentSaveProfile) {
+        const prof = getSaveProfileObj(profileId);
+        currentSaveProfile = prof.id;
         currentSaveSlot = Math.max(1, Math.min(3, slotNum || 1));
-        try { localStorage.setItem(ACTIVE_SLOT_KEY, String(currentSaveSlot)); } catch (e) {}
+        try {
+          localStorage.setItem(ACTIVE_PROFILE_KEY, currentSaveProfile);
+          localStorage.setItem(ACTIVE_SLOT_KEY, String(currentSaveSlot));
+        } catch (e) {}
         const hubSlotEl = document.getElementById('hub-active-slot');
-        if (hubSlotEl) hubSlotEl.textContent = `Slot ${currentSaveSlot} ›`;
+        if (hubSlotEl) hubSlotEl.textContent = `${prof.label} • Slot ${currentSaveSlot} ›`;
       }
       // ============================================================
       // 3B. FIREBASE REALTIME DATABASE (CLOUD SAVE + CO-OP MULTIPLAYER)
@@ -3125,7 +3154,7 @@
       };
       const CLOUD_SHOP_ID = 'nabila_shared';
       let fbDb = null, fbAuth = null, fbUid = null, fbReady = false;
-      let cloudSlotFlags = { 1: false, 2: false, 3: false };
+      let cloudSlotFlags = { nabila: { 1: false, 2: false, 3: false }, fazri: { 1: false, 2: false, 3: false } };
       let _lastCloudAutoSaveAt = 0;
 
       const coop = {
@@ -3215,22 +3244,26 @@
       async function syncCloudSavesFromFirebase() {
         if (!fbReady || !fbDb) return false;
         try {
-          const snap = await fbDb.ref(`cloud_saves/${CLOUD_SHOP_ID}`).once('value');
-          const all = snap.val() || {};
+          const snap = await fbDb.ref('cloud_saves').once('value');
+          const root = snap.val() || {};
           let updatedAny = false;
-          [1, 2, 3].forEach(n => {
-            const cData = all[`slot_${n}`];
-            if (cData && typeof cData === 'object') {
-              cloudSlotFlags[n] = true;
-              const localData = readSaveSlot(n);
-              const cTs = cData.savedAt || 0;
-              const lTs = (localData && localData.savedAt) ? localData.savedAt : 0;
-              if (!localData || cTs > lTs) {
-                try { localStorage.setItem(getSlotKey(n), JSON.stringify(cData)); updatedAny = true; } catch (e) {}
+          SAVE_PROFILES.forEach(prof => {
+            const bucket = root[prof.cloudPath] || {};
+            if (!cloudSlotFlags[prof.id]) cloudSlotFlags[prof.id] = { 1: false, 2: false, 3: false };
+            [1, 2, 3].forEach(n => {
+              const cData = bucket[`slot_${n}`];
+              if (cData && typeof cData === 'object') {
+                cloudSlotFlags[prof.id][n] = true;
+                const localData = readSaveSlot(n, prof.id);
+                const cTs = cData.savedAt || 0;
+                const lTs = (localData && localData.savedAt) ? localData.savedAt : 0;
+                if (!localData || cTs > lTs) {
+                  try { localStorage.setItem(getSlotKey(n, prof.id), JSON.stringify(cData)); updatedAny = true; } catch (e) {}
+                }
+              } else {
+                cloudSlotFlags[prof.id][n] = false;
               }
-            } else {
-              cloudSlotFlags[n] = false;
-            }
+            });
           });
           refreshMainMenuSaveHint();
           return updatedAny;
@@ -3240,16 +3273,20 @@
         }
       }
 
-      function pushSlotToFirebase(slotNum, payload, force = false) {
+      function pushSlotToFirebase(slotNum, payload, force = false, profileId = currentSaveProfile) {
         if (!fbReady || !fbDb) return;
         if (coop.role === 'guest') return;
         const now = Date.now();
         if (!force && now - _lastCloudAutoSaveAt < 4000) return;
         _lastCloudAutoSaveAt = now;
         try {
+          const prof = getSaveProfileObj(profileId);
           const clean = sanitizeForFirebase(payload);
-          fbDb.ref(`cloud_saves/${CLOUD_SHOP_ID}/slot_${slotNum}`).set(clean)
-            .then(() => { cloudSlotFlags[slotNum] = true; })
+          fbDb.ref(`cloud_saves/${prof.cloudPath}/slot_${slotNum}`).set(clean)
+            .then(() => {
+              if (!cloudSlotFlags[prof.id]) cloudSlotFlags[prof.id] = { 1: false, 2: false, 3: false };
+              cloudSlotFlags[prof.id][slotNum] = true;
+            })
             .catch(err => console.warn('Firebase save write error:', err));
         } catch (e) {}
       }
@@ -3648,22 +3685,24 @@
         }
       }
 
-      function saveGame(slotNum = currentSaveSlot, forceCloud = false) {
+      function saveGame(slotNum = currentSaveSlot, forceCloud = false, profileId = currentSaveProfile) {
         if (coop.role === 'guest') return;
         try {
+          const prof = getSaveProfileObj(profileId);
           const targetSlot = Math.max(1, Math.min(3, slotNum || currentSaveSlot));
-          setActiveSaveSlot(targetSlot);
-          const payload = Object.assign(serializeSave(), { savedAt: Date.now(), slotNum: targetSlot });
-          localStorage.setItem(getSlotKey(targetSlot), JSON.stringify(payload));
-          pushSlotToFirebase(targetSlot, payload, forceCloud);
+          setActiveSaveSlot(targetSlot, prof.id);
+          const payload = Object.assign(serializeSave(), { savedAt: Date.now(), slotNum: targetSlot, profileId: prof.id });
+          localStorage.setItem(getSlotKey(targetSlot, prof.id), JSON.stringify(payload));
+          pushSlotToFirebase(targetSlot, payload, forceCloud, prof.id);
           refreshMainMenuSaveHint();
         } catch (e) {}
       }
-      function deleteSaveSlot(slotNum) {
-        try { localStorage.removeItem(getSlotKey(slotNum)); } catch (e) {}
+      function deleteSaveSlot(slotNum, profileId = currentSaveProfile) {
+        const prof = getSaveProfileObj(profileId);
+        try { localStorage.removeItem(getSlotKey(slotNum, prof.id)); } catch (e) {}
         if (fbReady && fbDb) {
-          fbDb.ref(`cloud_saves/${CLOUD_SHOP_ID}/slot_${slotNum}`).remove().catch(() => {});
-          cloudSlotFlags[slotNum] = false;
+          fbDb.ref(`cloud_saves/${prof.cloudPath}/slot_${slotNum}`).remove().catch(() => {});
+          if (cloudSlotFlags[prof.id]) cloudSlotFlags[prof.id][slotNum] = false;
         }
         refreshMainMenuSaveHint();
       }
@@ -3682,10 +3721,11 @@
           }
         } catch (e) {}
       }
-      function loadGame(slotNum = currentSaveSlot) {
+      function loadGame(slotNum = currentSaveSlot, profileId = currentSaveProfile) {
         migrateLegacySaveIfNeeded();
-        setActiveSaveSlot(slotNum);
-        const data = readSaveSlot(currentSaveSlot);
+        const prof = getSaveProfileObj(profileId);
+        setActiveSaveSlot(slotNum, prof.id);
+        const data = readSaveSlot(currentSaveSlot, prof.id);
         if (data) return applySaveData(data);
         return false;
       }
@@ -3702,20 +3742,23 @@
       function refreshMainMenuSaveHint() {
         const hintEl = document.getElementById('menu-save-hint');
         if (!hintEl) return;
-        const d = readSaveSlot(currentSaveSlot);
+        const prof = getSaveProfileObj(currentSaveProfile);
+        const d = readSaveSlot(currentSaveSlot, prof.id);
         if (d && (d.calYear || d.day)) {
-          hintEl.textContent = `💾 Slot ${currentSaveSlot} • Th.${d.calYear || 1} (Hari ${d.day || 1}) • Rp ${Math.round(d.money || 0).toLocaleString('id-ID')}`;
+          hintEl.textContent = `💾 ${prof.label} • Slot ${currentSaveSlot} • Th.${d.calYear || 1} (Hari ${d.day || 1}) • Rp ${Math.round(d.money || 0).toLocaleString('id-ID')}`;
           hintEl.classList.remove('hidden');
-        } else {
-          const anySlot = [1, 2, 3].find(n => !!readSaveSlot(n));
+          return;
+        }
+        for (const p of SAVE_PROFILES) {
+          const anySlot = [1, 2, 3].find(n => !!readSaveSlot(n, p.id));
           if (anySlot) {
-            const ad = readSaveSlot(anySlot);
-            hintEl.textContent = `💾 Slot ${anySlot} tersedia • Th.${ad.calYear || 1} • Rp ${Math.round(ad.money || 0).toLocaleString('id-ID')}`;
+            const ad = readSaveSlot(anySlot, p.id);
+            hintEl.textContent = `💾 ${p.label} • Slot ${anySlot} • Th.${ad.calYear || 1} • Rp ${Math.round(ad.money || 0).toLocaleString('id-ID')}`;
             hintEl.classList.remove('hidden');
-          } else {
-            hintEl.classList.add('hidden');
+            return;
           }
         }
+        hintEl.classList.add('hidden');
       }
       function resetStateToFresh() {
         state.day = 1; state.calYear = 1; state.calMonth = 3; state.calDate = 10; state.seasonIndex = 1; state.seasonCount = 1;
@@ -3752,21 +3795,22 @@
         document.getElementById('save-overwrite-modal').classList.add('hidden');
         _pendingSaveOverwriteAction = null;
       }
-      function openSaveOverwriteModal(slotNum, existingData, isNewGame, onConfirm) {
+      function openSaveOverwriteModal(slotNum, existingData, isNewGame, onConfirm, profileId = currentSaveProfile) {
+        const prof = getSaveProfileObj(profileId);
         _pendingSaveOverwriteAction = onConfirm;
         const msgEl = document.getElementById('save-overwrite-msg');
         const detEl = document.getElementById('save-overwrite-detail');
         if (msgEl) {
           msgEl.textContent = isNewGame
-            ? `Apakah Anda yakin akan menimpa save di Slot ${slotNum} dengan game baru?`
-            : `Apakah Anda yakin akan menimpa save di Slot ${slotNum}?`;
+            ? `Apakah Anda yakin akan menimpa save di ${prof.label} • Slot ${slotNum} dengan game baru?`
+            : `Apakah Anda yakin akan menimpa save di ${prof.label} • Slot ${slotNum}?`;
         }
         if (detEl && existingData) {
           const shopLv = existingData.shopLevel || 1;
           const ghLv = existingData.greenhouseLevel || 1;
           const rating = (existingData.starRating || 0).toFixed(1);
           detEl.innerHTML = `
-            <div class="font-black text-[#4a260a]">💾 Slot ${slotNum} (${formatSavedTime(existingData.savedAt)})</div>
+            <div class="font-black text-[#4a260a]">${prof.icon} ${prof.label} • Slot ${slotNum} (${formatSavedTime(existingData.savedAt)})</div>
             <div class="text-[#2b6322]">Th.${existingData.calYear || 1} • Hari ${existingData.day || 1} • ${fmtRp(existingData.money || 0)}</div>
             <div class="text-[#6f523b]">🏡 Kios Lv.${shopLv} • 🪴 Kebun Lv.${ghLv} • ★${rating}</div>
           `;
@@ -3788,136 +3832,162 @@
 
       function openSaveSlotsModal(fromMainMenu = false) {
         migrateLegacySaveIfNeeded();
+        const activeProf = getSaveProfileObj(currentSaveProfile);
         const listEl = document.getElementById('save-slots-list');
         const subEl = document.getElementById('save-slots-subtitle');
         if (subEl) {
           const cloudLbl = fbReady ? '☁️ Tersinkron ke Firebase Cloud' : '💾 Mode Lokal (Offline)';
           subEl.textContent = fromMainMenu
-            ? `${cloudLbl} • Pilih slot untuk lanjut atau mulai baru`
-            : `Slot ${currentSaveSlot} • ${cloudLbl}`;
+            ? `${cloudLbl} • Pilih akun (Nabila / Fazri) & slot`
+            : `${activeProf.icon} ${activeProf.label} • Slot ${currentSaveSlot} • ${cloudLbl}`;
         }
         listEl.innerHTML = '';
-        [1, 2, 3].forEach(slotNum => {
-          const data = readSaveSlot(slotNum);
-          const isActive = slotNum === currentSaveSlot;
-          const card = document.createElement('div');
-          card.className = `rounded-2xl p-3 border-2 space-y-2 ${
-            isActive ? 'bg-[#fff8d6] border-[#d99a26] shadow-sm' : 'bg-[#fffdf7] border-[#d6b68a]'
+
+        SAVE_PROFILES.forEach(prof => {
+          const isNabila = prof.id === 'nabila';
+          const section = document.createElement('div');
+          section.className = 'space-y-2';
+
+          const header = document.createElement('div');
+          header.className = `flex items-center justify-between px-3 py-1.5 rounded-xl border-2 font-black text-xs ${
+            isNabila
+              ? 'bg-[#ffe9f1] border-[#d984a4] text-[#7a2446]'
+              : 'bg-[#e7f3ff] border-[#6aa4d9] text-[#1c4b75]'
           }`;
+          header.innerHTML = `
+            <span>${prof.icon} ${prof.label}</span>
+            <span class="text-[10px] font-bold opacity-85">3 Slot Simpanan</span>
+          `;
+          section.appendChild(header);
 
-          if (data) {
-            const shopLv = data.shopLevel || 1;
-            const ghLv = data.greenhouseLevel || 1;
-            const parkLv = data.parkingLevel || 1;
-            const rating = (data.starRating || 0).toFixed(1);
-            card.innerHTML = `
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-black text-xs text-[#4a260a]">💾 Slot ${slotNum}</span>
-                    ${isActive ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px] font-black">AKTIF</span>' : ''}
-                    ${cloudSlotFlags[slotNum] ? '<span class="px-1.5 py-0.5 rounded-full bg-[#2a75b8] text-white text-[9px] font-black">☁️ CLOUD</span>' : ''}
-                    <span class="text-[10px] font-semibold text-[#8a6a4a]">${formatSavedTime(data.savedAt)}</span>
+          [1, 2, 3].forEach(slotNum => {
+            const data = readSaveSlot(slotNum, prof.id);
+            const isActive = (prof.id === currentSaveProfile && slotNum === currentSaveSlot);
+            const isCloud = !!(cloudSlotFlags[prof.id] && cloudSlotFlags[prof.id][slotNum]);
+            const card = document.createElement('div');
+            card.className = `rounded-2xl p-3 border-2 space-y-2 ${
+              isActive
+                ? 'bg-[#fff8d6] border-[#d99a26] shadow-sm'
+                : (isNabila ? 'bg-[#fffafb] border-[#e2becb]' : 'bg-[#f8fbff] border-[#bdd5ea]')
+            }`;
+
+            if (data) {
+              const shopLv = data.shopLevel || 1;
+              const ghLv = data.greenhouseLevel || 1;
+              const parkLv = data.parkingLevel || 1;
+              const rating = (data.starRating || 0).toFixed(1);
+              card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="font-black text-xs text-[#4a260a]">💾 Slot ${slotNum}</span>
+                      ${isActive ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px] font-black">AKTIF</span>' : ''}
+                      ${isCloud ? '<span class="px-1.5 py-0.5 rounded-full bg-[#2a75b8] text-white text-[9px] font-black">☁️ CLOUD</span>' : ''}
+                      <span class="text-[10px] font-semibold text-[#8a6a4a]">${formatSavedTime(data.savedAt)}</span>
+                    </div>
+                    <div class="text-xs font-extrabold text-[#2b6322] mt-1">
+                      Th.${data.calYear || 1} • Hari ${data.day || 1} • ${fmtRp(data.money || 0)}
+                    </div>
+                    <div class="text-[10px] font-bold text-[#6f523b] mt-0.5">
+                      🏡 Kios Lv.${shopLv} • 🪴 Kebun Lv.${ghLv} • 🅿️ Parkir Lv.${parkLv} • ★${rating}
+                    </div>
                   </div>
-                  <div class="text-xs font-extrabold text-[#2b6322] mt-1">
-                    Th.${data.calYear || 1} • Hari ${data.day || 1} • ${fmtRp(data.money || 0)}
-                  </div>
-                  <div class="text-[10px] font-bold text-[#6f523b] mt-0.5">
-                    🏡 Kios Lv.${shopLv} • 🪴 Kebun Lv.${ghLv} • 🅿️ Parkir Lv.${parkLv} • ★${rating}
+                  <button data-act="del" type="button" class="cozy-btn w-7 h-7 rounded-lg bg-[#fce8e6] border border-[#d17a70] text-[#9e2b20] text-xs font-black shrink-0" title="Hapus ${prof.label} Slot ${slotNum}">🗑️</button>
+                </div>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <button data-act="load" type="button" class="cozy-btn kairo-btn-green flex-1 py-1.5 rounded-xl text-[11px] font-black text-white">▶ Muat</button>
+                  <button data-act="save" type="button" class="cozy-btn flex-1 py-1.5 rounded-xl bg-[#fff0bd] border-2 border-[#c99528] text-[#5c3706] text-[11px] font-black">${fromMainMenu ? '✨ Timpa Baru' : '💾 Simpan Disini'}</button>
+                </div>
+              `;
+            } else {
+              card.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-black text-xs text-[#4a260a]">💾 Slot ${slotNum}</span>
+                      ${isActive ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px] font-black">AKTIF</span>' : ''}
+                    </div>
+                    <div class="text-[11px] font-semibold text-[#8a6a4a] mt-0.5">Slot Kosong — Belum ada progres tersimpan</div>
                   </div>
                 </div>
-                <button data-act="del" type="button" class="cozy-btn w-7 h-7 rounded-lg bg-[#fce8e6] border border-[#d17a70] text-[#9e2b20] text-xs font-black shrink-0" title="Hapus Slot ${slotNum}">🗑️</button>
-              </div>
-              <div class="flex items-center gap-1.5 pt-0.5">
-                <button data-act="load" type="button" class="cozy-btn kairo-btn-green flex-1 py-1.5 rounded-xl text-[11px] font-black text-white">▶ Muat Slot ${slotNum}</button>
-                <button data-act="save" type="button" class="cozy-btn flex-1 py-1.5 rounded-xl bg-[#fff0bd] border-2 border-[#c99528] text-[#5c3706] text-[11px] font-black">${fromMainMenu ? '✨ Timpa Baru' : '💾 Simpan Disini'}</button>
-              </div>
-            `;
-          } else {
-            card.innerHTML = `
-              <div class="flex items-center justify-between gap-2">
-                <div>
-                  <div class="flex items-center gap-1.5">
-                    <span class="font-black text-xs text-[#4a260a]">💾 Slot ${slotNum}</span>
-                    ${isActive ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px] font-black">AKTIF</span>' : ''}
-                  </div>
-                  <div class="text-[11px] font-semibold text-[#8a6a4a] mt-0.5">Slot Kosong — Belum ada progres tersimpan</div>
+                <div class="flex items-center gap-1.5 pt-0.5">
+                  <button data-act="${fromMainMenu ? 'new' : 'save'}" type="button" class="cozy-btn kairo-btn-green w-full py-1.5 rounded-xl text-[11px] font-black text-white">
+                    ${fromMainMenu ? `✨ Mulai Baru (${prof.label} • Slot ${slotNum})` : `💾 Simpan ke ${prof.label} • Slot ${slotNum}`}
+                  </button>
                 </div>
-              </div>
-              <div class="flex items-center gap-1.5 pt-0.5">
-                <button data-act="${fromMainMenu ? 'new' : 'save'}" type="button" class="cozy-btn kairo-btn-green w-full py-1.5 rounded-xl text-[11px] font-black text-white">
-                  ${fromMainMenu ? `✨ Mulai Baru di Slot ${slotNum}` : `💾 Simpan ke Slot ${slotNum}`}
-                </button>
-              </div>
-            `;
-          }
+              `;
+            }
 
-          const loadBtn = card.querySelector('[data-act="load"]');
-          if (loadBtn) {
-            loadBtn.addEventListener('click', () => {
-              resetStateToFresh();
-              loadGame(slotNum);
-              unstickActor(state.nabila); unstickActor(state.fazri);
-              AudioFX.init(); AudioFX.playBell();
-              state.started = true;
-              document.getElementById('save-slots-modal').classList.add('hidden');
-              document.getElementById('welcome-overlay').classList.add('hidden');
-              updateHUD();
-              showToast(`💾 Slot ${slotNum} dimuat! (Th.${state.calYear} • Hari ${state.day})`);
-            });
-          }
-          const saveBtn = card.querySelector('[data-act="save"]');
-          if (saveBtn) {
-            saveBtn.addEventListener('click', () => {
-              const executeSave = () => {
-                if (fromMainMenu) {
-                  resetStateToFresh();
-                  saveGame(slotNum);
-                  AudioFX.init(); AudioFX.playBell();
-                  state.started = true;
-                  document.getElementById('save-slots-modal').classList.add('hidden');
-                  document.getElementById('welcome-overlay').classList.add('hidden');
-                  updateHUD();
-                  showToast(`✨ Game baru dimulai & disimpan di Slot ${slotNum}!`);
+            const loadBtn = card.querySelector('[data-act="load"]');
+            if (loadBtn) {
+              loadBtn.addEventListener('click', () => {
+                resetStateToFresh();
+                loadGame(slotNum, prof.id);
+                unstickActor(state.nabila); unstickActor(state.fazri);
+                AudioFX.init(); AudioFX.playBell();
+                state.started = true;
+                document.getElementById('save-slots-modal').classList.add('hidden');
+                document.getElementById('welcome-overlay').classList.add('hidden');
+                updateHUD();
+                showToast(`${prof.icon} ${prof.label} • Slot ${slotNum} dimuat! (Th.${state.calYear} • Hari ${state.day})`);
+              });
+            }
+            const saveBtn = card.querySelector('[data-act="save"]');
+            if (saveBtn) {
+              saveBtn.addEventListener('click', () => {
+                const executeSave = () => {
+                  if (fromMainMenu) {
+                    resetStateToFresh();
+                    saveGame(slotNum, true, prof.id);
+                    AudioFX.init(); AudioFX.playBell();
+                    state.started = true;
+                    document.getElementById('save-slots-modal').classList.add('hidden');
+                    document.getElementById('welcome-overlay').classList.add('hidden');
+                    updateHUD();
+                    showToast(`✨ Game baru dimulai di ${prof.label} • Slot ${slotNum}!`);
+                  } else {
+                    saveGame(slotNum, true, prof.id);
+                    AudioFX.playCash();
+                    showToast(`☁️ Tersimpan ke ${prof.label} • Slot ${slotNum}!`);
+                    openSaveSlotsModal(false);
+                  }
+                };
+                if (data) {
+                  openSaveOverwriteModal(slotNum, data, fromMainMenu, executeSave, prof.id);
                 } else {
-                  saveGame(slotNum, true);
-                  AudioFX.playCash();
-                  showToast(`☁️ Progres tersimpan ke Cloud & Slot ${slotNum}!`);
-                  openSaveSlotsModal(false);
+                  executeSave();
                 }
-              };
-              if (data) {
-                openSaveOverwriteModal(slotNum, data, fromMainMenu, executeSave);
-              } else {
-                executeSave();
-              }
-            });
-          }
-          const newBtn = card.querySelector('[data-act="new"]');
-          if (newBtn) {
-            newBtn.addEventListener('click', () => {
-              resetStateToFresh();
-              saveGame(slotNum);
-              AudioFX.init(); AudioFX.playBell();
-              state.started = true;
-              document.getElementById('save-slots-modal').classList.add('hidden');
-              document.getElementById('welcome-overlay').classList.add('hidden');
-              updateHUD();
-              showToast(`✨ Game baru dimulai di Slot ${slotNum}!`);
-            });
-          }
-          const delBtn = card.querySelector('[data-act="del"]');
-          if (delBtn) {
-            delBtn.addEventListener('click', () => {
-              deleteSaveSlot(slotNum);
-              AudioFX.playPlant();
-              showToast(`🗑️ Data Slot ${slotNum} dihapus.`);
-              openSaveSlotsModal(fromMainMenu);
-            });
-          }
+              });
+            }
+            const newBtn = card.querySelector('[data-act="new"]');
+            if (newBtn) {
+              newBtn.addEventListener('click', () => {
+                resetStateToFresh();
+                saveGame(slotNum, true, prof.id);
+                AudioFX.init(); AudioFX.playBell();
+                state.started = true;
+                document.getElementById('save-slots-modal').classList.add('hidden');
+                document.getElementById('welcome-overlay').classList.add('hidden');
+                updateHUD();
+                showToast(`✨ Game baru dimulai di ${prof.label} • Slot ${slotNum}!`);
+              });
+            }
+            const delBtn = card.querySelector('[data-act="del"]');
+            if (delBtn) {
+              delBtn.addEventListener('click', () => {
+                deleteSaveSlot(slotNum, prof.id);
+                AudioFX.playPlant();
+                showToast(`🗑️ Data ${prof.label} • Slot ${slotNum} dihapus.`);
+                openSaveSlotsModal(fromMainMenu);
+              });
+            }
 
-          listEl.appendChild(card);
+            section.appendChild(card);
+          });
+
+          listEl.appendChild(section);
         });
+
         document.getElementById('save-slots-modal').classList.remove('hidden');
       }
 
@@ -12081,7 +12151,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261228-221658';
+      const APP_VERSION = '20261229-080549';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
