@@ -5827,10 +5827,10 @@
         const shopVipBonus = ((state.shopLevel || 1) - 1) * 0.08;
         const hostEvV = getActiveHostEvent();
         const vipChance = Math.min(0.75, (state.reputation >= 16 ? 0.12 : 0.03) + shopVipBonus + (state.reputation / 380) + (state.feverTimer > 0 ? 0.15 : 0) + (annEv ? 0.14 : 0) + (hostEvV && hostEvV.effects ? (hostEvV.effects.vipBonus || 0) : 0));
-        const hybridPool = FLOWER_LIST.filter(f => f.rare && ((state.discoveredFusions || []).includes(f.id) || state.stock.some(s => s.flowerId === f.id)));
+        const hybridPool = FLOWER_LIST.filter(f => f.rare && state.stock.some(s => s && s.flowerId === f.id));
         const driedStockPool = state.stock.filter(s => s && s.dried && FLOWERS[s.flowerId]);
         const isVip = (state.shopLevel >= 3 || hybridPool.length > 0) && (Math.random() < vipChance);
-        const wantsHybrid = isVip && hybridPool.length > 0 && Math.random() < 0.78;
+        const wantsHybrid = isVip && hybridPool.length > 0 && Math.random() < 0.55;
         const wantsDried = !wantsHybrid && driedStockPool.length > 0 && Math.random() < 0.34;
         const arch = wantsDried
           ? { id: 'rustic', title: 'Kolektor Rustic', patienceRate: 1.25, tipMult: 1.45, behavior: 'browse_shelf', quotes: ['Saya mencari bunga kering estetik untuk dekorasi studio! Berani bayar +30%!', 'Bunga kering awet di sini terkenal cantik—boleh pesan rangkaian rustic?'] }
@@ -5848,13 +5848,15 @@
         const seasonName = SEASONS[state.seasonIndex].name;
         let desiredFlower;
         let driedAvailCount = 0;
+        let hybridAvailCount = 0;
         if (wantsDried && driedStockPool.length) {
           const pickedDr = driedStockPool[Math.floor(Math.random() * driedStockPool.length)];
           desiredFlower = FLOWERS[pickedDr.flowerId];
           driedAvailCount = driedStockPool.filter(s => s.flowerId === pickedDr.flowerId).length;
         } else if (wantsHybrid && hybridPool.length) {
-          // Only VIP / Sultan customers order hybrid orchids!
+          // Only VIP / Sultan customers order hybrid orchids currently in stock (1-2 stems)!
           desiredFlower = hybridPool[Math.floor(Math.random() * hybridPool.length)];
+          hybridAvailCount = state.stock.filter(s => s && s.flowerId === desiredFlower.id).length;
         } else {
           // Regular customers strictly order BASIC flowers only!
           const basicSeasonal = BASE_FLOWERS.filter(f => f.bestSeasons.includes(seasonName));
@@ -5878,7 +5880,11 @@
           behaviorDone: false, interactTimer: 0, emote: '',
           counterSpot: spots[freeSlotIdx] || spots[0],
           desiredFlowerId: desiredFlower.id, desiredWrapId: desiredWrap.id, wantsDried,
-          desiredCount: wantsDried ? Math.min(Math.max(1, driedAvailCount), 1 + Math.floor(Math.random() * 3)) : (isVip ? (3 + Math.floor(Math.random() * 2)) : (2 + Math.floor(Math.random() * 2))),
+          desiredCount: wantsDried
+            ? Math.min(Math.max(1, driedAvailCount), 1 + Math.floor(Math.random() * 3))
+            : (wantsHybrid
+                ? Math.min(Math.max(1, hybridAvailCount), 1 + Math.floor(Math.random() * 2))
+                : (isVip ? (2 + Math.floor(Math.random() * 2)) : (2 + Math.floor(Math.random() * 2)))),
           patience: 100, holdingBouquet: false,
           spriteKey, hueShift, flip: 1, walkCycle: 0
         };
@@ -6050,13 +6056,14 @@
             });
           }
           const wasPrem = pot.fertilized;
+          const gotOffshoot = grantHybridOffshootSeed(fl, wasPrem);
           const rpGain = wasPrem ? 3 : 2;
           state.rp += rpGain;
           pot.flowerId = null; pot.stage = 0; pot.growthProgress = 0;
           pot.fertilized = false; pot.wilted = false; pot.moisture = 0; pot.vitality = 100; pot.overripe = 0;
           AudioFX.playHarvest();
           spawnBurst(potObj.x, potObj.y - 0.02, wasPrem ? '#ffd166' : fl.petalColor, 12, 'sparkle');
-          showToast(`Panen ${yieldAmt} ${fl.name}${wasPrem ? ' ⭐ Premium' : ''} (+${rpGain} 💡RP)!`);
+          showToast(`Panen ${yieldAmt} ${fl.name}${wasPrem ? ' ⭐ Premium' : ''} (+${rpGain} 💡RP)${gotOffshoot ? ' +1 🌱 Anakan!' : ''}!`);
           updateHUD(); saveGame(); return;
         }
 
@@ -6241,6 +6248,7 @@
               });
             }
             const wasPrem = p.fertilized;
+            const gotOffshoot = grantHybridOffshootSeed(fl, wasPrem);
             const rpGain = wasPrem ? 3 : 2;
             state.rp += rpGain;
             p.flowerId = null; p.stage = 0; p.growthProgress = 0;
@@ -6248,7 +6256,7 @@
             state.nabila.actionTimer = 0.55;
             AudioFX.playHarvest();
             spawnBurst(livePotObj.x, livePotObj.y - 0.02, wasPrem ? '#ffd166' : fl.petalColor, 14, 'sparkle');
-            showToast(`🌸 Panen ${yieldAmt} ${fl.name}${wasPrem ? ' ⭐ Premium' : ''} (+${rpGain} 💡RP)!`);
+            showToast(`🌸 Panen ${yieldAmt} ${fl.name}${wasPrem ? ' ⭐ Premium' : ''} (+${rpGain} 💡RP)${gotOffshoot ? ' +1 🌱 Anakan!' : ''}!`);
             updateHUD(); saveGame(); return;
           }
 
@@ -7146,6 +7154,16 @@
       // ============================================================
       // 9. MODALS: SHOP, ORDERS, CALENDAR, INVENTORY, UPGRADE
       // ============================================================
+      function grantHybridOffshootSeed(fl, wasFertilized) {
+        if (!fl || !fl.rare) return false;
+        const chance = wasFertilized ? 1.0 : 0.65;
+        if (Math.random() < chance) {
+          state.seeds[fl.id] = (state.seeds[fl.id] || 0) + 1;
+          return true;
+        }
+        return false;
+      }
+
       function openShopModal() {
         const list = document.getElementById('shop-item-list');
         list.innerHTML = '';
@@ -7172,37 +7190,44 @@
         });
         list.appendChild(fertRow);
 
-        BASE_FLOWERS.forEach(fl => {
+        const unlockedShopFlowers = [
+          ...BASE_FLOWERS,
+          ...FLOWER_LIST.filter(f => f.rare && (state.discoveredFusions || []).includes(f.id))
+        ];
+        unlockedShopFlowers.forEach(fl => {
           const mult = state.marketMult[fl.id] || 1.0;
-          const wsPrice = Math.round(fl.wholesalePrice * mult);
+          const seedCost = fl.seedPrice || Math.round((fl.baseSell || 120000) * 0.45);
+          const wsPrice = Math.round((fl.wholesalePrice || fl.baseSell || 40000) * mult);
           const isBest = fl.bestSeasons.includes(seasonName);
-          const trendTxt = mult >= 1.15 ? '📈 Tinggi' : (mult <= 0.88 ? '📉 Murah' : '➖ Stabil');
+          const trendTxt = fl.rare ? '✨ Bibit Hibrida Terbuka' : (mult >= 1.15 ? '📈 Tinggi' : (mult <= 0.88 ? '📉 Murah' : '➖ Stabil'));
 
           const row = document.createElement('div');
-          row.className = 'bg-[#fffaf0] border-2 border-[#d9bc96] rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2';
+          row.className = `${fl.rare ? 'bg-[#faf4ff] border-2 border-[#c6a6e8]' : 'bg-[#fffaf0] border-2 border-[#d9bc96]'} rounded-xl p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2`;
           row.innerHTML = `
             <div class="flex items-center gap-2.5">
               <img src="${SPRITE_DATA[fl.id]}" class="pixel-img w-10 h-11 object-contain shrink-0" alt="${fl.name}" />
               <div class="space-y-0.5">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="font-bold text-sm text-[#422e20]">${fl.name}</span>
+                  ${fl.rare ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#efe2ff] text-[#6a2ca8] font-black border border-[#c59ef0]">✨ Hibrida</span>' : ''}
                   ${isBest ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-[#dff2da] text-[#28592b] font-bold border border-[#96c48d]">Musim Ini</span>' : ''}
                 </div>
                 <div class="text-xs text-[#755842]">Tumbuh ${fl.growDays}h • Bibit: <strong>${state.seeds[fl.id] || 0}</strong> • ${trendTxt}</div>
               </div>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
-              <button class="buy-seed cozy-btn px-2.5 py-1.5 rounded-lg bg-[#6b9b64] border-2 border-[#466e40] text-white text-xs font-bold">🌱 ${fmtRp(fl.seedPrice)}</button>
-              <button class="buy-ws cozy-btn px-2.5 py-1.5 rounded-lg bg-[#cf7d4e] border-2 border-[#94502b] text-white text-xs font-bold">🚚 ${fmtRp(wsPrice)}</button>
+              <button class="buy-seed cozy-btn px-2.5 py-1.5 rounded-lg ${fl.rare ? 'bg-[#7b4bb8] border-2 border-[#502982]' : 'bg-[#6b9b64] border-2 border-[#466e40]'} text-white text-xs font-bold">🌱 ${fmtRp(seedCost)}</button>
+              ${fl.rare ? '' : `<button class="buy-ws cozy-btn px-2.5 py-1.5 rounded-lg bg-[#cf7d4e] border-2 border-[#94502b] text-white text-xs font-bold">🚚 ${fmtRp(wsPrice)}</button>`}
             </div>
           `;
           row.querySelector('.buy-seed').addEventListener('click', () => {
-            if (state.money < fl.seedPrice) { showToast('Saldo belum cukup.'); return; }
-            state.money -= fl.seedPrice; state.seeds[fl.id] = (state.seeds[fl.id] || 0) + 1;
+            if (state.money < seedCost) { showToast('Saldo belum cukup.'); return; }
+            state.money -= seedCost; state.seeds[fl.id] = (state.seeds[fl.id] || 0) + 1;
             state.selectedSeed = fl.id; AudioFX.playCash(); showToast(`Membeli 1 bibit ${fl.name}.`);
             updateHUD(); openShopModal(); saveGame();
           });
-          row.querySelector('.buy-ws').addEventListener('click', () => {
+          const wsBtn = row.querySelector('.buy-ws');
+          if (wsBtn) wsBtn.addEventListener('click', () => {
             if (state.money < wsPrice) { showToast('Saldo belum cukup.'); return; }
             state.money -= wsPrice;
             state.stock.push({ uid: 'ws_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), flowerId: fl.id, freshness: 100, premium: false, dried: false });
@@ -8073,15 +8098,20 @@
             <div class="grid grid-cols-2 gap-1.5" id="town-seed-grid"></div>
           `;
           const sGrid = seedCard.querySelector('#town-seed-grid');
-          BASE_FLOWERS.forEach(fl => {
-            const p = Math.round(fl.seedPrice * 0.85);
+          const townSeedList = [
+            ...BASE_FLOWERS,
+            ...FLOWER_LIST.filter(f => f.rare && (state.discoveredFusions || []).includes(f.id))
+          ];
+          townSeedList.forEach(fl => {
+            const rawSeed = fl.seedPrice || Math.round((fl.baseSell || 120000) * 0.45);
+            const p = Math.round(rawSeed * 0.85);
             const owned = state.seeds[fl.id] || 0;
             const b = document.createElement('button');
-            b.className = 'cozy-btn bg-white hover:bg-[#ebf5e7] border border-[#cde0c6] rounded-lg p-1.5 text-left flex items-center gap-1.5';
+            b.className = `cozy-btn ${fl.rare ? 'bg-[#faf4ff] hover:bg-[#f0e3ff] border border-[#c6a6e8]' : 'bg-white hover:bg-[#ebf5e7] border border-[#cde0c6]'} rounded-lg p-1.5 text-left flex items-center gap-1.5`;
             b.innerHTML = `
               <img src="${SPRITE_DATA[fl.id]}" class="pixel-img w-7 h-8 object-contain shrink-0" />
               <div class="min-w-0 flex-1">
-                <div class="text-[11px] font-extrabold text-[#3a281c] truncate">${fl.short}</div>
+                <div class="text-[11px] font-extrabold text-[#3a281c] truncate">${fl.rare ? '✨ ' : ''}${fl.short}</div>
                 <div class="text-[10px] font-bold text-[#3c6e37]">${fmtRp(p)} <span class="text-[#8a7055] font-normal">• ${owned}</span></div>
               </div>
             `;
@@ -10491,9 +10521,10 @@
                       const fl = FLOWERS[pt.flowerId];
                       const amt = fl.bestSeasons.includes(SEASONS[state.seasonIndex].name) ? 2 : 1;
                       for (let k = 0; k < amt; k++) state.stock.push({ uid: 'fz_' + Date.now() + '_' + k, flowerId: fl.id, freshness: 100, premium: pt.fertilized, dried: false });
+                      const gotOffFz = grantHybridOffshootSeed(fl, pt.fertilized);
                       state.rp += 2;
                       pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.fertilized = false; pt.wilted = false; pt.moisture = 0; pt.vitality = 100; pt.overripe = 0;
-                      fz.bubbleText = `Panen ${fl.short}! 🌸`; fz.bubbleTimer = 2.0;
+                      fz.bubbleText = gotOffFz ? `Panen ${fl.short} +1🌱!` : `Panen ${fl.short}! 🌸`; fz.bubbleTimer = 2.0;
                       spawnBurst(target.x, target.y - 0.01, fl.petalColor, 8, 'sparkle');
                       AudioFX.playHarvest(); updateHUD(); saveGame();
                     } else if (pt.flowerId && pt.wilted) {
@@ -10803,9 +10834,10 @@
                   for (let k = 0; k < amt; k++) {
                     state.stock.push({ uid: 'st_' + Date.now() + '_' + k + '_' + Math.random().toString(36).slice(2, 5), flowerId: fl.id, freshness: 100, premium: isPrem, dried: false, potPriceMult: pDef.buffs.priceMult || 1.0 });
                   }
+                  const gotOffSt = grantHybridOffshootSeed(fl, pt.fertilized);
                   pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
                   state.rp += 1 + (pDef.buffs.rpBonus || 0);
-                  st.bubbleText = feverActiveSt ? `⚡ Panen Kilat ${fl.short}!` : `Panen ${fl.short}! 🌿`;
+                  st.bubbleText = gotOffSt ? `Panen ${fl.short} +1🌱!` : (feverActiveSt ? `⚡ Panen Kilat ${fl.short}!` : `Panen ${fl.short}! 🌿`);
                   st.bubbleTimer = 2.2;
                   awardStaffExp(st, 7);
                   AudioFX.playPlant();
@@ -13886,7 +13918,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-105302';
+      const APP_VERSION = '20261229-111209';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
