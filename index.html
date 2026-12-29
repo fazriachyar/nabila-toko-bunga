@@ -2007,13 +2007,6 @@
               showToast(`🎉 ${def.name} resmi bergabung sebagai ${STAFF_JOBS[st.job].name}!`);
               updateHUD(); saveGame(); openStaffModal();
             });
-      const _bindClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
-      _bindClick('btn-event-modal', () => { document.getElementById('menu-hub-modal').classList.add('hidden'); openEventModal(); });
-      _bindClick('btn-close-event', () => document.getElementById('event-modal').classList.add('hidden'));
-      _bindClick('btn-customers-modal', () => { document.getElementById('menu-hub-modal').classList.add('hidden'); openCustomersModal(); });
-      _bindClick('btn-close-customers', () => document.getElementById('customers-modal').classList.add('hidden'));
-      _bindClick('btn-pot-shop-modal', () => { document.getElementById('menu-hub-modal').classList.add('hidden'); openPotShopModal(null); });
-      _bindClick('btn-close-pot-shop', () => document.getElementById('pot-shop-modal').classList.add('hidden'));
           }
           const trainBtn = card.querySelector('[data-train]');
           if (trainBtn) {
@@ -2229,6 +2222,18 @@
         document.getElementById('pot-shop-modal').classList.remove('hidden');
       }
 
+      // ============================================================
+      // 1D. POT TYPES (7 JENIS POT BERAGAM DENGAN BUFF NYATA!)
+      // ============================================================
+      const POT_TYPES = [
+        { id: 'terracotta', name: 'Pot Tanah Liat', short: 'Tanah Liat', icon: '🪴', cost: 0, rimColor: '#c96f3b', bodyColor: '#a65428', glow: null, desc: 'Pot standar seimbang untuk semua bunga.', buffs: { growMult: 1.0, moistDrainMult: 1.0, priceMult: 1.0, premBonus: 0, doubleChance: 0, rpBonus: 0 } },
+        { id: 'bambu', name: 'Pot Bambu Organik', short: 'Bambu', icon: '🎋', cost: 120000, rimColor: '#8bc34a', bodyColor: '#558b2f', glow: 'rgba(139,195,74,0.28)', desc: '+30% Kecepatan Tumbuh tanaman!', buffs: { growMult: 1.30, moistDrainMult: 0.95, priceMult: 1.05, premBonus: 0.05, doubleChance: 0, rpBonus: 0 } },
+        { id: 'hidro', name: 'Pot Hidroponik', short: 'Hidroponik', icon: '💧', cost: 180000, rimColor: '#38bdf8', bodyColor: '#0284c7', glow: 'rgba(56,189,248,0.28)', desc: 'Air 2× lebih awet (jarang kering) & +15% Tumbuh!', buffs: { growMult: 1.15, moistDrainMult: 0.48, priceMult: 1.05, premBonus: 0.08, doubleChance: 0, rpBonus: 0 } },
+        { id: 'keramik', name: 'Pot Keramik Biru', short: 'Keramik Biru', icon: '🏺', cost: 260000, rimColor: '#60a5fa', bodyColor: '#1d4ed8', glow: 'rgba(96,165,250,0.30)', desc: '+25% Harga Jual hasil panen dari pot ini!', buffs: { growMult: 1.08, moistDrainMult: 0.90, priceMult: 1.25, premBonus: 0.12, doubleChance: 0.05, rpBonus: 0 } },
+        { id: 'kaca', name: 'Terarium Kaca', short: 'Terarium', icon: '🔮', cost: 420000, rimColor: '#c084fc', bodyColor: '#7e22ce', glow: 'rgba(192,132,252,0.32)', desc: '+35% Peluang Bunga Premium & +15% Harga!', buffs: { growMult: 1.15, moistDrainMult: 0.72, priceMult: 1.15, premBonus: 0.35, doubleChance: 0.10, rpBonus: 1 } },
+        { id: 'kristal', name: 'Pot Kristal Sakura', short: 'Kristal', icon: '🌸', cost: 850000, rimColor: '#f472b6', bodyColor: '#be185d', glow: 'rgba(244,114,182,0.34)', desc: '+35% Peluang Panen Ganda & +20% Tumbuh!', buffs: { growMult: 1.20, moistDrainMult: 0.75, priceMult: 1.20, premBonus: 0.25, doubleChance: 0.35, rpBonus: 1 } },
+        { id: 'emas', name: 'Pot Emas Sultan', short: 'Emas Sultan', icon: '👑', cost: 1800000, rimColor: '#facc15', bodyColor: '#b45309', glow: 'rgba(250,204,21,0.40)', desc: '+40% Harga, +25% Tumbuh, +25% Panen Ganda & +2 RP!', buffs: { growMult: 1.25, moistDrainMult: 0.65, priceMult: 1.40, premBonus: 0.40, doubleChance: 0.25, rpBonus: 2 } }
+      ];
       function getPotTypeDef(typeId) {
         return POT_TYPES.find(p => p.id === typeId) || POT_TYPES[0];
       }
@@ -11586,6 +11591,13 @@
         activeTrainingStaffId = null;
         document.getElementById('staff-modal').classList.add('hidden');
       });
+      const _bindClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+      _bindClick('btn-event-modal', () => { closeHub(); openEventModal(); });
+      _bindClick('btn-close-event', () => document.getElementById('event-modal').classList.add('hidden'));
+      _bindClick('btn-customers-modal', () => { closeHub(); openCustomersModal(); });
+      _bindClick('btn-close-customers', () => document.getElementById('customers-modal').classList.add('hidden'));
+      _bindClick('btn-pot-shop-modal', () => { closeHub(); openPotShopModal(null); });
+      _bindClick('btn-close-pot-shop', () => document.getElementById('pot-shop-modal').classList.add('hidden'));
       const btnSlotsHub = document.getElementById('btn-slots-from-hub');
       if (btnSlotsHub) btnSlotsHub.addEventListener('click', () => {
         closeHub();
@@ -11823,20 +11835,13 @@
             resizeCanvas();
             const onScaleResize = () => { resizeCanvas(); };
             this.scale.on(Phaser.Scale.Events.RESIZE, onScaleResize);
-            this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-              this.scale.off(Phaser.Scale.Events.RESIZE, onScaleResize);
-            });
-            let _modalFrameToggle = false;
-            this.events.on(Phaser.Scenes.Events.RENDER, () => {
+            const onSceneRender = () => {
               if (document.hidden) return;
-              if (isAnyModalVisible()) {
-                _modalFrameToggle = !_modalFrameToggle;
-                if (_modalFrameToggle) {
-                  // Still draw light background if canvas got resized, otherwise keep previous frame? Safe low-cost redraw at half rate in canvas renderer
-                }
-              }
+              const renderCtx = (this.sys && this.sys.game && this.sys.game.context) || (canvas ? canvas.getContext('2d') : null);
+              if (!renderCtx) return;
               const dpr = 1;
               const container = document.getElementById('canvas-container');
+              if (!container) return;
               const cw = Math.max(300, container.clientWidth);
               const ch = Math.max(320, container.clientHeight);
               if (W !== cw || H !== ch || canvas.width !== Math.floor(cw * dpr) || canvas.height !== Math.floor(ch * dpr)) {
@@ -11846,12 +11851,22 @@
                 canvas.width = Math.floor(W * dpr);
                 canvas.height = Math.floor(H * dpr);
               }
-              ctx = this.sys.game.context;
+              ctx = renderCtx;
               ctx.save();
-              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-              ctx.imageSmoothingEnabled = false;
-              render(this.time.now || performance.now());
-              ctx.restore();
+              try {
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+                ctx.imageSmoothingEnabled = false;
+                render(this.time.now || performance.now());
+              } catch (err) {
+                console.error('FloristScene render error:', err);
+              } finally {
+                ctx.restore();
+              }
+            };
+            this.events.on(Phaser.Scenes.Events.RENDER, onSceneRender);
+            this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+              this.scale.off(Phaser.Scale.Events.RESIZE, onScaleResize);
+              this.events.off(Phaser.Scenes.Events.RENDER, onSceneRender);
             });
           }
           update(time, delta) {
@@ -12859,7 +12874,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-082515';
+      const APP_VERSION = '20261229-084711';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
