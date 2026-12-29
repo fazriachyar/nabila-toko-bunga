@@ -376,6 +376,7 @@
       <div id="fever-banner" class="hidden absolute top-11 right-3 z-10 bg-[#ffe484]/95 border border-[#c98a1a] text-[#5e3400] px-2.5 py-1 rounded-full text-[11px] font-bold shadow-sm animate-pulse">
         ⚡ FEVER! 60d
       </div>
+          <div id="active-event-banner" class="hidden px-2.5 py-0.5 rounded-full bg-gradient-to-r from-[#ff6b9d] to-[#ff9f43] border border-[#7a2140] text-white text-[10px] font-black shadow-md pointer-events-none whitespace-nowrap">🎉 Event Aktif</div>
       <!-- Floating Build Placement Mode Banner -->
       <div id="build-mode-banner" class="hidden absolute top-3 left-1/2 -translate-x-1/2 z-40 kairo-stat-pill text-[#4a260a] px-3 py-1.5 rounded-full text-xs font-extrabold shadow-lg flex items-center gap-2 max-w-[94vw]" style="display:none;">
         <span id="build-mode-label" class="truncate">🏗️ Ketuk lokasi untuk memasang item</span>
@@ -473,6 +474,18 @@
                 <button id="btn-upgrade-modal" class="cozy-btn p-2 rounded-xl bg-[#fffdf7] hover:bg-[#f3e7d4] border border-[#dfc9a6] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
                   <span class="text-xs font-bold text-[#3e2b1d] leading-tight">🏡 Upgrade Toko</span>
                   <span class="text-[10px] text-[#8a6d4d]">Ekspansi &amp; Parkir ›</span>
+                </button>
+                <button id="btn-pot-shop-modal" class="cozy-btn p-2 rounded-xl bg-[#eef8e8] hover:bg-[#dff0d4] border border-[#a8d18e] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
+                  <span class="text-xs font-black text-[#2a5c1b] leading-tight">🪴 Toko Pot Buff</span>
+                  <span class="text-[10px] font-bold text-[#4f873a]" id="hub-pot-count">7 Jenis Pot ›</span>
+                </button>
+                <button id="btn-event-modal" class="cozy-btn p-2 rounded-xl bg-[#fff0f6] hover:bg-[#ffe0ec] border border-[#e39bb8] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
+                  <span class="text-xs font-black text-[#8a1f4a] leading-tight">🎉 Adakan Event</span>
+                  <span class="text-[10px] font-bold text-[#b84673]" id="hub-event-badge">Promo &amp; Festival ›</span>
+                </button>
+                <button id="btn-customers-modal" class="cozy-btn p-2 rounded-xl bg-[#fff7eb] hover:bg-[#ffedd4] border border-[#e3b981] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
+                  <span class="text-xs font-black text-[#7a3f0e] leading-tight">❤️ Pelanggan Tetap</span>
+                  <span class="text-[10px] font-bold text-[#b56c24]" id="hub-cust-count">20 Tipe • Lv.Hati ›</span>
                 </button>
                 <button id="btn-pot-layout-mode" class="cozy-btn p-2 rounded-xl bg-[#fffdf7] hover:bg-[#f3e7d4] border border-[#dfc9a6] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
                   <span class="text-xs font-bold text-[#3e2b1d] leading-tight">📐 Tata Pot</span>
@@ -1084,6 +1097,49 @@
         </div>
       </div>
 
+      
+      <!-- Modal Adakan Event Khusus (Kairosoft Style) -->
+      <div id="event-modal" class="hidden fixed inset-0 z-50 bg-[#241912]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            <span class="font-black text-sm uppercase tracking-wider kairo-stroke">🎉 Adakan Event Toko</span>
+            <button id="btn-close-event" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg text-[#4a260a] text-xs font-black shrink-0">✕</button>
+          </div>
+          <div id="event-active-status" class="px-3.5 py-2 bg-[#fff4d6] border-b border-[#e2c693] text-xs font-bold text-[#6b3b0a]">
+            Pilih event untuk menarik keramaian, VIP, dan bonus besar!
+          </div>
+          <div id="event-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Modal Buku Pelanggan Tetap & Level Hati -->
+      <div id="customers-modal" class="hidden fixed inset-0 z-50 bg-[#241912]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            <span class="font-black text-sm uppercase tracking-wider kairo-stroke">❤️ Buku Pelanggan Tetap</span>
+            <button id="btn-close-customers" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg text-[#4a260a] text-xs font-black shrink-0">✕</button>
+          </div>
+          <div id="customers-summary-bar" class="px-3.5 py-2 bg-[#fff4d6] border-b border-[#e2c693] text-xs font-bold text-[#6b3b0a]">
+            Layani pelanggan berulang kali untuk menaikkan Level Hati (Lv.1–5) &amp; dapatkan hadiah!
+          </div>
+          <div id="customers-modal-body" class="p-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Modal Toko Pot Buff -->
+      <div id="pot-shop-modal" class="hidden fixed inset-0 z-50 bg-[#241912]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
+            <span class="font-black text-sm uppercase tracking-wider kairo-stroke">🪴 Toko Jenis Pot &amp; Buff</span>
+            <button id="btn-close-pot-shop" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg text-[#4a260a] text-xs font-black shrink-0">✕</button>
+          </div>
+          <div id="pot-shop-subtitle" class="px-3.5 py-2 bg-[#eef8e8] border-b border-[#c2deb0] text-xs font-bold text-[#2b5e1c]">
+            Beli jenis pot sekali, lalu pasang bebas ke pot tertentu atau semua pot di greenhouse!
+          </div>
+          <div id="pot-shop-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
       <div id="reset-modal" class="hidden absolute inset-0 z-40 bg-[#241912]/75 flex items-center justify-center p-4">
         <div class="cozy-panel rounded-2xl max-w-sm w-full p-5 text-center space-y-3">
           <div class="text-3xl">🌱🔄</div>
@@ -1546,6 +1602,45 @@
         } else if (typeId === 'b_papan_promo') {
           px(12, 12, 24, 30, '#5c3312'); px(14, 14, 20, 22, '#3b7d3e');
           px(16, 18, 16, 2, '#fffdf0'); px(16, 22, 12, 2, '#ffe066');
+        } else if (typeId === 'b_meja_teh') {
+          px(10, 24, 28, 12, '#8d5b34'); px(12, 22, 24, 6, '#e3c096');
+          px(16, 16, 8, 7, '#7cb342'); px(26, 18, 6, 5, '#ffffff'); px(28, 16, 2, 2, '#c5e1a5');
+        } else if (typeId === 'b_rak_parfum') {
+          px(10, 10, 28, 32, '#7b438c'); px(12, 12, 24, 28, '#f8e6ff');
+          px(14, 15, 5, 7, '#f472b6'); px(21, 15, 5, 7, '#c084fc'); px(28, 15, 5, 7, '#fbbf24');
+          px(14, 27, 6, 7, '#60a5fa'); px(24, 27, 6, 7, '#fb7185');
+        } else if (typeId === 'b_etalase_kaca') {
+          px(8, 10, 32, 32, '#3b7fa6'); px(10, 12, 28, 22, '#d8f6ff');
+          px(12, 14, 24, 3, '#ffffff'); px(18, 20, 12, 10, '#f472b6'); px(21, 17, 6, 4, '#ffe066');
+          px(10, 34, 28, 6, '#c89b3c');
+        } else if (typeId === 'b_rak_keramik') {
+          px(10, 12, 28, 30, '#6e4726'); px(12, 14, 24, 26, '#e8cfa6');
+          px(15, 16, 6, 9, '#3b82f6'); px(26, 16, 6, 9, '#ef4444');
+          px(15, 28, 6, 9, '#10b981'); px(26, 28, 6, 9, '#f59e0b');
+        } else if (typeId === 'b_booth_foto') {
+          px(8, 8, 32, 34, '#c74c7a'); px(11, 11, 26, 26, '#ffeaf2');
+          px(14, 14, 20, 4, '#ff85b3'); px(19, 20, 10, 10, '#3e2b1d'); px(21, 22, 6, 6, '#7ce3ff');
+        } else if (typeId === 'b_pohon_sakura') {
+          px(21, 24, 6, 18, '#6e4324'); px(12, 10, 24, 16, '#ff9ec2');
+          px(9, 14, 30, 10, '#ffb7d5'); px(16, 8, 16, 8, '#ffd6e7');
+        } else if (typeId === 'b_kolam_koi') {
+          px(6, 20, 36, 20, '#6c7a89'); px(9, 23, 30, 14, '#38bdf8');
+          px(14, 27, 6, 3, '#ff6b35'); px(26, 31, 6, 3, '#ffffff'); px(29, 31, 2, 2, '#ef4444');
+        } else if (typeId === 'b_lampion_sakura') {
+          px(22, 14, 4, 28, '#5c3312'); px(16, 8, 16, 14, '#e53935');
+          px(18, 10, 12, 10, '#ff8a80'); px(20, 6, 8, 3, '#fbbf24'); px(20, 22, 8, 3, '#fbbf24');
+        } else if (typeId === 'b_gazebo') {
+          px(6, 14, 36, 6, '#3f8f3b'); px(10, 8, 28, 7, '#5cb85c');
+          px(10, 20, 4, 22, '#8d5b34'); px(34, 20, 4, 22, '#8d5b34'); px(10, 36, 28, 6, '#d9b382');
+        } else if (typeId === 'b_ayunan_taman') {
+          px(10, 10, 4, 32, '#7d4f27'); px(34, 10, 4, 32, '#7d4f27'); px(10, 10, 28, 4, '#5c3312');
+          px(16, 14, 2, 14, '#c7a477'); px(30, 14, 2, 14, '#c7a477'); px(15, 28, 18, 5, '#e89d4c');
+        } else if (typeId === 'b_patung_merpati') {
+          px(14, 30, 20, 12, '#9aa5b1'); px(18, 18, 12, 12, '#ffffff');
+          px(22, 13, 7, 6, '#f8fafc'); px(28, 15, 3, 2, '#f59e0b');
+        } else if (typeId === 'b_gerobak_eskrim') {
+          px(10, 10, 28, 8, '#ff7aa2'); px(12, 12, 6, 4, '#ffffff'); px(24, 12, 6, 4, '#ffffff');
+          px(12, 18, 24, 18, '#fff1f5'); px(14, 36, 6, 6, '#3e2b1d'); px(28, 36, 6, 6, '#3e2b1d');
         }
         return c;
       }
@@ -1581,32 +1676,138 @@
       // ============================================================
       // 1C. KAIROSOFT STAFF, RECRUITMENT, TRAINING & MONTHLY PAYROLL
       // ============================================================
+      const STAFF_JOBS = {
+        florist: {
+          id: 'florist', name: 'Florist Kasir', icon: '💐', badgeBg: '#b83b6f',
+          hatColor: '#f472b6', outfitColor: '#ff9ec2',
+          zone: 'shop', growth: { speed: 1, estetika: 2, ramah: 1 },
+          desc: 'Auto rangkai buket & layani pelanggan kasir + bonus harga'
+        },
+        gardener: {
+          id: 'gardener', name: 'Ahli Kebun', icon: '🌿', badgeBg: '#2f7a38',
+          hatColor: '#eab308', outfitColor: '#4caf50',
+          zone: 'greenhouse', growth: { speed: 2, estetika: 1, ramah: 1 },
+          desc: 'Auto panen, siram, bersihkan layu & tanam beragam di greenhouse'
+        },
+        courier: {
+          id: 'courier', name: 'Kurir & Promo', icon: '🛵', badgeBg: '#2563eb',
+          hatColor: '#3b82f6', outfitColor: '#60a5fa',
+          zone: 'parking', growth: { speed: 2, estetika: 1, ramah: 1 },
+          desc: 'Auto kirim pesanan online, tarik pejalan kaki & hibur antrean'
+        },
+        barista: {
+          id: 'barista', name: 'Barista Layanan', icon: '☕', badgeBg: '#7c4a21',
+          hatColor: '#6b3e1b', outfitColor: '#a47148',
+          zone: 'shop', growth: { speed: 1, estetika: 1, ramah: 2 },
+          desc: 'Sajikan teh/kopi ke pelanggan antre (sabar penuh + tip ekstra & RP!)'
+        },
+        manager: {
+          id: 'manager', name: 'Manajer Toko', icon: '👔', badgeBg: '#5b3cc4',
+          hatColor: '#fbbf24', outfitColor: '#4338ca',
+          zone: 'shop', growth: { speed: 1, estetika: 2, ramah: 2 },
+          desc: 'Patroli toko memberi aura +kecepatan staf, +harga & percepat FEVER!'
+        }
+      };
+      const STAFF_JOB_LIST = Object.values(STAFF_JOBS);
+
       const STAFF_ROSTER = [
         {
-          id: 'fazri', name: 'Fazri', role: 'Asisten Utama', sprite: 'fazri_idle',
+          id: 'fazri', name: 'Fazri', role: 'Asisten Utama', defaultJob: 'gardener', sprite: 'fazri_idle', hue: 0,
           hireCost: 0, baseSalary: 250000, defaultHired: true, zone: 'shop',
           baseStats: { speed: 4, estetika: 3, ramah: 4 },
           perkDesc: 'Jaga kasir, parkir & kebun'
         },
         {
-          id: 'rara', name: 'Rara', role: 'Florist Junior', sprite: 'cust_06',
+          id: 'rara', name: 'Rara', role: 'Florist Junior', defaultJob: 'florist', sprite: 'cust_06', hue: 0,
           hireCost: 1200000, baseSalary: 450000, defaultHired: false, zone: 'shop',
-          baseStats: { speed: 3, estetika: 6, ramah: 5 },
-          perkDesc: 'Auto rangkai & layani pelanggan kasir + bonus harga'
+          baseStats: { speed: 4, estetika: 6, ramah: 5 },
+          perkDesc: 'Cekatan merangkai buket estetik (+bonus harga)'
         },
         {
-          id: 'dimas', name: 'Dimas', role: 'Ahli Kebun', sprite: 'cust_03',
+          id: 'dimas', name: 'Dimas', role: 'Ahli Kebun', defaultJob: 'gardener', sprite: 'cust_03', hue: 0,
           hireCost: 2400000, baseSalary: 700000, defaultHired: false, zone: 'greenhouse',
           baseStats: { speed: 5, estetika: 5, ramah: 3 },
-          perkDesc: 'Auto siram, panen, tanam & percepat anggrek kebun'
+          perkDesc: 'Tangan dingin merawat anggrek & bibit greenhouse'
         },
         {
-          id: 'sinta', name: 'Sinta', role: 'Kurir & Promo', sprite: 'cust_10',
+          id: 'sinta', name: 'Sinta', role: 'Kurir & Promo', defaultJob: 'courier', sprite: 'cust_10', hue: 0,
           hireCost: 4500000, baseSalary: 1000000, defaultHired: false, zone: 'parking',
           baseStats: { speed: 6, estetika: 4, ramah: 6 },
-          perkDesc: 'Auto promo tarik pembeli, kirim online & jaga sabar'
+          perkDesc: 'Jago promo jalanan & kirim pesanan online kilat'
+        },
+        {
+          id: 'bima', name: 'Bima', role: 'Barista Ceria', defaultJob: 'barista', sprite: 'cust_07', hue: 40,
+          hireCost: 3200000, baseSalary: 800000, defaultHired: false, zone: 'shop',
+          baseStats: { speed: 5, estetika: 4, ramah: 8 },
+          perkDesc: 'Racikan kopinya bikin pelanggan super sabar & royal tip'
+        },
+        {
+          id: 'maya', name: 'Maya', role: 'Desainer Buket', defaultJob: 'florist', sprite: 'cust_14', hue: 25,
+          hireCost: 5800000, baseSalary: 1200000, defaultHired: false, zone: 'shop',
+          baseStats: { speed: 5, estetika: 9, ramah: 6 },
+          perkDesc: 'Estetika sangat tinggi, harga jual buket melonjak!'
+        },
+        {
+          id: 'andi', name: 'Andi', role: 'Botanis Kilat', defaultJob: 'gardener', sprite: 'cust_11', hue: 95,
+          hireCost: 6500000, baseSalary: 1350000, defaultHired: false, zone: 'greenhouse',
+          baseStats: { speed: 9, estetika: 6, ramah: 4 },
+          perkDesc: 'Gerakan secepat kilat menyiram & memanen greenhouse'
+        },
+        {
+          id: 'lestari', name: 'Lestari', role: 'Manajer Butik', defaultJob: 'manager', sprite: 'cust_18', hue: 15,
+          hireCost: 9500000, baseSalary: 1800000, defaultHired: false, zone: 'shop',
+          baseStats: { speed: 6, estetika: 8, ramah: 9 },
+          perkDesc: 'Aura kepemimpinan menaikkan performa seluruh toko'
+        },
+        {
+          id: 'kiki', name: 'Kiki', role: 'Duta Promo', defaultJob: 'courier', sprite: 'cust_21', hue: 145,
+          hireCost: 7800000, baseSalary: 1500000, defaultHired: false, zone: 'parking',
+          baseStats: { speed: 8, estetika: 6, ramah: 8 },
+          perkDesc: 'Ramah & enerjik, bikin jalanan ramai pembeli'
+        },
+        {
+          id: 'hendra', name: 'Pak Hendra', role: 'Master Florist', defaultJob: 'manager', sprite: 'cust_15', hue: 210,
+          hireCost: 14000000, baseSalary: 2400000, defaultHired: false, zone: 'shop',
+          baseStats: { speed: 8, estetika: 10, ramah: 10 },
+          perkDesc: 'Veteran Kairosoft — serba bisa di semua job!'
         }
       ];
+
+      function getStaffNextXp(lv) {
+        return 30 + (Math.max(1, lv || 1) - 1) * 22;
+      }
+
+      function awardStaffExp(st, amount = 6) {
+        if (!st || !st.hired) return;
+        const ev = getActiveHostEvent();
+        const mult = (state.feverTimer > 0 ? 1.5 : 1.0) * (ev && ev.effects && ev.effects.expMult ? ev.effects.expMult : 1.0);
+        const gain = Math.max(1, Math.round(amount * mult));
+        st.xp = (st.xp || 0) + gain;
+        const jobId = st.job || (STAFF_ROSTER.find(d => d.id === st.id) || {}).defaultJob || 'florist';
+        if (!st.jobXp) st.jobXp = {};
+        if (!st.jobLevels) st.jobLevels = {};
+        st.jobXp[jobId] = (st.jobXp[jobId] || 0) + gain;
+        const curJobLv = st.jobLevels[jobId] || 1;
+        if (curJobLv < 5 && st.jobXp[jobId] >= curJobLv * 45) {
+          st.jobXp[jobId] -= curJobLv * 45;
+          st.jobLevels[jobId] = curJobLv + 1;
+        }
+        const need = getStaffNextXp(st.lv || 1);
+        if (st.xp >= need && (st.lv || 1) < 20) {
+          st.xp -= need;
+          st.lv = (st.lv || 1) + 1;
+          const jDef = STAFF_JOBS[jobId] || STAFF_JOBS.florist;
+          st.speed = Math.min(35, (st.speed || 4) + (jDef.growth.speed || 1));
+          st.estetika = Math.min(35, (st.estetika || 4) + (jDef.growth.estetika || 1));
+          st.ramah = Math.min(35, (st.ramah || 4) + (jDef.growth.ramah || 1));
+          const def = STAFF_ROSTER.find(d => d.id === st.id);
+          st.bubbleText = `⬆️ LEVEL UP Lv.${st.lv}!`;
+          st.bubbleTimer = 3.0;
+          spawnBurst(st.x, st.y - 0.04, '#ffe066', 12, 'sparkle');
+          if (typeof AudioFX !== 'undefined' && AudioFX.playCash) AudioFX.playCash();
+          showToast(`🌟 ${def ? def.name : st.id} naik ke Lv.${st.lv} (${jDef.name})!`);
+        }
+      }
 
       const TRAINING_COURSES = [
         { id: 'tr_speed', name: 'Kursus Cekatan', icon: '🏃', cost: 180000, rpCost: 2, gains: { speed: 2, estetika: 0, ramah: 0 }, desc: '+2 Kecepatan (Kerja & sabar pelanggan)' },
@@ -1619,15 +1820,18 @@
         return STAFF_ROSTER.map(def => ({
           id: def.id,
           hired: !!def.defaultHired,
+          job: def.defaultJob || 'florist',
           lv: 1,
           xp: 0,
+          jobLevels: { [def.defaultJob || 'florist']: 1 },
+          jobXp: {},
           speed: def.baseStats.speed,
           estetika: def.baseStats.estetika,
           ramah: def.baseStats.ramah,
           x: def.zone === 'greenhouse' ? 0.56 : (def.zone === 'parking' ? 0.62 : 0.38),
           y: def.zone === 'greenhouse' ? 0.24 : (def.zone === 'parking' ? 0.78 : 0.58),
           targetX: 0.50, targetY: 0.52,
-          timer: 1.5 + Math.random() * 2,
+          timer: 1.0 + Math.random() * 1.2,
           flip: 1, walkCycle: Math.random() * 5
         }));
       }
@@ -1637,9 +1841,14 @@
           state.staff = createInitialStaff();
         } else {
           STAFF_ROSTER.forEach(def => {
-            if (!state.staff.some(s => s.id === def.id)) {
+            let ex = state.staff.find(s => s.id === def.id);
+            if (!ex) {
               const fresh = createInitialStaff().find(s => s.id === def.id);
               state.staff.push(fresh);
+            } else {
+              if (!ex.job || !STAFF_JOBS[ex.job]) ex.job = def.defaultJob || 'florist';
+              if (!ex.jobLevels) ex.jobLevels = { [ex.job]: 1 };
+              if (!ex.jobXp) ex.jobXp = {};
             }
           });
         }
@@ -1659,15 +1868,22 @@
 
       function getStaffBuffs() {
         ensureStaffState();
-        const res = { pricePct: 0, growPct: 0, patiencePct: 0, tipBonus: 0, fameBonus: 0, crowdPct: 0 };
+        const res = { pricePct: 0, growPct: 0, patiencePct: 0, tipBonus: 0, fameBonus: 0, crowdPct: 0, managerSpeedBonus: 0 };
         state.staff.forEach(s => {
           if (!s.hired) return;
           const mult = s.id === 'fazri' ? 0.5 : 1.0;
-          res.pricePct += (s.estetika * 0.012) * mult;
-          res.growPct += ((s.id === 'dimas' ? s.speed * 0.025 : s.speed * 0.008)) * mult;
-          res.patiencePct += (s.ramah * 0.014) * mult;
-          res.tipBonus += Math.round((s.ramah * 320) * mult);
-          if (s.id === 'sinta') res.crowdPct += 0.06 + s.lv * 0.02;
+          const j = s.job || 'florist';
+          const jLv = (s.jobLevels && s.jobLevels[j]) ? s.jobLevels[j] : 1;
+          const jBonus = 1 + (jLv - 1) * 0.12;
+          res.pricePct += (s.estetika * (j === 'florist' || j === 'manager' ? 0.015 : 0.008)) * mult * jBonus;
+          res.growPct += (s.speed * (j === 'gardener' ? 0.026 : 0.007)) * mult * jBonus;
+          res.patiencePct += (s.ramah * (j === 'barista' ? 0.024 : 0.012)) * mult * jBonus;
+          res.tipBonus += Math.round((s.ramah * (j === 'barista' ? 520 : 300)) * mult * jBonus);
+          if (j === 'courier') res.crowdPct += (0.06 + s.lv * 0.015) * jBonus;
+          if (j === 'manager') {
+            res.pricePct += 0.05 * jBonus;
+            res.managerSpeedBonus += 0.08 + jLv * 0.025;
+          }
           res.fameBonus += Math.floor((s.ramah + s.lv) * 0.25 * mult);
         });
         return res;
@@ -1701,13 +1917,18 @@
         STAFF_ROSTER.forEach(def => {
           const st = state.staff.find(x => x.id === def.id);
           const mySalary = Math.round(def.baseSalary * (1 + (st.lv - 1) * 0.15));
+          const curJob = STAFF_JOBS[st.job || def.defaultJob || 'florist'] || STAFF_JOBS.florist;
+          const jobLv = (st.jobLevels && st.jobLevels[curJob.id]) ? st.jobLevels[curJob.id] : 1;
+          const nextXp = getStaffNextXp(st.lv || 1);
+          const xpPct = Math.min(100, Math.round(((st.xp || 0) / nextXp) * 100));
+
           const card = document.createElement('div');
           card.className = `rounded-2xl p-3 border-2 space-y-2 ${
             st.hired ? 'bg-[#fffdf7] border-[#c8a378]' : 'bg-[#f6efe0] border-dashed border-[#c4a77d]'
           }`;
 
           const statBar = (icon, label, val, col) => {
-            const pct = Math.min(100, Math.round((val / 25) * 100));
+            const pct = Math.min(100, Math.round((val / 35) * 100));
             return `
               <div class="flex items-center gap-1.5 text-[10px]">
                 <span class="w-16 font-bold text-[#5e4228] shrink-0">${icon} ${label}</span>
@@ -1719,97 +1940,313 @@
             `;
           };
 
+          const jobSelectorHtml = (st.hired && def.id !== 'fazri') ? `
+            <div class="pt-1 border-t border-[#ebd9bc]">
+              <div class="text-[10px] font-black text-[#6b421c] mb-1">🔄 Ganti Job (Sprite &amp; Tugas Berubah):</div>
+              <div class="flex flex-wrap gap-1">
+                ${STAFF_JOB_LIST.map(j => {
+                  const activeJ = j.id === curJob.id;
+                  const jL = (st.jobLevels && st.jobLevels[j.id]) ? st.jobLevels[j.id] : 1;
+                  return `<button data-setjob="${j.id}" type="button" class="cozy-btn px-2 py-1 rounded-lg text-[10px] font-black border ${
+                    activeJ ? 'bg-[#4f9a44] border-[#2e6326] text-white' : 'bg-[#fff6e0] border-[#d6b68a] text-[#5c3706]'
+                  }">${j.icon} ${j.name.split(' ')[0]} <span class="opacity-80">Lv.${jL}</span></button>`;
+                }).join('')}
+              </div>
+            </div>
+          ` : '';
+
           card.innerHTML = `
             <div class="flex items-center justify-between gap-2.5">
               <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-12 h-12 rounded-xl bg-[#f7ebd4] border-2 border-[#d6b68a] flex items-center justify-center shrink-0">
-                  <img src="${SPRITE_DATA[def.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-11 w-auto object-contain" alt="${def.name}" />
+                <div class="w-12 h-12 rounded-xl bg-[#f7ebd4] border-2 border-[#d6b68a] flex items-center justify-center shrink-0 relative">
+                  <img src="${SPRITE_DATA[def.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-11 w-auto object-contain" style="${def.hue ? `filter:hue-rotate(${def.hue}deg)` : ''}" alt="${def.name}" />
+                  <span class="absolute -bottom-1 -right-1 text-[11px] bg-white rounded-full px-0.5 shadow">${curJob.icon}</span>
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-black text-xs text-[#3e2b1d]">${def.name}</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black ${st.hired ? 'bg-[#e3f0de] text-[#286122]' : 'bg-[#ebe0cc] text-[#7a5d42]'}">
-                      ${st.hired ? `Lv.${st.lv} • ${def.role}` : def.role}
-                    </span>
+                    <span class="font-black text-xs text-[#4a260a]">${def.name}</span>
+                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black text-white" style="background:${curJob.badgeBg}">${def.id === 'fazri' ? def.role : `${curJob.name} Lv.${jobLv}`}</span>
+                    <span class="px-1.5 py-0.5 rounded-full bg-[#ffe8a3] text-[#6b3b0a] text-[9px] font-black">Lv.${st.lv}</span>
                   </div>
-                  <div class="text-[10px] font-semibold text-[#6f523b] leading-snug mt-0.5">${def.perkDesc}</div>
-                  <div class="text-[10px] font-bold text-[#9c5a18] mt-0.5">💸 Gaji: ${fmtRp(mySalary)}/bln</div>
+                  <div class="text-[10px] text-[#6f523b] mt-0.5">${def.id === 'fazri' ? def.perkDesc : curJob.desc}</div>
+                  <div class="text-[10px] font-bold text-[#8a5d2e]">Gaji: ${fmtRp(mySalary)}/bln</div>
                 </div>
               </div>
-              <button type="button" class="staff-action-btn cozy-btn px-3 py-2 rounded-xl text-[11px] font-black shrink-0 ${
-                st.hired ? 'bg-gradient-to-b from-[#ffe89e] to-[#f0b94a] border-2 border-[#8f5818] text-[#4a260a]'
-                  : (state.money >= def.hireCost ? 'kairo-btn-green text-white' : 'bg-[#ebe0cc] text-[#7a5d42]')
-              }">${st.hired ? '🎓 Train' : '🤝 ' + fmtRp(def.hireCost)}</button>
+              <div class="shrink-0">
+                ${st.hired
+                  ? `<button data-train="${def.id}" type="button" class="cozy-btn px-2.5 py-1.5 rounded-xl bg-[#fff0bd] border-2 border-[#c99528] text-[#5c3706] text-[10px] font-black">🎓 Latih</button>`
+                  : `<button data-hire="${def.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Rekrut<br/>${fmtRp(def.hireCost)}</button>`
+                }
+              </div>
             </div>
-            <div class="space-y-1 pt-0.5">
-              ${statBar('🏃', 'Cepat', st.speed, 'bg-[#4f9a44]')}
-              ${statBar('💐', 'Estetik', st.estetika, 'bg-[#d96c8e]')}
-              ${statBar('😊', 'Ramah', st.ramah, 'bg-[#e8a825]')}
-            </div>
+            ${st.hired ? `
+              <div class="space-y-1">
+                <div class="flex items-center gap-1.5 text-[10px]">
+                  <span class="w-16 font-bold text-[#6b3b0a] shrink-0">⭐ EXP</span>
+                  <div class="flex-1 h-2 rounded-full bg-[#ebdcc2] overflow-hidden">
+                    <div class="h-full rounded-full bg-[#f59e0b]" style="width:${xpPct}%"></div>
+                  </div>
+                  <span class="w-10 text-right font-black text-[#6b3b0a]">${st.xp || 0}/${nextXp}</span>
+                </div>
+                ${statBar('⚡', 'Cepat', st.speed, 'bg-[#3b82f6]')}
+                ${statBar('💐', 'Estetika', st.estetika, 'bg-[#ec4899]')}
+                ${statBar('😊', 'Ramah', st.ramah, 'bg-[#22c55e]')}
+              </div>
+              ${jobSelectorHtml}
+            ` : ''}
           `;
 
-          card.querySelector('.staff-action-btn').addEventListener('click', () => {
-            if (!st.hired) {
-              if (state.money < def.hireCost) { showToast(`Saldo belum cukup untuk merekrut ${def.name}! Butuh ${fmtRp(def.hireCost)}.`); return; }
+          const hireBtn = card.querySelector('[data-hire]');
+          if (hireBtn) {
+            hireBtn.addEventListener('click', () => {
+              if (state.money < def.hireCost) { showToast(`Uang belum cukup! Butuh ${fmtRp(def.hireCost)}.`); return; }
               state.money -= def.hireCost;
               st.hired = true;
-              AudioFX.playFanfare();
-              showToast(`🤝 ${def.name} (${def.role}) resmi bergabung di Toko Bunga Nabila!`);
-              updateHUD(); openStaffModal(); saveGame();
-            } else {
-              activeTrainingStaffId = (activeTrainingStaffId === def.id) ? null : def.id;
-              AudioFX.playPlant();
-              openStaffModal();
-            }
-          });
-
-          if (st.hired && activeTrainingStaffId === def.id) {
-            const trWrap = document.createElement('div');
-            trWrap.className = 'pt-2 mt-1 border-t border-dashed border-[#cfa978] grid grid-cols-1 sm:grid-cols-2 gap-1.5';
-            TRAINING_COURSES.forEach(tr => {
-              const canPay = state.money >= tr.cost && state.rp >= tr.rpCost;
-              const tb = document.createElement('button');
-              tb.type = 'button';
-              tb.className = `cozy-btn p-2 rounded-xl border-2 text-left transition ${
-                canPay ? 'bg-[#fff9e3] border-[#d99e26] hover:bg-[#fff0bd]' : 'bg-[#f2ebde] border-[#d1c0a3] opacity-70'
-              }`;
-              tb.innerHTML = `
-                <div class="flex items-center justify-between gap-1">
-                  <span class="font-black text-[11px] text-[#4a260a]">${tr.icon} ${tr.name}</span>
-                  <span class="text-[9px] font-black text-[#2b6322]">${fmtRp(tr.cost)} + ${tr.rpCost}💡</span>
-                </div>
-                <div class="text-[9px] font-semibold text-[#6b5237] mt-0.5">${tr.desc}</div>
-              `;
-              tb.addEventListener('click', () => {
-                if (state.money < tr.cost) { showToast(`Saldo kurang! Butuh ${fmtRp(tr.cost)}.`); return; }
-                if (state.rp < tr.rpCost) { showToast(`Poin Riset (💡RP) kurang! Butuh ${tr.rpCost} RP.`); return; }
-                state.money -= tr.cost;
-                state.rp -= tr.rpCost;
-                st.speed = Math.min(25, st.speed + tr.gains.speed);
-                st.estetika = Math.min(25, st.estetika + tr.gains.estetika);
-                st.ramah = Math.min(25, st.ramah + tr.gains.ramah);
-                st.xp += 1;
-                let lvUpMsg = '';
-                if (tr.levelUp || st.xp >= 2) {
-                  st.xp = 0;
-                  if (st.lv < 10) {
-                    st.lv++;
-                    lvUpMsg = ` • 🎉 LEVEL UP ke Lv.${st.lv}!`;
-                  }
-                }
-                AudioFX.playFanfare();
-                showToast(`🎓 ${def.name} selesai ${tr.name}!${lvUpMsg}`);
-                updateHUD(); openStaffModal(); saveGame();
-              });
-              trWrap.appendChild(tb);
+              st.job = def.defaultJob || 'florist';
+              AudioFX.playCash();
+              showToast(`🎉 ${def.name} resmi bergabung sebagai ${STAFF_JOBS[st.job].name}!`);
+              updateHUD(); saveGame(); openStaffModal();
             });
-            card.appendChild(trWrap);
+      const _bindClick = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+      _bindClick('btn-event-modal', () => { document.getElementById('menu-hub-modal').classList.add('hidden'); openEventModal(); });
+      _bindClick('btn-close-event', () => document.getElementById('event-modal').classList.add('hidden'));
+      _bindClick('btn-customers-modal', () => { document.getElementById('menu-hub-modal').classList.add('hidden'); openCustomersModal(); });
+      _bindClick('btn-close-customers', () => document.getElementById('customers-modal').classList.add('hidden'));
+      _bindClick('btn-pot-shop-modal', () => { document.getElementById('menu-hub-modal').classList.add('hidden'); openPotShopModal(null); });
+      _bindClick('btn-close-pot-shop', () => document.getElementById('pot-shop-modal').classList.add('hidden'));
           }
+          const trainBtn = card.querySelector('[data-train]');
+          if (trainBtn) {
+            trainBtn.addEventListener('click', () => {
+              activeTrainingStaffId = def.id;
+              openStaffTrainingPicker(def.id);
+            });
+          }
+          card.querySelectorAll('[data-setjob]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const newJob = btn.getAttribute('data-setjob');
+              if (!STAFF_JOBS[newJob] || st.job === newJob) return;
+              st.job = newJob;
+              st.claimedPotId = null;
+              st.claimedCustId = null;
+              st.waypoints = [];
+              st.timer = 0;
+              if (!st.jobLevels) st.jobLevels = {};
+              if (!st.jobLevels[newJob]) st.jobLevels[newJob] = 1;
+              AudioFX.playPlant();
+              showToast(`🔄 ${def.name} berganti job menjadi ${STAFF_JOBS[newJob].icon} ${STAFF_JOBS[newJob].name}!`);
+              updateHUD(); saveGame(); openStaffModal();
+            });
+          });
 
           body.appendChild(card);
         });
 
         document.getElementById('staff-modal').classList.remove('hidden');
+      }
+
+      function openStaffTrainingPicker(staffId) {
+        const def = STAFF_ROSTER.find(d => d.id === staffId);
+        const st = state.staff.find(x => x.id === staffId);
+        if (!def || !st) return;
+        const body = document.getElementById('staff-modal-body');
+        body.innerHTML = `
+          <div class="flex items-center justify-between pb-1">
+            <span class="font-black text-xs text-[#4a260a]">🎓 Latih ${def.name} (Lv.${st.lv})</span>
+            <button id="btn-back-staff" type="button" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#f3e7d4] border border-[#c8a378] text-[10px] font-black">← Kembali</button>
+          </div>
+        `;
+        body.querySelector('#btn-back-staff').addEventListener('click', () => openStaffModal());
+        TRAINING_COURSES.forEach(c => {
+          const row = document.createElement('div');
+          row.className = 'rounded-xl p-2.5 bg-[#fffdf7] border-2 border-[#d6b68a] flex items-center justify-between gap-2';
+          row.innerHTML = `
+            <div>
+              <div class="font-black text-xs text-[#4a260a]">${c.icon} ${c.name}</div>
+              <div class="text-[10px] text-[#6f523b]">${c.desc}</div>
+            </div>
+            <button type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white shrink-0">${fmtRp(c.cost)}<br/>+${c.rpCost} 💡RP</button>
+          `;
+          row.querySelector('button').addEventListener('click', () => {
+            if (state.money < c.cost || state.rp < c.rpCost) { showToast(`Butuh ${fmtRp(c.cost)} & ${c.rpCost} 💡RP!`); return; }
+            state.money -= c.cost; state.rp -= c.rpCost;
+            st.speed = Math.min(35, st.speed + c.gains.speed);
+            st.estetika = Math.min(35, st.estetika + c.gains.estetika);
+            st.ramah = Math.min(35, st.ramah + c.gains.ramah);
+            if (c.levelUp) st.lv = Math.min(20, st.lv + 1);
+            AudioFX.playCash();
+            showToast(`🎓 ${def.name} selesai ${c.name}!`);
+            updateHUD(); saveGame(); openStaffModal();
+          });
+          body.appendChild(row);
+        });
+      }
+
+      // --- NEW MODALS: EVENT TOKO, BUKU PELANGGAN TETAP, TOKO POT BUFF ---
+      function openEventModal() {
+        const curEv = getActiveHostEvent();
+        const statusEl = document.getElementById('event-active-status');
+        if (statusEl) {
+          statusEl.innerHTML = curEv
+            ? `🎉 <b>Sedang Berlangsung:</b> ${curEv.icon} ${curEv.name} (Sisa <b>${state.activeEvent.daysLeft} hari</b>) • ${curEv.desc}`
+            : `Belum ada event aktif. Pilih event di bawah untuk memeriahkan toko! (Saldo: <b>${fmtRp(state.money)}</b> • <b>${state.rp} 💡RP</b>)`;
+        }
+        const body = document.getElementById('event-modal-body');
+        body.innerHTML = '';
+        HOSTABLE_EVENTS.forEach(ev => {
+          const isCur = curEv && curEv.id === ev.id;
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3 border-2 flex items-center justify-between gap-2.5 ${
+            isCur ? 'bg-[#fff4d6] border-[#d99a26]' : 'bg-[#fffdf7] border-[#d6b68a]'
+          }`;
+          card.innerHTML = `
+            <div class="min-w-0">
+              <div class="font-black text-xs text-[#4a260a]">${ev.icon} ${ev.name} <span class="px-1.5 py-0.5 rounded-full bg-[#ffe4ec] text-[#9e2452] text-[9px]">${ev.days} Hari</span></div>
+              <div class="text-[11px] text-[#6f523b] mt-0.5">${ev.desc}</div>
+            </div>
+            <button type="button" class="cozy-btn px-2.5 py-1.5 rounded-xl text-[10px] font-black shrink-0 ${
+              isCur ? 'bg-[#e2c693] text-[#6b3b0a]' : 'kairo-btn-green text-white'
+            }">${isCur ? 'Aktif' : `${fmtRp(ev.cost)}<br/>+${ev.rpCost} 💡RP`}</button>
+          `;
+          if (!isCur) {
+            card.querySelector('button').addEventListener('click', () => {
+              if (curEv) { showToast(`Event "${curEv.name}" masih berjalan (${state.activeEvent.daysLeft} hari lagi)!`); return; }
+              if (state.money < ev.cost || state.rp < ev.rpCost) { showToast(`Butuh ${fmtRp(ev.cost)} & ${ev.rpCost} 💡RP!`); return; }
+              state.money -= ev.cost;
+              state.rp -= ev.rpCost;
+              if (ev.effects && ev.effects.instantRep) state.reputation += ev.effects.instantRep;
+              state.activeEvent = { id: ev.id, daysLeft: ev.days, totalDays: ev.days };
+              state.nextSpawnTimer = 0.7;
+              AudioFX.playCash();
+              spawnBurst(0.5, 0.5, '#ff6b9d', 16, 'sparkle');
+              showToast(`🎉 Event "${ev.name}" resmi dimulai selama ${ev.days} hari!`);
+              updateHUD(); saveGame(); openEventModal();
+            });
+          }
+          body.appendChild(card);
+        });
+        document.getElementById('event-modal').classList.remove('hidden');
+      }
+
+      function openCustomersModal() {
+        const body = document.getElementById('customers-modal-body');
+        body.innerHTML = '';
+        let totalVisits = 0, metCount = 0;
+        CUSTOMER_ARCHETYPES.forEach(arch => {
+          const h = getCustomerHeartInfo(arch.id);
+          if (h.visits > 0) metCount++;
+          totalVisits += (h.visits || 0);
+          const heartsStr = '❤️'.repeat(h.lv) + '🤍'.repeat(Math.max(0, 5 - h.lv));
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-2.5 border-2 flex items-center gap-2.5 ${
+            h.visits > 0 ? 'bg-[#fffdf7] border-[#d6b68a]' : 'bg-[#f4ecdc] border-dashed border-[#cbb596] opacity-80'
+          }`;
+          card.innerHTML = `
+            <div class="w-11 h-11 rounded-xl bg-[#f7ebd4] border border-[#d6b68a] flex items-center justify-center shrink-0">
+              <img src="${SPRITE_DATA[arch.sprite] || SPRITE_DATA.cust_01}" class="pixel-img h-10 w-auto object-contain" alt="${arch.title}" />
+            </div>
+            <div class="min-w-0 flex-1">
+              <div class="font-black text-xs text-[#4a260a] truncate">${arch.title}</div>
+              <div class="text-[11px] leading-tight mt-0.5">${heartsStr} <span class="text-[10px] font-black text-[#8a3254]">Lv.${h.lv}</span></div>
+              <div class="text-[10px] text-[#6f523b] mt-0.5">${h.visits}× mampir • Tip +${fmtRp((h.lv - 1) * 3500)}</div>
+            </div>
+          `;
+          body.appendChild(card);
+        });
+        const sumEl = document.getElementById('customers-summary-bar');
+        if (sumEl) sumEl.textContent = `Ditemui: ${metCount}/${CUSTOMER_ARCHETYPES.length} Tipe Pelanggan (288 Varian Visual) • Total ${totalVisits} Kunjungan`;
+        document.getElementById('customers-modal').classList.remove('hidden');
+      }
+
+      function openPotShopModal(targetPotId = null) {
+        if (!Array.isArray(state.unlockedPotTypes)) state.unlockedPotTypes = ['terracotta'];
+        const subEl = document.getElementById('pot-shop-subtitle');
+        if (subEl) {
+          subEl.textContent = targetPotId !== null
+            ? `Pilih jenis pot untuk dipasang pada Pot #${targetPotId + 1} (atau pasang ke semua pot!).`
+            : `Beli jenis pot sekali, lalu pasang ke semua pot greenhouse untuk buff maksimal!`;
+        }
+        const body = document.getElementById('pot-shop-body');
+        body.innerHTML = '';
+        POT_TYPES.forEach(pt => {
+          const owned = state.unlockedPotTypes.includes(pt.id);
+          const card = document.createElement('div');
+          card.className = `rounded-2xl p-3 border-2 flex items-center justify-between gap-2.5 ${
+            owned ? 'bg-[#fffdf7] border-[#a8d18e]' : 'bg-[#f8f2e4] border-[#d6b68a]'
+          }`;
+          card.innerHTML = `
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-xl border-2 flex items-center justify-center text-lg shrink-0" style="background:${pt.rimColor}33;border-color:${pt.rimColor}">${pt.icon}</div>
+              <div class="min-w-0">
+                <div class="font-black text-xs text-[#4a260a]">${pt.name} ${owned ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px]">DIMILIKI</span>' : ''}</div>
+                <div class="text-[10px] text-[#5e4228] mt-0.5">${pt.desc}</div>
+              </div>
+            </div>
+            <div class="flex flex-col gap-1 shrink-0">
+              ${owned
+                ? (targetPotId !== null
+                    ? `<button data-equip-one="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1 rounded-lg text-[10px] font-black text-white">Pasang Pot #${targetPotId + 1}</button>`
+                    : '') +
+                  `<button data-equip-all="${pt.id}" type="button" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#fff0bd] border border-[#c99528] text-[#5c3706] text-[10px] font-black">Pasang Semua</button>`
+                : `<button data-buy-pot="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Beli<br/>${fmtRp(pt.cost)}</button>`
+              }
+            </div>
+          `;
+          const buyBtn = card.querySelector('[data-buy-pot]');
+          if (buyBtn) {
+            buyBtn.addEventListener('click', () => {
+              if (state.money < pt.cost) { showToast(`Uang belum cukup! Butuh ${fmtRp(pt.cost)}.`); return; }
+              state.money -= pt.cost;
+              state.unlockedPotTypes.push(pt.id);
+              AudioFX.playCash();
+              showToast(`🪴 ${pt.name} berhasil dibeli! Sekarang bisa dipasang ke pot mana saja.`);
+              updateHUD(); saveGame(); openPotShopModal(targetPotId);
+            });
+          }
+          const eqOne = card.querySelector('[data-equip-one]');
+          if (eqOne) {
+            eqOne.addEventListener('click', () => {
+              const pObj = state.pots.find(p => p.id === targetPotId);
+              if (pObj) pObj.potType = pt.id;
+              AudioFX.playPlant();
+              showToast(`🪴 Pot #${targetPotId + 1} diganti ke ${pt.name}!`);
+              document.getElementById('pot-shop-modal').classList.add('hidden');
+              saveGame();
+            });
+          }
+          const eqAll = card.querySelector('[data-equip-all]');
+          if (eqAll) {
+            eqAll.addEventListener('click', () => {
+              state.pots.forEach(p => { if (p && p.unlocked) p.potType = pt.id; });
+              AudioFX.playPlant();
+              showToast(`🪴 Semua pot aktif kini memakai ${pt.name}!`);
+              document.getElementById('pot-shop-modal').classList.add('hidden');
+              saveGame();
+            });
+          }
+          body.appendChild(card);
+        });
+        document.getElementById('pot-shop-modal').classList.remove('hidden');
+      }
+
+      function getPotTypeDef(typeId) {
+        return POT_TYPES.find(p => p.id === typeId) || POT_TYPES[0];
+      }
+
+      // ============================================================
+      // 1E. HOSTABLE EVENTS (ADAKAN EVENT KHUSUS KAIROSOFT!)
+      // ============================================================
+      const HOSTABLE_EVENTS = [
+        { id: 'ev_promo_hemat', name: 'Promo Diskon Pagi', icon: '📢', cost: 150000, rpCost: 5, days: 1, desc: 'Keramaian +60% & kesabaran +20% selama 1 hari.', effects: { crowdPct: 0.60, patiencePct: 0.20, priceMult: 1.05, vipBonus: 0.08, tipMult: 1.1, expMult: 1.2, growMult: 1.0, rpBonus: 1 } },
+        { id: 'ev_workshop', name: 'Workshop Merangkai Buket', icon: '💐', cost: 450000, rpCost: 12, days: 2, desc: '+35% Harga Buket & 2× EXP Staf + Hati Pelanggan (2 Hari).', effects: { crowdPct: 0.35, patiencePct: 0.25, priceMult: 1.35, vipBonus: 0.15, tipMult: 1.25, expMult: 2.0, growMult: 1.1, rpBonus: 2 } },
+        { id: 'ev_pameran', name: 'Pameran Anggrek Nusantara', icon: '🌺', cost: 1200000, rpCost: 25, days: 2, desc: '+50% Harga, +65% Peluang VIP & +35 Reputasi instan (2 Hari).', effects: { crowdPct: 0.55, patiencePct: 0.20, priceMult: 1.50, vipBonus: 0.40, tipMult: 1.40, expMult: 1.5, growMult: 1.2, rpBonus: 3, instantRep: 35 } },
+        { id: 'ev_lampion', name: 'Festival Taman Lampion', icon: '🏮', cost: 1800000, rpCost: 30, days: 2, desc: '+70% Tip, +40% Tumbuh & suasana lampion meriah (2 Hari).', effects: { crowdPct: 0.65, patiencePct: 0.35, priceMult: 1.30, vipBonus: 0.25, tipMult: 1.70, expMult: 1.6, growMult: 1.40, rpBonus: 3, instantRep: 40 } },
+        { id: 'ev_bazaar', name: 'Bazaar Desa Meriah', icon: '🎪', cost: 3000000, rpCost: 40, days: 3, desc: '+90% Keramaian, +40% Harga & +4 RP/transaksi (3 Hari).', effects: { crowdPct: 0.90, patiencePct: 0.30, priceMult: 1.40, vipBonus: 0.30, tipMult: 1.50, expMult: 1.8, growMult: 1.25, rpBonus: 4, instantRep: 55 } },
+        { id: 'ev_gala', name: 'Gala Sultan Anggrek', icon: '👑', cost: 6500000, rpCost: 65, days: 3, desc: 'Hujan VIP & Sultan! +80% Harga, 2× Tip & +80 Reputasi (3 Hari).', effects: { crowdPct: 0.85, patiencePct: 0.40, priceMult: 1.80, vipBonus: 0.55, tipMult: 2.0, expMult: 2.2, growMult: 1.35, rpBonus: 6, instantRep: 80 } }
+      ];
+      function getActiveHostEvent() {
+        if (!state.activeEvent || !state.activeEvent.id || (state.activeEvent.daysLeft || 0) <= 0) return null;
+        return HOSTABLE_EVENTS.find(e => e.id === state.activeEvent.id) || null;
       }
 
       const BUILD_CATALOG = [
@@ -1820,7 +2257,19 @@
         { id: 'b_rak_pupuk', cat: 'outdoor', name: 'Rak Botol Nutrisi', short: 'Rak Nutrisi', icon: '🧪', cost: 120000, zone: 'greenhouse', zoneLabel: 'Kebun', colorTop: '#b7eb98', colorL: '#6cb84d', colorR: '#4a8f31', desc: '+6% Tumbuh & +4% Harga Panen', buffs: { growPct: 0.06, pricePct: 0.04 } },
         { id: 'b_air_mancur', cat: 'outdoor', name: 'Air Mancur Mini', short: 'Air Mancur', icon: '⛲', cost: 145000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#8ce0ff', colorL: '#42a8db', colorR: '#277eab', desc: '+5% Tumbuh & +3 📣 Terkenal', buffs: { growPct: 0.05, fameBonus: 3 } },
         { id: 'b_mesin_kopi', cat: 'shop', name: 'Mesin Kopi Mini', short: 'Mesin Kopi', icon: '☕', cost: 160000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#c48f65', colorL: '#8a5936', colorR: '#613a1f', desc: '+Rp 3.500 Tip/Buket & +8% Kesabaran', buffs: { tipBonus: 3500, patiencePct: 0.08 } },
-        { id: 'b_patung_kucing', cat: 'shop', name: 'Patung Kucing Hoki', short: 'Kucing Hoki', icon: '🐱', cost: 210000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#fff0a6', colorL: '#e6b835', colorR: '#b88814', desc: '+5% Harga Buket & +4 📣 Terkenal', buffs: { pricePct: 0.05, fameBonus: 4 } }
+        { id: 'b_patung_kucing', cat: 'shop', name: 'Patung Kucing Hoki', short: 'Kucing Hoki', icon: '🐱', cost: 210000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#fff0a6', colorL: '#e6b835', colorR: '#b88814', desc: '+5% Harga Buket & +4 📣 Terkenal', buffs: { pricePct: 0.05, fameBonus: 4 } },
+        { id: 'b_meja_teh', cat: 'shop', name: 'Meja Teh Bunga', short: 'Meja Teh', icon: '🍵', cost: 175000, zone: 'shop_or_park', zoneLabel: 'Toko/Parkir', colorTop: '#d7f5c4', colorL: '#7ab55c', colorR: '#528538', desc: '+14% Kesabaran & +Rp 3.000 Tip', buffs: { patiencePct: 0.14, tipBonus: 3000 } },
+        { id: 'b_rak_parfum', cat: 'shop', name: 'Rak Parfum Bunga', short: 'Rak Parfum', icon: '🧴', cost: 260000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#f8d0ff', colorL: '#c778db', colorR: '#944ba8', desc: '+7% Harga Buket & +3 📣 Terkenal', buffs: { pricePct: 0.07, fameBonus: 3 } },
+        { id: 'b_etalase_kaca', cat: 'shop', name: 'Etalase Kaca VIP', short: 'Etalase VIP', icon: '💎', cost: 420000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#d4f4ff', colorL: '#6ec4e8', colorR: '#3e8eb5', desc: '+9% Harga Buket & +5 📣 Terkenal', buffs: { pricePct: 0.09, fameBonus: 5 } },
+        { id: 'b_rak_keramik', cat: 'shop', name: 'Rak Vas Keramik', short: 'Vas Keramik', icon: '🏺', cost: 230000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#cde3ff', colorL: '#6395d9', colorR: '#3b67a8', desc: '+6% Harga Buket & +Rp 2.500 Tip', buffs: { pricePct: 0.06, tipBonus: 2500 } },
+        { id: 'b_booth_foto', cat: 'shop', name: 'Booth Foto Florist', short: 'Booth Foto', icon: '📸', cost: 340000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#ffd6e7', colorL: '#e079a4', colorR: '#b04a75', desc: '+12% Ramai & +6 📣 Terkenal', buffs: { crowdPct: 0.12, fameBonus: 6 } },
+        { id: 'b_pohon_sakura', cat: 'outdoor', name: 'Pohon Sakura Mini', short: 'Pohon Sakura', icon: '🌸', cost: 380000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#ffb7d5', colorL: '#e37aa6', colorR: '#b54d7a', desc: '+8% Tumbuh & +6 📣 Terkenal', buffs: { growPct: 0.08, fameBonus: 6 } },
+        { id: 'b_kolam_koi', cat: 'outdoor', name: 'Kolam Koi Mini', short: 'Kolam Koi', icon: '🐟', cost: 460000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#7ce3ff', colorL: '#2b9ec9', colorR: '#196f91', desc: '+10% Tumbuh & +15% Kesabaran', buffs: { growPct: 0.10, patiencePct: 0.15 } },
+        { id: 'b_lampion_sakura', cat: 'outdoor', name: 'Tiang Lampion Sakura', short: 'Lampion', icon: '🪅', cost: 195000, zone: 'any_indoor', zoneLabel: 'Kebun/Toko', colorTop: '#ff9e9e', colorL: '#d9534f', colorR: '#a3312d', desc: '+5% Harga & +5% Tumbuh', buffs: { pricePct: 0.05, growPct: 0.05, fameBonus: 2 } },
+        { id: 'b_gazebo', cat: 'outdoor', name: 'Gazebo Anggrek', short: 'Gazebo', icon: '🏯', cost: 680000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#a8e6a1', colorL: '#5bb354', colorR: '#3b8235', desc: '+12% Tumbuh, +8% Harga & +8 📣', buffs: { growPct: 0.12, pricePct: 0.08, fameBonus: 8 } },
+        { id: 'b_ayunan_taman', cat: 'outdoor', name: 'Ayunan Taman Kayu', short: 'Ayunan', icon: '🌿', cost: 290000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#f5d29c', colorL: '#c9934c', colorR: '#946528', desc: '+16% Kesabaran & +10% Ramai', buffs: { patiencePct: 0.16, crowdPct: 0.10 } },
+        { id: 'b_patung_merpati', cat: 'outdoor', name: 'Patung Merpati Putih', short: 'Merpati', icon: '🕊️', cost: 310000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#ffffff', colorL: '#d8dee6', colorR: '#aeb8c4', desc: '+7% Harga & +5 📣 Terkenal', buffs: { pricePct: 0.07, fameBonus: 5 } },
+        { id: 'b_gerobak_eskrim', cat: 'outdoor', name: 'Gerobak Es Krim', short: 'Es Krim', icon: '🍦', cost: 360000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#ffe3ec', colorL: '#f28eb0', colorR: '#c75d82', desc: '+16% Ramai & +Rp 4.500 Tip', buffs: { crowdPct: 0.16, tipBonus: 4500 } }
       ];
 
       const BUILD_COMBOS = [
@@ -1828,7 +2277,18 @@
         { id: 'c_oasis', name: '🌿 Oasis Anggrek', pair: ['b_lampu_taman', 'b_rak_pupuk'], altPair: ['b_lampu_taman', 'b_air_mancur'], desc: '+12% Tumbuh & +5% Harga', buffs: { growPct: 0.12, pricePct: 0.05 } },
         { id: 'c_galeri', name: '💐 Galeri Estetik', pair: ['b_rak_bunga', 'b_lampu_taman'], desc: '+8% Harga Buket & +4 📣 Terkenal', buffs: { pricePct: 0.08, fameBonus: 4 } },
         { id: 'c_hoki', name: '🐱 Magnet Hoki', pair: ['b_patung_kucing', 'b_papan_promo'], desc: '+15% Peluang Ramai & +6 📣 Terkenal', buffs: { crowdPct: 0.15, fameBonus: 6 } },
-        { id: 'c_taman', name: '⛲ Taman Instagramable', pair: ['b_air_mancur', 'b_kursi_tunggu'], desc: '+8 📣 Terkenal & +5% Harga Buket', buffs: { fameBonus: 8, pricePct: 0.05 } }
+        { id: 'c_taman', name: '⛲ Taman Instagramable', pair: ['b_air_mancur', 'b_kursi_tunggu'], desc: '+8 📣 Terkenal & +5% Harga Buket', buffs: { fameBonus: 8, pricePct: 0.05 } },
+        { id: 'c_zen_koi', name: '🐟 Taman Zen Koi', pair: ['b_kolam_koi', 'b_pohon_sakura'], altPair: ['b_kolam_koi', 'b_gazebo'], desc: '+18% Tumbuh & +10 📣 Terkenal', buffs: { growPct: 0.18, fameBonus: 10 } },
+        { id: 'c_kafe_teh', name: '🍵 Kafe Teh & Kopi', pair: ['b_meja_teh', 'b_mesin_kopi'], desc: '+20% Kesabaran & +Rp 6.500 Tip', buffs: { patiencePct: 0.20, tipBonus: 6500 } },
+        { id: 'c_butik_mewah', name: '💎 Butik Wangi VIP', pair: ['b_etalase_kaca', 'b_rak_parfum'], desc: '+16% Harga Buket & +8 📣 Terkenal', buffs: { pricePct: 0.16, fameBonus: 8 } },
+        { id: 'c_spot_sakura', name: '📸 Spot Foto Sakura', pair: ['b_booth_foto', 'b_pohon_sakura'], altPair: ['b_booth_foto', 'b_lampion_sakura'], desc: '+18% Ramai & +10 📣 Terkenal', buffs: { crowdPct: 0.18, fameBonus: 10 } },
+        { id: 'c_keramik_seni', name: '🏺 Galeri Vas & Anggrek', pair: ['b_rak_keramik', 'b_rak_bunga'], desc: '+12% Harga Buket & +Rp 3.500 Tip', buffs: { pricePct: 0.12, tipBonus: 3500 } },
+        { id: 'c_malam_syahdu', name: '🏮 Lorong Lampion', pair: ['b_lampion_sakura', 'b_lampu_taman'], desc: '+10% Tumbuh & +9% Harga Buket', buffs: { growPct: 0.10, pricePct: 0.09 } },
+        { id: 'c_gazebo_sultan', name: '🏯 Gazebo Sultan', pair: ['b_gazebo', 'b_air_mancur'], altPair: ['b_gazebo', 'b_patung_merpati'], desc: '+14% Harga, +14% Tumbuh & +12 📣', buffs: { pricePct: 0.14, growPct: 0.14, fameBonus: 12 } },
+        { id: 'c_romantis', name: '🕊️ Taman Romantis', pair: ['b_ayunan_taman', 'b_patung_merpati'], desc: '+22% Kesabaran & +10% Harga Buket', buffs: { patiencePct: 0.22, pricePct: 0.10 } },
+        { id: 'c_eskrim_ceria', name: '🍦 Pojok Es Krim Ceria', pair: ['b_gerobak_eskrim', 'b_kursi_tunggu'], altPair: ['b_gerobak_eskrim', 'b_papan_promo'], desc: '+22% Ramai & +Rp 5.500 Tip', buffs: { crowdPct: 0.22, tipBonus: 5500 } },
+        { id: 'c_parfum_hoki', name: '✨ Aroma Keberuntungan', pair: ['b_rak_parfum', 'b_patung_kucing'], desc: '+13% Harga & +Rp 4.500 Tip', buffs: { pricePct: 0.13, tipBonus: 4500 } },
+        { id: 'c_etalase_keramik', name: '👑 Pameran Kolektor', pair: ['b_etalase_kaca', 'b_rak_keramik'], desc: '+18% Harga Buket & +9 📣 Terkenal', buffs: { pricePct: 0.18, fameBonus: 9 } }
       ];
 
       function getBuildBuffs() {
@@ -1837,7 +2297,8 @@
         items.forEach(bi => {
           const def = BUILD_CATALOG.find(d => d.id === bi.typeId);
           if (!def) return;
-          for (const [k, v] of Object.entries(def.buffs || {})) res[k] = (res[k] || 0) + v;
+          const lvMult = 1 + ((bi.lv || 1) - 1) * 0.45;
+          for (const [k, v] of Object.entries(def.buffs || {})) res[k] = (res[k] || 0) + (k === 'fameBonus' || k === 'tipBonus' ? Math.round(v * lvMult) : v * lvMult);
         });
         const COMBO_DIST = 0.26;
         BUILD_COMBOS.forEach(cb => {
@@ -1920,7 +2381,7 @@
         const slots = [];
         const COMBO_DIST = 0.26;
         const gbScan = getGreenhouseBounds();
-        for (let gx = -0.28; gx <= 1.28; gx += BUILD_GRID_STEP) {
+        for (let gx = -0.72; gx <= 1.72; gx += BUILD_GRID_STEP) {
           for (let gy = Math.min(0.05, gbScan.y1 + 0.04); gy <= 0.835; gy += BUILD_GRID_STEP) {
             const chk = checkBuildSpot(zone, gx, gy, ignoreUid);
             if (!chk.ok) continue;
@@ -1960,14 +2421,14 @@
         const sb = getShopBounds();
         const pb = getParkingBounds();
 
-        if (nx < -0.34 || nx > 1.34 || ny < gb.y1 + 0.028 || ny > 0.84) {
+        if (nx < -0.78 || nx > 1.78 || ny < gb.y1 + 0.028 || ny > 0.84) {
           return { ok: false, nx, ny, reason: 'Di luar area lahan toko!' };
         }
         const inGh = ny >= gb.y1 + 0.028 && ny < z.ghEnd - 0.028 && nx > gb.x1 + 0.032 && nx < gb.x2 - 0.032;
         const inShop = ny >= z.ghEnd + 0.032 && ny <= z.shopEnd - 0.032 && nx > sb.x1 + 0.032 && nx < sb.x2 - 0.032;
         const inPark = ny > z.shopEnd + 0.028 && ny <= 0.84 && nx >= pb.x1 + 0.02 && nx <= pb.x2 - 0.02;
-        const onLeftYard = nx < Math.min(gb.x1, sb.x1) - 0.03 && nx > -0.34 && ny >= gb.y1 + 0.04 && ny <= 0.82;
-        const onRightYard = nx > Math.max(gb.x2, sb.x2) + 0.03 && nx < 1.34 && ny >= gb.y1 + 0.04 && ny <= 0.82;
+        const onLeftYard = nx < Math.min(gb.x1, sb.x1) - 0.03 && nx > -0.78 && ny >= gb.y1 + 0.04 && ny <= 0.82;
+        const onRightYard = nx > Math.max(gb.x2, sb.x2) + 0.03 && nx < 1.78 && ny >= gb.y1 + 0.04 && ny <= 0.82;
         const inYard = onLeftYard || onRightYard;
 
         let zoneOk = false;
@@ -2515,22 +2976,44 @@
       function openBuiltItemRadialMenu(bi) {
         const def = BUILD_CATALOG.find(d => d.id === bi.typeId);
         if (!def) return;
-        const refund = Math.round(def.cost * 0.5);
+        const lv = bi.lv || 1;
+        const maxLv = 5;
+        const upgCost = Math.round(def.cost * 0.65 * lv);
+        const upgRp = lv * 3;
+        const refund = Math.round(def.cost * (0.5 + (lv - 1) * 0.25));
         const buffs = getBuildBuffs();
         const myCombos = buffs.links.filter(l => l.a.uid === bi.uid || l.b.uid === bi.uid).map(l => l.combo.name);
         openRadialWheel(bi.x, bi.y, {
-          centerLabel: `${def.icon} ${def.short}\n✕ Tutup`,
-          radius: 82,
+          centerLabel: `${def.icon} ${def.short} Lv.${lv}\n✕ Tutup`,
+          radius: 88,
           buttons: [
+            {
+              icon: '⬆️', label: lv >= maxLv ? 'MAX' : `Up Lv.${lv + 1}`, sub: lv >= maxLv ? 'Lv.5' : `${Math.round(upgCost/1000)}rb+${upgRp}RP`, cls: lv >= maxLv ? 'radial-gold' : 'radial-primary',
+              onClick: () => {
+                if (lv >= maxLv) { showToast(`⭐ ${def.name} sudah Level Maksimal (Lv.5)!`); return; }
+                if (state.money < upgCost || state.rp < upgRp) {
+                  showToast(`Butuh ${fmtRp(upgCost)} & ${upgRp} 💡RP untuk upgrade ${def.short}!`);
+                  return;
+                }
+                state.money -= upgCost;
+                state.rp -= upgRp;
+                bi.lv = lv + 1;
+                AudioFX.playCash();
+                spawnBurst(bi.x, bi.y - 0.03, '#ffe066', 12, 'sparkle');
+                showToast(`⬆️ ${def.name} naik ke Lv.${bi.lv}! Efek buff +${Math.round((bi.lv - 1) * 45)}% lebih kuat!`);
+                closePotRadialMenu();
+                updateHUD(); saveGame();
+              }
+            },
             {
               icon: '📐', label: 'Pindah', sub: 'Geser', cls: 'radial-gold',
               onClick: () => { setBuildPlacementMode(bi.typeId, bi.uid); }
             },
             {
-              icon: 'ℹ️', label: 'Efek', sub: myCombos.length ? `${myCombos.length} Combo!` : 'Buff', cls: 'radial-primary',
+              icon: 'ℹ️', label: 'Efek', sub: myCombos.length ? `${myCombos.length} Combo!` : `x${(1 + (lv - 1) * 0.45).toFixed(2)}`, cls: 'radial-primary',
               onClick: () => {
                 closePotRadialMenu();
-                showToast(`${def.icon} ${def.name}: ${def.desc}${myCombos.length ? ` • ✨ Combo Aktif: ${myCombos.join(', ')}` : ' • Dekatkan item cocok untuk Combo!'}`);
+                showToast(`${def.icon} ${def.name} Lv.${lv}: ${def.desc}${myCombos.length ? ` • ✨ Combo: ${myCombos.join(', ')}` : ' • Dekatkan item cocok untuk Combo!'}`);
               }
             },
             {
@@ -2540,7 +3023,7 @@
                 state.builtItems = (state.builtItems || []).filter(x => x.uid !== bi.uid);
                 state.money += refund;
                 AudioFX.playCash();
-                showToast(`💰 Menjual ${def.name} (+${fmtRp(refund)}).`);
+                showToast(`💰 Menjual ${def.name} Lv.${lv} (+${fmtRp(refund)}).`);
                 updateHUD(); saveGame();
               }
             }
@@ -2607,7 +3090,9 @@
         { lv: 1, name: 'Kios Bunga Mungil', cost: 0, minFame: 0, minRating: 0, widthL: 0.42, widthP: 0.44, priceMult: 1.0, maxCust: 2, repBonus: 0, unlockFeature: 'Kasir dasar, keliling kota & asisten Fazri', desc: 'Kios kayu mungil dengan 1 rak pajangan & meja kasir sederhana.' },
         { lv: 2, name: 'Toko Bunga Nyaman', cost: 3500000, minFame: 15, minRating: 0, widthL: 0.78, widthP: 0.78, priceMult: 1.40, maxCust: 3, repBonus: 12, unlockFeature: '📱 Pesanan Online Kurir Mio M3 + 🎀 Bungkus Satin Emas (+15%)', desc: 'Toko hampir 2× lebih lebar! Harga buket x1.40, buka Pesanan Online & Bungkus Satin Emas!' },
         { lv: 3, name: 'Butik Florist Modern', cost: 15000000, minFame: 50, minRating: 2.0, widthL: 1.18, widthP: 1.18, priceMult: 2.00, maxCust: 4, repBonus: 25, unlockFeature: '🧬 Lab Fusion Anggrek Langka + 👑 Kunjungan Kolektor VIP', desc: 'Butik florist lebar +3 rak pajangan! Harga buket x2.00, buka Lab Fusion & Kolektor VIP!' },
-        { lv: 4, name: 'Grand Florist & Galeri', cost: 50000000, minFame: 120, minRating: 3.5, widthL: 1.60, widthP: 1.60, priceMult: 2.90, maxCust: 6, repBonus: 50, unlockFeature: '📸 Galeri Pameran Anggrek (Pasif Harian) + 💎 Bungkus Royal Velvet (+25%)', desc: 'Flagship SUPER LUAS (hampir 4× lebar awal)! Harga buket x2.90 & tiket Galeri Anggrek!' }
+        { lv: 4, name: 'Grand Florist & Galeri', cost: 50000000, minFame: 120, minRating: 3.5, widthL: 1.60, widthP: 1.60, priceMult: 2.90, maxCust: 6, repBonus: 50, unlockFeature: '📸 Galeri Pameran Anggrek + 💎 Bungkus Royal Velvet (+25%)', desc: 'Flagship SUPER LUAS! Harga buket x2.90 & tiket Galeri Anggrek!' },
+        { lv: 5, name: 'Istana Florist Megah', cost: 110000000, minFame: 240, minRating: 4.2, widthL: 1.96, widthP: 1.96, priceMult: 3.85, maxCust: 8, repBonus: 90, unlockFeature: '🏛️ Aula Pameran Megah + Kapasitas 8 Pelanggan', desc: 'Bangunan istana ekstra luas untuk dekorasi & combo melimpah! Harga x3.85!' },
+        { lv: 6, name: 'Kairo Botanical Palace', cost: 240000000, minFame: 420, minRating: 4.8, widthL: 2.32, widthP: 2.32, priceMult: 5.00, maxCust: 10, repBonus: 150, unlockFeature: '👑 Landmark Nasional + Kapasitas 10 Pelanggan & Harga x5.0!', desc: 'Puncak kejayaan florist! Ruang super lega dengan harga buket x5.00!' }
       ];
 
       const GREENHOUSE_TIERS = [
@@ -2615,14 +3100,18 @@
         { lv: 2, name: 'Rak Kebun Sedang', cost: 2500000, minFame: 8, minRating: 0, pots: 6, gridCols: 6, gridRows: 2, widthL: 0.74, widthP: 0.74, ghTop: 0.00, growMult: 1.15, qualMult: 1.12, desc: '6 pot aktif & kebun makin lebar/dalam! Tumbuh +15% & kualitas +12%.' },
         { lv: 3, name: 'Greenhouse Kaca', cost: 8500000, minFame: 35, minRating: 1.5, pots: 10, gridCols: 8, gridRows: 3, widthL: 1.08, widthP: 1.08, ghTop: -0.10, growMult: 1.35, qualMult: 1.28, desc: '10 pot aktif & conservatory kaca luas! Tumbuh +35% & kualitas +28%.' },
         { lv: 4, name: 'Greenhouse Luas', cost: 22000000, minFame: 85, minRating: 3.0, pots: 14, gridCols: 10, gridRows: 3, widthL: 1.38, widthP: 1.38, ghTop: -0.20, growMult: 1.60, qualMult: 1.50, desc: '14 pot aktif & kebun ekstra lebar! Tumbuh +60% & kualitas +50%.' },
-        { lv: 5, name: 'Mega Orchidarium', cost: 50000000, minFame: 160, minRating: 4.0, pots: 18, gridCols: 12, gridRows: 4, widthL: 1.64, widthP: 1.64, ghTop: -0.32, growMult: 1.95, qualMult: 1.85, desc: 'MEGA ORCHIDARIUM super luas & dalam (18 pot)! Tumbuh +95% & kualitas +85%.' }
+        { lv: 5, name: 'Mega Orchidarium', cost: 50000000, minFame: 160, minRating: 4.0, pots: 18, gridCols: 12, gridRows: 4, widthL: 1.64, widthP: 1.64, ghTop: -0.32, growMult: 1.95, qualMult: 1.85, desc: 'MEGA ORCHIDARIUM super luas & dalam (18 pot)! Tumbuh +95% & kualitas +85%.' },
+        { lv: 6, name: 'Conservatory Tropis', cost: 105000000, minFame: 280, minRating: 4.5, pots: 24, gridCols: 12, gridRows: 4, widthL: 1.98, widthP: 1.98, ghTop: -0.44, growMult: 2.35, qualMult: 2.20, desc: 'Conservatory raksasa (24 pot aktif)! Tumbuh +135% & kualitas +120%.' },
+        { lv: 7, name: 'Kebun Raya Anggrek', cost: 210000000, minFame: 450, minRating: 4.9, pots: 30, gridCols: 15, gridRows: 4, widthL: 2.34, widthP: 2.34, ghTop: -0.56, growMult: 2.85, qualMult: 2.65, desc: 'KEBUN RAYA ANGGREK (30 pot aktif)! Tumbuh +185% & kualitas +165%.' }
       ];
 
       const PARKING_TIERS = [
         { lv: 1, name: 'Parkiran Mini', cost: 0, minFame: 0, minRating: 0, slots: 1, widthL: 0.42, widthP: 0.44, crowdBonus: 0, desc: 'Halaman mungil dengan 1 slot parkir sepeda/motor.' },
         { lv: 2, name: 'Parkiran Standar', cost: 2000000, minFame: 12, minRating: 0, slots: 2, widthL: 0.78, widthP: 0.78, crowdBonus: 18, desc: '2 slot parkir lega & mulai menerima mobil pelanggan.' },
         { lv: 3, name: 'Parkiran Luas', cost: 10000000, minFame: 45, minRating: 2.0, slots: 4, widthL: 1.18, widthP: 1.18, crowdBonus: 42, desc: '4 slot parkir lebar untuk motor, bajaj, pikap & mobil.' },
-        { lv: 4, name: 'Plaza Parkir VIP', cost: 30000000, minFame: 110, minRating: 3.5, slots: 6, widthL: 1.60, widthP: 1.60, crowdBonus: 78, desc: 'Plaza parkir SUPER LEBAR 6 slot! Arus pelanggan & VIP melonjak drastis.' }
+        { lv: 4, name: 'Plaza Parkir VIP', cost: 30000000, minFame: 110, minRating: 3.5, slots: 6, widthL: 1.60, widthP: 1.60, crowdBonus: 78, desc: 'Plaza parkir SUPER LEBAR 6 slot! Arus pelanggan & VIP melonjak drastis.' },
+        { lv: 5, name: 'Boulevard Parkir', cost: 75000000, minFame: 220, minRating: 4.3, slots: 8, widthL: 1.96, widthP: 1.96, crowdBonus: 120, desc: '8 slot parkir luas! Arus pengunjung & mobil VIP sangat ramai.' },
+        { lv: 6, name: 'Grand Plaza Parkir', cost: 160000000, minFame: 380, minRating: 4.8, slots: 10, widthL: 2.32, widthP: 2.32, crowdBonus: 175, desc: '10 slot parkir maksimal! Rombongan pelanggan & VIP tak henti datang.' }
       ];
 
       const UPGRADES = [
@@ -2844,7 +3333,7 @@
 
       function createInitialPots(unlockedCount = 3) {
         const pots = [];
-        for (let i = 0; i < 18; i++) {
+        for (let i = 0; i < 30; i++) {
           const isBloom = i === 0;
           const isBud = i === 1;
           pots.push({
@@ -2892,7 +3381,7 @@
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
         flowerLevels: { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 },
-        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, joPetDay: 0, joPhotoDay: 0,
+        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0,
         activeTool: 'hand', selectedSeed: 'anggrek_bulan',
         seeds: { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 },
         stock: [
@@ -2989,7 +3478,7 @@
           claimed.add(fz.claimedPotId);
         }
         (state.staff || []).forEach(s => {
-          if (s && s.hired && s.id === 'dimas' && s !== excludeActor && s.claimedPotId != null) {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedPotId != null) {
             claimed.add(s.claimedPotId);
           }
         });
@@ -3003,7 +3492,7 @@
           claimed.add(fz.claimedCustId);
         }
         (state.staff || []).forEach(s => {
-          if (s && s.hired && s.id === 'rara' && s !== excludeActor && s.claimedCustId != null) {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedCustId != null) {
             claimed.add(s.claimedCustId);
           }
         });
@@ -3036,7 +3525,7 @@
           discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
-          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders
+          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null
         };
       }
 
@@ -3060,6 +3549,12 @@
         if (d.flowerLevels) state.flowerLevels = Object.assign(state.flowerLevels, d.flowerLevels);
         if (typeof d.nabilaSkill === 'number') state.nabilaSkill = d.nabilaSkill;
         if (Array.isArray(d.discoveredCombos)) state.discoveredCombos = d.discoveredCombos;
+        if (Array.isArray(d.unlockedPotTypes)) state.unlockedPotTypes = Array.from(new Set(['terracotta', ...d.unlockedPotTypes]));
+        else state.unlockedPotTypes = ['terracotta'];
+        if (d.customerHearts && typeof d.customerHearts === 'object') state.customerHearts = d.customerHearts;
+        else state.customerHearts = {};
+        if (d.activeEvent && typeof d.activeEvent === 'object' && d.activeEvent.daysLeft > 0) state.activeEvent = d.activeEvent;
+        else state.activeEvent = null;
         if (Array.isArray(d.discoveredFusions)) state.discoveredFusions = d.discoveredFusions;
         if (Array.isArray(d.builtItems)) state.builtItems = d.builtItems;
         if (Array.isArray(d.discoveredBuildCombos)) state.discoveredBuildCombos = d.discoveredBuildCombos;
@@ -5013,6 +5508,10 @@
       function autoTidyPotLayout() {
         const grid = getGreenhouseGrid();
         let slotIdx = 0;
+        while (state.pots.length < 30) {
+          const nid = state.pots.length;
+          state.pots.push({ id: nid, unlocked: false, flowerId: null, stage: 0, growthProgress: 0, watered: false, fertilized: false, moisture: 0, vitality: 100, wilted: false, overripe: 0, potType: 'terracotta', gx: null, gy: null, swayOffset: Math.random() * Math.PI * 2, rustle: 0, popScale: 1, fxTimer: 0 });
+        }
         for (let i = 0; i < state.pots.length; i++) {
           const p = state.pots[i];
           if (!p || !p.unlocked) continue;
@@ -5081,7 +5580,7 @@
         return spots;
       }
 
-      const slotOccupancy = [null, null, null, null, null, null];
+      const slotOccupancy = [null, null, null, null, null, null, null, null, null, null];
 
       function resizeCanvas() {
         const container = document.getElementById('canvas-container');
@@ -5135,15 +5634,65 @@
       // ============================================================
       let entitySeq = 1;
 
+      const CUSTOMER_HUE_PALETTES = [0, 28, 56, 88, 120, 152, 184, 216, 248, 280, 312, 340];
       const CUSTOMER_ARCHETYPES = [
-        { id: 'mahasiswa', title: 'Mahasiswa', patienceRate: 1.05, tipMult: 1.0, behavior: 'direct', quotes: ['Buat kado sidang teman kampus nih!', 'Cari bunga yang estetik tapi ramah kantong ya.'] },
-        { id: 'fotografer', title: 'Fotografer', patienceRate: 0.9, tipMult: 1.12, behavior: 'photo', quotes: ['Toko ini cakep banget buat difoto! Sekalian beli buket ya.', 'Cahaya greenhouse-nya estetik sekali!'] },
-        { id: 'pencinta_kucing', title: 'Pencinta Kucing', patienceRate: 0.85, tipMult: 1.15, behavior: 'pet_jo', quotes: ['Wah ada kucing mujair gemes! Boleh sekalian pesan bunga?', 'Jo lucu banget! Saya mau buket cantik dong.'] },
-        { id: 'seniman', title: 'Seniman', patienceRate: 0.9, tipMult: 1.18, behavior: 'browse_shelf', quotes: ['Saya cari palet warna bunga yang menginspirasi lukisan!', 'Kombinasi warna anggrek di sini selalu menarik.'] },
-        { id: 'kantoran', title: 'Kantoran', patienceRate: 1.35, tipMult: 1.20, behavior: 'direct', quotes: ['Agak buru-buru nih, kalau cepat saya kasih tip ekstra!', 'Buat ucapan selamat klien kantor siang ini.'] },
-        { id: 'ibu_desa', title: 'Warga Desa', patienceRate: 0.72, tipMult: 1.05, behavior: 'browse_shelf', quotes: ['Bunga di Nabila selalu wangi buat meja ruang tamu.', 'Sore ini ada arisan, mau beli bunga segar ya.'] },
-        { id: 'pasangan', title: 'Romantis', patienceRate: 0.95, tipMult: 1.22, behavior: 'direct', quotes: ['Mau kasih kejutan anniversary, tolong dirangkai manis ya!', 'Bunga spesial biar si dia langsung tersenyum!'] }
+        { id: 'mahasiswa', title: 'Mahasiswa', sprite: 'cust_01', patienceRate: 1.05, tipMult: 1.0, behavior: 'direct', quotes: ['Buat kado sidang teman kampus nih!', 'Cari bunga yang estetik tapi ramah kantong ya.'] },
+        { id: 'fotografer', title: 'Fotografer', sprite: 'cust_02', patienceRate: 0.90, tipMult: 1.12, behavior: 'photo', quotes: ['Toko ini cakep banget buat difoto! Sekalian beli buket ya.', 'Cahaya greenhouse-nya estetik sekali!'] },
+        { id: 'pencinta_kucing', title: 'Pencinta Kucing', sprite: 'cust_04', patienceRate: 0.85, tipMult: 1.15, behavior: 'pet_jo', quotes: ['Wah ada kucing mujair gemes! Boleh sekalian pesan bunga?', 'Jo lucu banget! Saya mau buket cantik dong.'] },
+        { id: 'seniman', title: 'Seniman', sprite: 'cust_05', patienceRate: 0.90, tipMult: 1.18, behavior: 'browse_shelf', quotes: ['Saya cari palet warna bunga yang menginspirasi lukisan!', 'Kombinasi warna anggrek di sini selalu menarik.'] },
+        { id: 'kantoran', title: 'Kantoran', sprite: 'cust_07', patienceRate: 1.30, tipMult: 1.20, behavior: 'direct', quotes: ['Agak buru-buru nih, kalau cepat saya kasih tip ekstra!', 'Buat ucapan selamat klien kantor siang ini.'] },
+        { id: 'ibu_desa', title: 'Warga Desa', sprite: 'cust_08', patienceRate: 0.72, tipMult: 1.05, behavior: 'browse_shelf', quotes: ['Bunga di Nabila selalu wangi buat meja ruang tamu.', 'Sore ini ada arisan, mau beli bunga segar ya.'] },
+        { id: 'pasangan', title: 'Romantis', sprite: 'cust_09', patienceRate: 0.95, tipMult: 1.22, behavior: 'direct', quotes: ['Mau kasih kejutan anniversary, tolong dirangkai manis ya!', 'Bunga spesial biar si dia langsung tersenyum!'] },
+        { id: 'barista', title: 'Barista Kopi', sprite: 'cust_11', patienceRate: 0.88, tipMult: 1.16, behavior: 'browse_shelf', quotes: ['Buat hiasan meja bar kedai kopi sebelah nih!', 'Aroma anggrek cocok banget sama aroma kopi.'] },
+        { id: 'koki_kue', title: 'Koki Bakery', sprite: 'cust_12', patienceRate: 0.92, tipMult: 1.18, behavior: 'direct', quotes: ['Mau hias etalase roti biar makin cantik!', 'Bunga segar bikin toko roti kami makin laris.'] },
+        { id: 'dokter', title: 'Dokter Klinik', sprite: 'cust_13', patienceRate: 1.10, tipMult: 1.28, behavior: 'direct', quotes: ['Cari buket cerah untuk menyemangati pasien.', 'Bunga yang segar dan wangi lembut ya.'] },
+        { id: 'musisi', title: 'Musisi Jalanan', sprite: 'cust_14', patienceRate: 0.80, tipMult: 1.14, behavior: 'browse_shelf', quotes: ['Selesai manggung, mau beli bunga buat inspirasi lagu!', 'Suasana toko ini adem banget.'] },
+        { id: 'pengantin', title: 'Calon Pengantin', sprite: 'cust_15', patienceRate: 1.00, tipMult: 1.45, behavior: 'browse_shelf', quotes: ['Cari buket spesial untuk foto prewedding kami!', 'Tolong pilihkan bunga terbaik yang paling mewah ya!'] },
+        { id: 'turis', title: 'Turis Wisata', sprite: 'cust_16', patienceRate: 0.82, tipMult: 1.32, behavior: 'photo', quotes: ['Wah, toko bunga paling terkenal di kota ini ya!', 'Boleh foto-foto sambil beli oleh-oleh anggrek?'] },
+        { id: 'blogger', title: 'Blogger Lifestyle', sprite: 'cust_17', patienceRate: 0.95, tipMult: 1.25, behavior: 'photo', quotes: ['Mau review toko bunga viral Nabila di blog!', 'Estetik banget, followers pasti suka!'] },
+        { id: 'arsitek', title: 'Arsitek Taman', sprite: 'cust_18', patienceRate: 0.90, tipMult: 1.30, behavior: 'browse_shelf', quotes: ['Desain greenhouse di sini keren! Mau beli anggrek.', 'Buat referensi proyek taman klien saya.'] },
+        { id: 'sosialita', title: 'Ibu Sosialita', sprite: 'cust_19', patienceRate: 1.25, tipMult: 1.50, behavior: 'browse_shelf', quotes: ['Yang paling premium dan cantik ya sayang!', 'Kalau puas, saya ajak geng arisan ke sini!'] },
+        { id: 'kolektor_bonsai', title: 'Kolektor Tanaman', sprite: 'cust_20', patienceRate: 0.85, tipMult: 1.38, behavior: 'browse_shelf', quotes: ['Kualitas anggrek di sini juara satu!', 'Saya kolektor tanaman hias, cari yang segar banget.'] },
+        { id: 'influencer', title: 'Influencer', sprite: 'cust_21', patienceRate: 1.05, tipMult: 1.35, behavior: 'photo', quotes: ['Halo guys! Kita lagi di Toko Bunga Nabila nih!', 'Buketnya harus super fotogenik ya!'] },
+        { id: 'sutradara', title: 'Sutradara Film', sprite: 'cust_22', patienceRate: 1.15, tipMult: 1.42, behavior: 'direct', quotes: ['Butuh properti buket keren buat syuting sore ini!', 'Cepat dan elegan ya, anggaran aman!'] },
+        { id: 'vip', title: 'Sultan Anggrek', sprite: 'cust_24', patienceRate: 1.45, tipMult: 2.20, behavior: 'browse_shelf', quotes: ['Berapapun harganya saya bayar asal anggrek terbaik!', 'Saya selalu mampir ke toko bunga terbaik di kota!'] }
       ];
+
+      function getCustomerHeartInfo(archId) {
+        if (!state.customerHearts || typeof state.customerHearts !== 'object') state.customerHearts = {};
+        if (!state.customerHearts[archId]) state.customerHearts[archId] = { lv: 1, xp: 0, visits: 0 };
+        return state.customerHearts[archId];
+      }
+
+      function recordCustomerHeartVisit(cust) {
+        if (!cust) return 0;
+        const archId = cust.archId || 'ibu_desa';
+        const h = getCustomerHeartInfo(archId);
+        const ev = getActiveHostEvent();
+        const xpGain = (ev && ev.effects && ev.effects.expMult) ? Math.round(1 * ev.effects.expMult) : 1;
+        h.visits = (h.visits || 0) + 1;
+        h.xp = (h.xp || 0) + xpGain;
+        const need = h.lv * 3;
+        const tipBonus = Math.round((h.lv - 1) * 3500);
+        if (h.lv < 5 && h.xp >= need) {
+          h.xp -= need;
+          h.lv += 1;
+          const arch = CUSTOMER_ARCHETYPES.find(a => a.id === archId) || { title: 'Pelanggan' };
+          const bonusRp = h.lv * 55000;
+          const bonusResearch = h.lv * 4;
+          state.money += bonusRp;
+          state.rp += bonusResearch;
+          state.reputation += h.lv * 2;
+          if (h.lv >= 4) {
+            const giftPool = ['anggrek_vanda', 'anggrek_macan', 'hydrangea', 'anggrek_dendro'];
+            const gId = giftPool[Math.floor(Math.random() * giftPool.length)];
+            state.seeds[gId] = (state.seeds[gId] || 0) + 1;
+          }
+          spawnBurst(cust.x || 0.5, (cust.y || 0.5) - 0.04, '#ff6b9d', 12, 'heart');
+          showToast(`❤️ ${arch.title} naik Hati Lv.${h.lv}! Hadiah +${fmtRp(bonusRp)} & +${bonusResearch}💡RP!`);
+        }
+        return tipBonus;
+      }
 
       function spawnCustomerWithVehicle() {
         const maxSlots = getMaxParkingSlots();
@@ -5163,7 +5712,8 @@
 
         const annEv = getAnnualEvent();
         const shopVipBonus = ((state.shopLevel || 1) - 1) * 0.08;
-        const vipChance = Math.min(0.55, (state.reputation >= 16 ? 0.12 : 0.03) + shopVipBonus + (state.reputation / 380) + (state.feverTimer > 0 ? 0.15 : 0) + (annEv ? 0.14 : 0));
+        const hostEvV = getActiveHostEvent();
+        const vipChance = Math.min(0.75, (state.reputation >= 16 ? 0.12 : 0.03) + shopVipBonus + (state.reputation / 380) + (state.feverTimer > 0 ? 0.15 : 0) + (annEv ? 0.14 : 0) + (hostEvV && hostEvV.effects ? (hostEvV.effects.vipBonus || 0) : 0));
         const hybridPool = FLOWER_LIST.filter(f => f.rare && ((state.discoveredFusions || []).includes(f.id) || state.stock.some(s => s.flowerId === f.id)));
         const isVip = (state.shopLevel >= 3 || hybridPool.length > 0) && (Math.random() < vipChance);
         const wantsHybrid = isVip && hybridPool.length > 0 && Math.random() < 0.78;
@@ -5862,6 +6412,13 @@
           centerClick();
         };
 
+                if (mode === 'root') {
+          const curPtDef = getPotTypeDef(pot.potType);
+          buttons.push({
+            icon: curPtDef.icon, label: 'Jenis Pot', sub: curPtDef.short, cls: 'radial-gold',
+            onClick: () => { closePotRadialMenu(); openPotShopModal(pot.id); }
+          });
+        }
         itemsEl.innerHTML = '';
         const count = buttons.length;
         const startAngle = -Math.PI / 2;
@@ -6223,6 +6780,8 @@
         if (state.fazri && state.fazri.task === 'parking') total += 4000;
         // FEVER bonus
         if (state.feverTimer > 0) total *= 1.25;
+        const hostEvP = getActiveHostEvent();
+        if (hostEvP && hostEvP.effects && hostEvP.effects.priceMult) total *= hostEvP.effects.priceMult;
 
         return { price: Math.round(total), aroma, estetika, avgFresh, combo, matchCount };
       }
@@ -6442,6 +7001,8 @@
         if (dissatisfied) state.monthlyStats.mismatched++;
         else state.monthlyStats.perfect++;
 
+        const heartTipN = !dissatisfied ? recordCustomerHeartVisit(cust) : 0;
+        if (heartTipN > 0) { state.money += heartTipN; state.dailyStats.income += heartTipN; }
         state.rp += rpGain;
         cust.holdingBouquet = true;
         cust.emote = dissatisfied ? '😠' : '💖';
@@ -7649,6 +8210,14 @@
         state.autoClosedToday = false;
         state.manualShopOverride = false;
         state.feverTimer = 0;
+        if (state.activeEvent && state.activeEvent.daysLeft > 0) {
+          state.activeEvent.daysLeft -= 1;
+          if (state.activeEvent.daysLeft <= 0) {
+            const ended = HOSTABLE_EVENTS.find(e => e.id === state.activeEvent.id);
+            state.activeEvent = null;
+            if (ended) showToast(`🎉 Event "${ended.name}" telah selesai! Terima kasih!`);
+          }
+        }
         state.dailyStats = { customersServed: 0, income: 0, expense: getDailyExpense() };
 
         const decay = state.upgrades.chiller ? 18 : 35;
@@ -7662,7 +8231,9 @@
               pot.vitality = Math.max(0, (pot.vitality || 100) - (state.upgrades.mister ? 18 : 38));
               if (pot.vitality <= 0) pot.wilted = true;
             } else if (pot.moisture > 25 || pot.watered) {
-              let boost = fl.bestSeasons.includes(season.name) ? 0.95 : 0.75;
+              const pDefOv = getPotTypeDef(pot.potType);
+              const evOv = getActiveHostEvent();
+              let boost = (fl.bestSeasons.includes(season.name) ? 0.95 : 0.75) * (pDefOv.buffs.growMult || 1.0) * (evOv && evOv.effects && evOv.effects.growMult ? evOv.effects.growMult : 1.0);
               if (pot.fertilized) boost *= 1.35;
               pot.growthProgress += boost;
               const ratio = pot.growthProgress / fl.growDays;
@@ -7743,11 +8314,25 @@
 
         const fBanner = document.getElementById('fever-banner');
         if (state.feverTimer > 0) {
-          fBanner.textContent = `⚡ FEVER! ${Math.ceil(state.feverTimer)}d (+25% Harga)`;
+          fBanner.textContent = `⚡ FEVER! ${Math.ceil(state.feverTimer)}d (+25% & Semua Staf!)`;
           fBanner.classList.remove('hidden');
         } else {
           fBanner.classList.add('hidden');
         }
+        const evBan = document.getElementById('active-event-banner');
+        const curEv = getActiveHostEvent();
+        if (evBan) {
+          if (curEv) {
+            evBan.textContent = `${curEv.icon} ${curEv.name} (${state.activeEvent.daysLeft} hari)`;
+            evBan.classList.remove('hidden');
+          } else {
+            evBan.classList.add('hidden');
+          }
+        }
+        const hubEv = document.getElementById('hub-event-badge');
+        if (hubEv) hubEv.textContent = curEv ? `Aktif: ${curEv.name} ›` : 'Promo & Festival ›';
+        const hubPot = document.getElementById('hub-pot-count');
+        if (hubPot) hubPot.textContent = `${(state.unlockedPotTypes || ['terracotta']).length}/${POT_TYPES.length} Terbuka ›`;
         const elFert = document.getElementById('hud-fert-count'); if (elFert) elFert.textContent = state.fertilizer;
         const elStf = document.getElementById('hub-staff-count');
         if (elStf) { ensureStaffState(); elStf.textContent = `${state.staff.filter(s => s.hired).length}/${STAFF_ROSTER.length} ›`; }
@@ -9281,13 +9866,23 @@
           if (!st.hired || st.id === 'fazri') return;
           const def = STAFF_ROSTER.find(d => d.id === st.id);
           if (!def) return;
+          const job = st.job || def.defaultJob || 'florist';
           unstickActor(st, true);
+          const feverActiveSt = state.feverTimer > 0;
+          const sBuffAll = getStaffBuffs();
+          const mgrBoost = 1 + Math.min(0.45, sBuffAll.managerSpeedBonus || 0);
+          const feverSpdMult = feverActiveSt ? 1.45 : 1.0;
+          const feverCdMult = feverActiveSt ? 1.65 : 1.0;
+
           if (st.bubbleTimer > 0) st.bubbleTimer = Math.max(0, st.bubbleTimer - dt);
-          if (st.actionCooldown > 0) st.actionCooldown = Math.max(0, st.actionCooldown - dt);
+          if (st.actionCooldown > 0) st.actionCooldown = Math.max(0, st.actionCooldown - dt * feverCdMult);
           if (!Array.isArray(st.waypoints)) st.waypoints = [];
 
-          // Faster, responsive staff walk speed (Lv.1 Rara=0.246, Dimas=0.270, Sinta=0.282)
-          const spd = 0.21 + (st.speed || 4) * 0.012;
+          // Clear claims if job changed
+          if (job !== 'gardener') st.claimedPotId = null;
+          if (job !== 'florist') st.claimedCustId = null;
+
+          const spd = (0.21 + (st.speed || 4) * 0.011) * feverSpdMult * mgrBoost;
           const setStaffDest = (tx, ty, isPatrol = false) => {
             st.waypoints = buildDoorwayPath(st.x, st.y, tx, ty);
             st.targetX = tx;
@@ -9296,17 +9891,16 @@
             st.stuckTimer = 0;
           };
 
-          // Helper to detect urgent jobs so idle patrol gets INTERRUPTED immediately!
-          const findRaraCust = () => {
+          const findFloristCust = () => {
             if (state.stock.length < 1) return null;
             const claimedC = getClaimedCustIds(st);
             return state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id)) || null;
           };
-          const pickSeedForDimas = () => pickSmartSeedForHelper(false);
-          const findDimasTask = () => {
+          const pickSeedForGardener = () => pickSmartSeedForHelper(false);
+          const findGardenerTask = () => {
             const pots = getPotPositions();
             const claimedP = getClaimedPotIds(st);
-            const availSeed = pickSeedForDimas();
+            const availSeed = pickSeedForGardener();
             const needsWork = (p) => {
               const pt = p.pot;
               if (!pt.unlocked) return false;
@@ -9335,7 +9929,7 @@
             }
             return null;
           };
-          const hasSintaUrgent = () => {
+          const hasCourierUrgent = () => {
             if ((st.actionCooldown || 0) <= 0) {
               const readyOnline = (state.onlineOrders || []).some(o => (state.stock || []).filter(s => s && s.flowerId === o.flowerId).length >= (o.qty || 1));
               if (readyOnline) return true;
@@ -9344,12 +9938,13 @@
             if (state.shopOpen && state.customers.some(c => c.phase === 'waiting' && c.patience < 78)) return true;
             return false;
           };
+          const findBaristaTarget = () => state.customers.find(c => c.phase === 'waiting' && (c.patience < 88 || !c.servedCoffee)) || null;
 
-          // Interrupt idle patrol / idle wait the instant a real job appears!
           let hasUrgentJob = false;
-          if (st.id === 'rara') hasUrgentJob = !!findRaraCust();
-          else if (st.id === 'dimas') hasUrgentJob = !!findDimasTask();
-          else if (st.id === 'sinta') hasUrgentJob = hasSintaUrgent();
+          if (job === 'florist') hasUrgentJob = !!findFloristCust();
+          else if (job === 'gardener') hasUrgentJob = !!findGardenerTask();
+          else if (job === 'courier') hasUrgentJob = hasCourierUrgent();
+          else if (job === 'barista') hasUrgentJob = !!findBaristaTarget();
 
           if (hasUrgentJob && (st.isPatrolling || (st.waypoints.length === 0 && (st.timer || 0) > 0))) {
             st.isPatrolling = false;
@@ -9358,8 +9953,6 @@
           }
 
           let moving = false;
-
-          // Follow doorway-routed waypoints with progress-based anti-stuck (immune to wall/furniture oscillation!)
           if (st.waypoints.length > 0) {
             const wp = st.waypoints[0];
             const wd = Math.hypot(wp.x - st.x, wp.y - st.y);
@@ -9376,31 +9969,27 @@
               if (newDist >= wd - 0.0003) {
                 st.stuckTimer = (st.stuckTimer || 0) + dt;
                 if (st.stuckTimer > 0.20) {
-                  // Glide cleanly toward waypoint so corner/doorway snag NEVER happens!
                   const step = Math.min(wd, spd * dt * 1.4);
                   st.x += (vx / wd) * step;
                   st.y += (vy / wd) * step;
-                  if (st.stuckTimer > 0.58) {
-                    st.waypoints.shift();
-                    st.stuckTimer = 0;
-                  }
+                  if (st.stuckTimer > 0.58) { st.waypoints.shift(); st.stuckTimer = 0; }
                 }
               } else {
                 st.stuckTimer = 0;
               }
-              st.walkCycle += dt * 9.5;
+              st.walkCycle += dt * (feverActiveSt ? 13.0 : 9.5);
               moving = true;
             }
           }
 
           if (moving) return;
           st.isPatrolling = false;
-          st.timer = (st.timer || 0) - dt;
+          st.timer = (st.timer || 0) - dt * feverCdMult;
           if (st.timer > 0) return;
 
-          // --- JOBDESK 1: RARA (Florist Junior — Auto melayani pelanggan di kasir & rangkai buket!) ---
-          if (st.id === 'rara') {
-            const waitCust = findRaraCust();
+          // --- JOB 1: FLORIST KASIR ---
+          if (job === 'florist') {
+            const waitCust = findFloristCust();
             st.claimedCustId = waitCust ? waitCust.id : null;
             if (waitCust && state.stock.length >= 1) {
               const counterX = Math.max(sbStf.x1 + 0.08, Math.min(sbStf.x2 - 0.08, waitCust.x));
@@ -9415,10 +10004,15 @@
                   const idx = state.stock.findIndex(s => s.flowerId === waitCust.desiredFlowerId);
                   const picked = state.stock.splice(idx >= 0 ? idx : 0, 1)[0];
                   const fl = FLOWERS[picked.flowerId];
-                  earn += fl.baseSell * (picked.premium ? 1.25 : 1.0);
+                  const potMult = picked.potPriceMult || 1.0;
+                  earn += fl.baseSell * (picked.premium ? 1.25 : 1.0) * potMult;
                 }
-                const estBonus = 1 + Math.min(0.45, (st.estetika || 6) * 0.025);
-                earn = Math.round(earn * getShopTier().priceMult * getGreenhouseTier().qualMult * estBonus * (waitCust.isVip ? 1.40 : 1.0));
+                const estBonus = 1 + Math.min(0.65, (st.estetika || 6) * 0.025);
+                const ev = getActiveHostEvent();
+                const evPrice = (ev && ev.effects && ev.effects.priceMult) ? ev.effects.priceMult : 1.0;
+                const feverMult = feverActiveSt ? 1.25 : 1.0;
+                const heartTip = recordCustomerHeartVisit(waitCust);
+                earn = Math.round(earn * getShopTier().priceMult * getGreenhouseTier().qualMult * estBonus * (waitCust.isVip ? 1.40 : 1.0) * evPrice * feverMult) + heartTip;
                 state.money += earn;
                 state.dailyStats.income += earn;
                 state.dailyStats.customersServed += 1;
@@ -9426,7 +10020,7 @@
                 state.monthlyStats.served += 1;
                 state.monthlyStats.perfect += 1;
                 state.monthlyStats.revenue += earn;
-                state.rp += 2;
+                state.rp += 2 + ((ev && ev.effects && ev.effects.rpBonus) ? ev.effects.rpBonus : 0);
                 waitCust.holdingBouquet = true;
                 waitCust.emote = '💐';
                 waitCust.phase = 'walking_out';
@@ -9438,14 +10032,15 @@
                   const tx = v ? v.x : 0.5, ty = v ? v.y : zStf.parkStart + 0.12;
                   waitCust.waypoints = buildDoorwayPath(waitCust.x, waitCust.y, tx, ty);
                 }
-                const lines = ['Buket spesial dari Rara! 💐', 'Sudah dirangkai cantik kak!', 'Terima kasih sudah mampir! ✨'];
-                st.bubbleText = lines[Math.floor(Math.random() * lines.length)];
+                const lines = [`Buket spesial dari ${def.name}! 💐`, 'Sudah dirangkai cantik kak!', 'Terima kasih sudah mampir! ✨'];
+                st.bubbleText = feverActiveSt ? '⚡ FEVER! Buket kilat! 💐' : lines[Math.floor(Math.random() * lines.length)];
                 st.bubbleTimer = 2.4;
                 st.claimedCustId = null;
-                st.actionCooldown = Math.max(0.75, 1.55 - (st.speed || 3) * 0.10);
+                st.actionCooldown = Math.max(0.65, 1.45 - (st.speed || 3) * 0.08);
+                awardStaffExp(st, 9);
                 AudioFX.playCash();
                 spawnBurst(waitCust.x, waitCust.y - 0.03, '#ff85b3', 10, 'sparkle');
-                showToast(`💐 Rara melayani ${waitCust.name}! +${fmtRp(earn)}`);
+                showToast(`💐 ${def.name} melayani ${waitCust.name}! +${fmtRp(earn)}`);
                 updateHUD(); saveGame();
                 st.timer = 0.35;
               } else {
@@ -9457,7 +10052,6 @@
                 st.bubbleText = 'Stok bunga habis nih!';
                 st.bubbleTimer = 2.4;
               }
-              // Standby near counter so Rara is ready immediately when a customer arrives
               setStaffDest(
                 sbStf.x1 + 0.16 + Math.random() * Math.max(0.08, sbStf.w - 0.32),
                 zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.26 + Math.random() * 0.14),
@@ -9468,12 +10062,11 @@
             return;
           }
 
-          // --- JOBDESK 2: DIMAS (Ahli Kebun — Auto panen, siram, bersihkan layu & tanam di Greenhouse!) ---
-          if (st.id === 'dimas') {
-            const availSeed = pickSeedForDimas();
-            const target = findDimasTask();
+          // --- JOB 2: AHLI KEBUN (GARDENER) ---
+          if (job === 'gardener') {
+            const availSeed = pickSeedForGardener();
+            const target = findGardenerTask();
             st.claimedPotId = target ? target.pot.id : null;
-
             if (target) {
               const tx = target.x, ty = Math.min(zStf.ghEnd - 0.03, target.y + 0.035);
               if (Math.hypot(st.x - tx, st.y - ty) > 0.095) {
@@ -9481,41 +10074,47 @@
                 st.timer = 0;
               } else {
                 const pt = target.pot;
+                const pDef = getPotTypeDef(pt.potType);
                 if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
                   const fl = FLOWERS[pt.flowerId];
-                  const isPrem = pt.fertilized || Math.random() < (0.25 + (st.estetika || 5) * 0.03);
-                  const amt = (fl.category === 'orchid' && Math.random() < 0.35) ? 2 : 1;
+                  const isPrem = pt.fertilized || Math.random() < (0.25 + (st.estetika || 5) * 0.03 + (pDef.buffs.premBonus || 0));
+                  const dblChance = (fl.category === 'orchid' ? 0.35 : 0.10) + (pDef.buffs.doubleChance || 0) + (feverActiveSt ? 0.20 : 0);
+                  const amt = Math.random() < dblChance ? 2 : 1;
                   for (let k = 0; k < amt; k++) {
-                    state.stock.push({ uid: 'dm_' + Date.now() + '_' + k + '_' + Math.random().toString(36).slice(2, 5), flowerId: fl.id, freshness: 100, premium: isPrem, dried: false });
+                    state.stock.push({ uid: 'st_' + Date.now() + '_' + k + '_' + Math.random().toString(36).slice(2, 5), flowerId: fl.id, freshness: 100, premium: isPrem, dried: false, potPriceMult: pDef.buffs.priceMult || 1.0 });
                   }
                   pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
-                  state.rp += 1;
-                  st.bubbleText = `Panen ${fl.short}! 🌿`;
+                  state.rp += 1 + (pDef.buffs.rpBonus || 0);
+                  st.bubbleText = feverActiveSt ? `⚡ Panen Kilat ${fl.short}!` : `Panen ${fl.short}! 🌿`;
                   st.bubbleTimer = 2.2;
+                  awardStaffExp(st, 7);
                   AudioFX.playPlant();
                   spawnBurst(target.x, target.y - 0.02, '#78e08f', 8, 'sparkle');
                   updateHUD(); saveGame();
                 } else if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 65) {
-                  pt.watered = true; pt.moisture = 100; pt.vitality = Math.min(100, (pt.vitality || 80) + 15);
-                  st.bubbleText = 'Disiram biar subur! 💧';
+                  pt.watered = true; pt.moisture = 100; pt.vitality = Math.min(100, (pt.vitality || 80) + 18);
+                  st.bubbleText = feverActiveSt ? '⚡ Siram Super! 💧' : 'Disiram biar subur! 💧';
                   st.bubbleTimer = 2.0;
+                  awardStaffExp(st, 4);
                   AudioFX.playWater();
                   spawnBurst(target.x, target.y - 0.02, '#6bd0ff', 7, 'drop');
                 } else if (pt.flowerId && pt.wilted) {
                   pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.watered = false; pt.fertilized = false; pt.moisture = 0; pt.vitality = 100; pt.wilted = false;
                   st.bubbleText = 'Pot layu dibersihkan!';
                   st.bubbleTimer = 1.9;
+                  awardStaffExp(st, 4);
                 } else if (!pt.flowerId && availSeed && (state.seeds[availSeed] || 0) > 0) {
                   state.seeds[availSeed]--;
                   pt.flowerId = availSeed; pt.stage = 1; pt.growthProgress = 0.1; pt.watered = true; pt.moisture = 95; pt.vitality = 100; pt.wilted = false;
                   st.bubbleText = `Tanam ${FLOWERS[availSeed].short}! 🌱`;
                   st.bubbleTimer = 2.0;
+                  awardStaffExp(st, 5);
                   AudioFX.playPlant();
                   spawnBurst(target.x, target.y - 0.02, '#9be564', 6, 'sparkle');
                   updateHUD(); saveGame();
                 }
                 st.claimedPotId = null;
-                st.timer = Math.max(0.45, 1.15 - (st.speed || 5) * 0.08);
+                st.timer = Math.max(0.40, 1.10 - (st.speed || 5) * 0.06);
               }
             } else {
               setStaffDest(
@@ -9528,9 +10127,8 @@
             return;
           }
 
-          // --- JOBDESK 3: SINTA (Kurir & Promo — Auto kirim online order, tarik pejalan kaki & jaga kesabaran!) ---
-          if (st.id === 'sinta') {
-            // 1) Auto-deliver online orders when stock is available!
+          // --- JOB 3: KURIR & PROMO (COURIER) ---
+          if (job === 'courier') {
             const readyOnlineIdx = (state.onlineOrders || []).findIndex(o => {
               const cnt = (state.stock || []).filter(s => s && s.flowerId === o.flowerId).length;
               return cnt >= (o.qty || 1);
@@ -9542,23 +10140,22 @@
                 if (rem > 0 && s && s.flowerId === ord.flowerId) { rem--; return false; }
                 return true;
               });
-              const tipBonus = Math.round((ord.reward || 40000) * (1 + (st.ramah || 6) * 0.02));
+              const tipBonus = Math.round((ord.reward || 40000) * (1 + (st.ramah || 6) * 0.02) * (feverActiveSt ? 1.25 : 1.0));
               state.money += tipBonus;
               state.dailyStats.income += tipBonus;
               state.reputation += 3;
               state.rp += 2;
               st.bubbleText = `Kirim ke ${ord.client}! 🛵`;
               st.bubbleTimer = 2.6;
-              st.actionCooldown = 2.2;
+              st.actionCooldown = 2.0;
+              awardStaffExp(st, 10);
               AudioFX.playCash();
               spawnBurst(st.x, st.y - 0.03, '#ffe066', 9, 'sparkle');
-              showToast(`🛵 Sinta antar pesanan online ${ord.client}! +${fmtRp(tipBonus)}`);
+              showToast(`🛵 ${def.name} antar pesanan online ${ord.client}! +${fmtRp(tipBonus)}`);
               updateHUD(); saveGame();
               st.timer = 0.5;
               return;
             }
-
-            // 2) Pitch passersby on the street when shop is open!
             if (state.shopOpen) {
               const nearPb = state.passersby.find(p => !p.pitched && p.x > 0.14 && p.x < 0.86);
               const standY = zStf.parkStart + (1 - zStf.parkStart) * 0.52;
@@ -9571,17 +10168,18 @@
                   nearPb.pitched = true;
                   st.flip = nearPb.x < st.x ? -1 : 1;
                   const pLines = ['Mampir yuk kak, anggrek segar! 🌸', 'Promo buket hari ini kak! ✨', 'Toko Nabila lagi cantik banget!'];
-                  st.bubbleText = pLines[Math.floor(Math.random() * pLines.length)];
+                  st.bubbleText = feverActiveSt ? '⚡ FEVER PROMO! Mampir kak! 🔥' : pLines[Math.floor(Math.random() * pLines.length)];
                   st.bubbleTimer = 2.4;
-                  st.actionCooldown = Math.max(1.0, 2.2 - (st.speed || 6) * 0.12);
+                  st.actionCooldown = Math.max(0.9, 2.0 - (st.speed || 6) * 0.10);
                   const hasRoom = state.customers.length < getMaxParkingSlots() + 1;
-                  const chance = Math.min(0.88, 0.55 + (st.ramah || 6) * 0.03);
+                  const chance = Math.min(0.92, 0.55 + (st.ramah || 6) * 0.03 + (feverActiveSt ? 0.18 : 0));
                   if (hasRoom && Math.random() < chance) {
                     nearPb.decision = 'accept';
                     nearPb.pauseTimer = 0.9;
                     nearPb.bubbleText = 'Wah boleh deh mampir!';
                     nearPb.bubbleTimer = 1.8;
                     state.rp += 1;
+                    awardStaffExp(st, 6);
                     spawnBurst(nearPb.x, nearPb.y - 0.03, '#ff6b8b', 6, 'heart');
                     updateHUD();
                   } else {
@@ -9594,24 +10192,82 @@
                 }
                 return;
               }
-              // 3) Cheer up waiting customers so their patience stays high!
               const lowPat = state.customers.find(c => c.phase === 'waiting' && c.patience < 78);
               if (lowPat) {
-                lowPat.patience = Math.min(100, lowPat.patience + 16);
+                lowPat.patience = Math.min(100, lowPat.patience + 18);
                 st.bubbleText = 'Sebentar ya kak, lagi dirangkai! 😊';
                 st.bubbleTimer = 2.2;
+                awardStaffExp(st, 4);
                 spawnBurst(lowPat.x, lowPat.y - 0.03, '#ffd166', 5, 'heart');
                 st.timer = 0.8;
                 return;
               }
             }
-
             setStaffDest(
               pbStf.x1 + 0.08 + Math.random() * Math.max(0.10, pbStf.w - 0.16),
               zStf.parkStart + 0.09 + Math.random() * 0.09,
               true
             );
             st.timer = 0.9 + Math.random() * 0.7;
+            return;
+          }
+
+          // --- JOB 4: BARISTA LAYANAN ---
+          if (job === 'barista') {
+            const targetC = findBaristaTarget();
+            if (targetC && (st.actionCooldown || 0) <= 0) {
+              const bx = Math.max(sbStf.x1 + 0.08, Math.min(sbStf.x2 - 0.08, targetC.x));
+              const by = Math.min(zStf.shopEnd - 0.04, targetC.y - 0.04);
+              if (Math.hypot(st.x - bx, st.y - by) > 0.12) {
+                setStaffDest(bx, by, false);
+                st.timer = 0;
+              } else {
+                targetC.patience = 100;
+                targetC.servedCoffee = true;
+                const ev = getActiveHostEvent();
+                const tipMult = ((ev && ev.effects && ev.effects.tipMult) ? ev.effects.tipMult : 1.0) * (feverActiveSt ? 1.35 : 1.0);
+                const coffeeTip = Math.round((8500 + (st.ramah || 5) * 1400) * tipMult);
+                state.money += coffeeTip;
+                state.dailyStats.income += coffeeTip;
+                state.rp += 1;
+                st.bubbleText = feverActiveSt ? `⚡ Kopi Spesial! +${Math.round(coffeeTip/1000)}rb ☕` : `Silakan teh/kopinya kak! ☕`;
+                st.bubbleTimer = 2.4;
+                st.actionCooldown = Math.max(1.2, 2.5 - (st.speed || 5) * 0.08);
+                awardStaffExp(st, 7);
+                spawnBurst(targetC.x, targetC.y - 0.03, '#ffe066', 7, 'heart');
+                updateHUD();
+                st.timer = 0.5;
+              }
+              return;
+            }
+            setStaffDest(
+              sbStf.x1 + 0.14 + Math.random() * Math.max(0.10, sbStf.w - 0.28),
+              zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.35 + Math.random() * 0.35),
+              true
+            );
+            st.timer = 1.0 + Math.random() * 0.7;
+            return;
+          }
+
+          // --- JOB 5: MANAJER TOKO ---
+          if (job === 'manager') {
+            if ((st.actionCooldown || 0) <= 0 && state.shopOpen) {
+              const bonusRp = 1 + Math.floor((st.ramah || 6) / 6);
+              state.rp += bonusRp;
+              if (feverActiveSt) state.feverTimer = Math.min(75, state.feverTimer + 0.6);
+              st.bubbleText = feverActiveSt ? '⚡ Semangat tim FEVER! 👔' : `Ayo semangat tim! +${bonusRp}💡RP 👔`;
+              st.bubbleTimer = 2.5;
+              st.actionCooldown = Math.max(3.0, 5.5 - (st.speed || 6) * 0.12);
+              awardStaffExp(st, 6);
+              spawnBurst(st.x, st.y - 0.04, '#a78bfa', 7, 'sparkle');
+              updateHUD();
+            }
+            setStaffDest(
+              sbStf.x1 + 0.12 + Math.random() * Math.max(0.10, sbStf.w - 0.24),
+              zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.25 + Math.random() * 0.50),
+              true
+            );
+            st.timer = 1.1 + Math.random() * 0.8;
           }
         });
 
@@ -9661,7 +10317,8 @@
           const crowd = getCrowdLevel();
           if (state.customers.length < crowd.maxActive) spawnCustomerWithVehicle();
           const annEvC = getAnnualEvent();
-          const evMult = (state.feverTimer > 0 ? 0.40 : 1.0) * (annEvC ? 0.62 : 1.0);
+          const hostEvC = getActiveHostEvent();
+          const evMult = (state.feverTimer > 0 ? 0.40 : 1.0) * (annEvC ? 0.62 : 1.0) * (hostEvC ? Math.max(0.42, 1 - (hostEvC.effects.crowdPct || 0) * 0.55) : 1.0);
           state.nextSpawnTimer = Math.max(2.2, (crowd.spawnMin + Math.random() * crowd.spawnVar) * 0.45 * evMult);
         }
 
@@ -10006,14 +10663,19 @@
             draw: () => {
               const pedW = 0.021, pedH = 0.021;
               const isSel = state.potLayoutMode && state.selectedPotForMove === pot.id;
+              const pTypeDef = getPotTypeDef(pot.potType);
               isoBox(
                 item.x - pedW, item.y - pedH, item.x + pedW, item.y + pedH,
                 Math.round(8 * S),
-                isSel ? '#ffe27a' : '#e0a863',
-                isSel ? '#d4961a' : '#b87c3b',
-                isSel ? '#a87008' : '#8f5b26',
-                isSel ? '#fff6b0' : '#5c3312'
+                isSel ? '#ffe27a' : (pot.potType && pot.potType !== 'terracotta' ? pTypeDef.rimColor : '#e0a863'),
+                isSel ? '#d4961a' : (pot.potType && pot.potType !== 'terracotta' ? pTypeDef.bodyColor : '#b87c3b'),
+                isSel ? '#a87008' : '#6e4520',
+                isSel ? '#fff6b0' : '#4a260a'
               );
+              if (pTypeDef.glow) {
+                ctx.fillStyle = pTypeDef.glow;
+                ctx.beginPath(); ctx.ellipse(pt.x, pt.y - 4 * S, 15 * S, 6.5 * S, 0, 0, Math.PI * 2); ctx.fill();
+              }
               const px = pt.x, py = pt.y - 6 * S;
               const popS = pot.popScale || 1;
               if (!pot.flowerId) {
@@ -10107,13 +10769,15 @@
                 ctx.beginPath(); ctx.arc(x - 2 * S, y - 34 * S - steamY, 2.2 * S, 0, Math.PI * 2); ctx.fill();
               }
 
-              if (hasCombo) {
+              const biLv = bi.lv || 1;
+              if (hasCombo || biLv > 1) {
                 ctx.font = `900 ${Math.max(8, Math.round(8.5 * S))}px Trebuchet MS, sans-serif`;
                 ctx.textAlign = 'center';
-                ctx.fillStyle = '#fff9c4';
+                ctx.fillStyle = hasCombo ? '#fff9c4' : '#d6f5ff';
                 ctx.strokeStyle = '#6b3b14'; ctx.lineWidth = 2.5;
-                ctx.strokeText('✨COMBO', x, Math.round(y - targetH - 2));
-                ctx.fillText('✨COMBO', x, Math.round(y - targetH - 2));
+                const tag = hasCombo ? (biLv > 1 ? `✨Lv.${biLv}` : '✨COMBO') : `★Lv.${biLv}`;
+                ctx.strokeText(tag, x, Math.round(y - targetH - 2));
+                ctx.fillText(tag, x, Math.round(y - targetH - 2));
               }
               ctx.textAlign = 'start';
             }
@@ -10199,12 +10863,51 @@
           });
         });
 
-        // E2. Hired Extra Staff (Rara, Dimas, Sinta)
+        // E2. Hired Extra Staff (All 9 recruitable staff with Fever flame + Dynamic Job Outfit!)
         ensureStaffState();
+        const drawStaffJobOverlay = (cx, cy, jobId, flip) => {
+          const jDef = STAFF_JOBS[jobId] || STAFF_JOBS.florist;
+          ctx.save();
+          // Pixel-art job apron / vest on torso
+          ctx.fillStyle = jDef.outfitColor;
+          ctx.strokeStyle = '#3b2412';
+          ctx.lineWidth = Math.max(1, 1.2 * S);
+          const aw = 12 * S, ah = 11 * S;
+          ctx.fillRect(Math.round(cx - aw / 2), Math.round(cy - 21 * S), Math.round(aw), Math.round(ah));
+          ctx.strokeRect(Math.round(cx - aw / 2), Math.round(cy - 21 * S), Math.round(aw), Math.round(ah));
+          // Pixel-art job hat / headgear on top of head
+          ctx.fillStyle = jDef.hatColor;
+          if (jobId === 'gardener') {
+            // Straw sun hat
+            ctx.fillRect(Math.round(cx - 11 * S), Math.round(cy - 41 * S), Math.round(22 * S), Math.round(3.5 * S));
+            ctx.fillRect(Math.round(cx - 7 * S), Math.round(cy - 45 * S), Math.round(14 * S), Math.round(4.5 * S));
+            ctx.strokeRect(Math.round(cx - 11 * S), Math.round(cy - 41 * S), Math.round(22 * S), Math.round(3.5 * S));
+          } else if (jobId === 'florist') {
+            // Pink beret + flower pin
+            ctx.beginPath(); ctx.ellipse(cx, cy - 41 * S, 8.5 * S, 4 * S, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#ffe066'; ctx.fillRect(Math.round(cx + 4 * S), Math.round(cy - 43 * S), Math.round(3 * S), Math.round(3 * S));
+          } else if (jobId === 'courier') {
+            // Blue cap with visor
+            ctx.fillRect(Math.round(cx - 7 * S), Math.round(cy - 44 * S), Math.round(14 * S), Math.round(4.5 * S));
+            ctx.fillRect(Math.round(cx + (flip < 0 ? -11 : 3) * S), Math.round(cy - 40.5 * S), Math.round(8 * S), Math.round(2.5 * S));
+          } else if (jobId === 'barista') {
+            // Brown barista cap + coffee cup accent
+            ctx.fillRect(Math.round(cx - 7 * S), Math.round(cy - 44 * S), Math.round(14 * S), Math.round(4 * S));
+            ctx.fillStyle = '#fffdf0'; ctx.fillRect(Math.round(cx - 2 * S), Math.round(cy - 18 * S), Math.round(4 * S), Math.round(4 * S));
+          } else if (jobId === 'manager') {
+            // Golden crown/pin + crisp gold tie
+            ctx.fillRect(Math.round(cx - 6 * S), Math.round(cy - 45 * S), Math.round(12 * S), Math.round(4 * S));
+            ctx.fillStyle = '#ffe066'; ctx.fillRect(Math.round(cx - 1.5 * S), Math.round(cy - 20 * S), Math.round(3 * S), Math.round(8 * S));
+          }
+          ctx.restore();
+        };
+
         state.staff.forEach(st => {
           if (!st.hired || st.id === 'fazri') return;
           const def = STAFF_ROSTER.find(d => d.id === st.id);
           if (!def) return;
+          const jobId = st.job || def.defaultJob || 'florist';
+          const jDef = STAFF_JOBS[jobId] || STAFF_JOBS.florist;
           const sp = worldToIso(st.x, st.y);
           isoItems.push({
             y: sp.y,
@@ -10212,8 +10915,13 @@
               const bob = Math.abs(Math.sin(st.walkCycle || 0)) * 2.5 * S;
               ctx.fillStyle = 'rgba(28, 20, 14, 0.22)';
               ctx.beginPath(); ctx.ellipse(sp.x, sp.y + 1, 11 * S, 4.5 * S, 0, 0, Math.PI * 2); ctx.fill();
-              drawPixelSprite(def.sprite, sp.x, sp.y + 2 * S - bob, 44 * S, { flip: st.flip || 1 });
-              drawNameBadge(sp.x, sp.y - 54 * S - bob - 10, `${def.name} Lv.${st.lv}`, '#2e5d88');
+              // FIX: ALL hired staff get Fever Mode flames!
+              drawFeverFlame(sp.x, sp.y + 2 * S - bob);
+              const sImg = def.hue ? getTintedSprite(def.sprite, def.hue) : null;
+              if (sImg) drawDetailedImg(sImg, sp.x, sp.y + 2 * S - bob, 44 * S, { flip: st.flip || 1 });
+              else drawPixelSprite(def.sprite, sp.x, sp.y + 2 * S - bob, 44 * S, { flip: st.flip || 1 });
+              drawStaffJobOverlay(sp.x, sp.y + 2 * S - bob, jobId, st.flip || 1);
+              drawNameBadge(sp.x, sp.y - 54 * S - bob - 10, `${jDef.icon} ${def.name} Lv.${st.lv}`, jDef.badgeBg);
               if (st.bubbleTimer > 0 && st.bubbleText) {
                 ctx.save();
                 ctx.font = `700 ${Math.max(8, Math.round(9.5 * S))}px 'Trebuchet MS', sans-serif`;
@@ -11071,7 +11779,7 @@
         'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'save-overwrite-modal', 'coop-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
-        'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'reset-modal'
+        'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'event-modal', 'customers-modal', 'pot-shop-modal', 'reset-modal'
       ];
       function isAnyModalVisible() {
         for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
@@ -12151,7 +12859,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-080549';
+      const APP_VERSION = '20261229-082515';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
