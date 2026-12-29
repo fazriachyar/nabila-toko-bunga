@@ -1046,7 +1046,21 @@
         </div>
       </div>
 
-      <!-- Kairosoft Monthly Profit/Loss & Year-End 12-Month Bar Chart Modal -->
+      <!-- Courier Auto-Buy Seed Modal -->
+      <div id="courier-autobuy-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg h-[565px] max-h-[82dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 id="courier-autobuy-title" class="font-black text-sm kairo-stroke truncate">🛵 Auto-Belanja Bibit</h2>
+              <span id="courier-autobuy-status-pill" class="px-2 py-0.5 rounded-full bg-[#e8dcc8] text-[#6e5236] text-[10px] font-black shrink-0">OFF</span>
+            </div>
+            <button id="btn-close-courier-autobuy" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div id="courier-autobuy-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+            <!-- Kairosoft Monthly Profit/Loss & Year-End 12-Month Bar Chart Modal -->
       <div id="finance-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
         <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-full flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
           <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
@@ -2193,6 +2207,14 @@
 
           ${jobSelectorHtml}
 
+          ${st.hired && st.job === 'courier' && def.id !== 'fazri' ? `
+            <div class="pt-0.5">
+              <button data-courier-autobuy="${def.id}" type="button" class="cozy-btn w-full py-2 rounded-xl bg-[#e6f3ff] hover:bg-[#d2e9ff] border-2 border-[#3b82f6] text-[#1d4ed8] text-xs font-black">
+                🛵 Atur Auto-Belanja Bibit (${(state.courierAutoBuy && state.courierAutoBuy.enabled) ? 'ON' : 'OFF'})
+              </button>
+            </div>
+          ` : ''}
+
           <!-- Bottom Primary Action Button (Level Up / Training or Hire!) -->
           <div class="pt-1">
             ${st.hired
@@ -2201,6 +2223,15 @@
             }
           </div>
         `;
+
+        const abBtn = card.querySelector('[data-courier-autobuy]');
+        if (abBtn) {
+          abBtn.addEventListener('click', () => {
+            AudioFX.playPlant();
+            document.getElementById('staff-modal').classList.add('hidden');
+            openCourierAutoBuyModal(abBtn.getAttribute('data-courier-autobuy'));
+          });
+        }
 
         const hireBtn = card.querySelector('[data-hire]');
         if (hireBtn) {
@@ -3817,7 +3848,7 @@
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
         flowerLevels: { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 },
-        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0, cityDistricts: {}, cityContracts: [], potInventory: {},
+        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0, cityDistricts: {}, cityContracts: [], potInventory: {}, courierAutoBuy: null,
         activeTool: 'hand', selectedSeed: 'anggrek_bulan',
         seeds: { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 },
         stock: [
@@ -3961,7 +3992,7 @@
           discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay, joPhotoDay: state.joPhotoDay || 0, joFeedDay: state.joFeedDay || 0,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
-          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], potInventory: state.potInventory || {}, customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || []
+          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], potInventory: state.potInventory || {}, customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || [], courierAutoBuy: state.courierAutoBuy || null
         };
       }
 
@@ -3992,6 +4023,8 @@
         if (d.activeEvent && typeof d.activeEvent === 'object' && d.activeEvent.daysLeft > 0) state.activeEvent = d.activeEvent;
         else state.activeEvent = null;
         if (Array.isArray(d.discoveredFusions)) state.discoveredFusions = d.discoveredFusions;
+        if (d.courierAutoBuy && typeof d.courierAutoBuy === 'object') state.courierAutoBuy = d.courierAutoBuy;
+        else state.courierAutoBuy = null;
         if (Array.isArray(d.builtItems)) state.builtItems = d.builtItems;
         if (Array.isArray(d.discoveredBuildCombos)) state.discoveredBuildCombos = d.discoveredBuildCombos;
         if (Array.isArray(d.trophies)) state.trophies = d.trophies;
@@ -4732,7 +4765,7 @@
         const tBanner = document.getElementById('town-status-banner'); if (tBanner) tBanner.classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
-        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0; state.cityDistricts = {}; state.cityContracts = []; state.potInventory = {};
+        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0; state.cityDistricts = {}; state.cityContracts = []; state.potInventory = {}; state.courierAutoBuy = null;
         state.seeds = { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 };
         state.stock = [
           { uid: 's1', flowerId: 'anggrek_bulan', freshness: 100, premium: false, dried: false },
@@ -9217,6 +9250,7 @@
         state.day++;
         state.calDate++;
         if (typeof tickCityContractsNewDay === 'function') tickCityContractsNewDay();
+        if (typeof tickCourierAutoBuyNewDay === 'function') tickCourierAutoBuyNewDay();
         let _closedMonthSnap = null;
         let _closedYearSnap = null;
         if (state.calDate > 30) {
@@ -9310,7 +9344,7 @@
             } else if (pot.moisture > 25 || pot.watered) {
               const pDefOv = getPotTypeDef(pot.potType);
               const evOv = getActiveHostEvent();
-              let boost = (fl.bestSeasons.includes(season.name) ? 0.95 : 0.75) * (pDefOv.buffs.growMult || 1.0) * (evOv && evOv.effects && evOv.effects.growMult ? evOv.effects.growMult : 1.0);
+              let boost = (fl.bestSeasons.includes(season.name) ? 1.15 : 0.75) * (pDefOv.buffs.growMult || 1.0) * (evOv && evOv.effects && evOv.effects.growMult ? evOv.effects.growMult : 1.0);
               if (pot.fertilized) boost *= 1.35;
               pot.growthProgress += boost;
               const ratio = pot.growthProgress / fl.growDays;
@@ -10443,7 +10477,7 @@
           if (p.stage < 4) {
             if (p.moisture > 20) {
               p.vitality = Math.min(100, (p.vitality || 100) + dt * 3.0);
-              const sBoost = fl.bestSeasons.includes(seasonName) ? 1.3 : 1.0;
+              const sBoost = fl.bestSeasons.includes(seasonName) ? 1.45 : 1.0;
               const fBoost = p.fertilized ? 1.4 : 1.0;
               const gBoost = getGreenhouseTier().growMult;
               p.growthProgress += dt * 0.0115 * sBoost * fBoost * gBoost;
@@ -12617,6 +12651,20 @@
           }
         }
 
+        // 0A. Click hired Courier & Promo staff -> Open Auto-Belanja Bibit Modal!
+        if (!state.potLayoutMode && Array.isArray(state.staff)) {
+          for (const st of state.staff) {
+            if (!st || !st.hired || st.id === 'fazri' || st.job !== 'courier') continue;
+            if (typeof st.x !== 'number' || typeof st.y !== 'number') continue;
+            const sIso = worldToIso(st.x, st.y);
+            if (Math.hypot(sx - sIso.x, sy - (sIso.y - 22 * S)) < Math.max(30, 32 * S)) {
+              AudioFX.playPlant();
+              openCourierAutoBuyModal(st.id);
+              return;
+            }
+          }
+        }
+
         // 0B. Click Nabila -> Circular Radial Action Wheel!
         if (!state.potLayoutMode) {
           const nIso = worldToIso(state.nabila.x, state.nabila.y);
@@ -13187,7 +13235,7 @@
         'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'save-overwrite-modal', 'coop-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
-        'summary-modal', 'contest-modal', 'almanac-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'event-modal', 'customers-modal', 'pot-shop-modal', 'reset-modal'
+        'summary-modal', 'contest-modal', 'almanac-modal', 'courier-autobuy-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'event-modal', 'customers-modal', 'pot-shop-modal', 'reset-modal'
       ];
       function isAnyModalVisible() {
         for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
@@ -13881,7 +13929,7 @@
                 <div class="rounded-lg bg-[#fffdf7] border border-[#e3d2b4] px-2 py-1.5">
                   <div class="text-[9px] text-[#856747] font-bold">⏱️ Masa Tumbuh</div>
                   <div class="font-black text-[#4a2e16]">${fl.growDays} Hari</div>
-                  <div class="text-[9px] text-[#856747]">Lebih cepat di musim cocok</div>
+                  <div class="text-[9px] text-[#2f6e28] font-bold">⚡ +45% lebih cepat saat musim cocok</div>
                 </div>
                 <div class="rounded-lg bg-[#fffdf7] border border-[#e3d2b4] px-2 py-1.5">
                   <div class="text-[9px] text-[#856747] font-bold">🌱 Harga Bibit</div>
@@ -14138,6 +14186,383 @@
       const tAlmP = document.getElementById('almanac-tab-customers');
       if (tAlmP) tAlmP.addEventListener('click', () => { almanacActiveTab = 'customers'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
       // === END ALMANAC ===
+
+      // === COURIER AUTO-BELANJA BIBIT SYSTEM ===
+      let activeCourierAutoBuyStaffId = null;
+
+      function ensureCourierAutoBuy() {
+        if (!state.courierAutoBuy || typeof state.courierAutoBuy !== 'object') {
+          state.courierAutoBuy = {
+            enabled: false,
+            mode: 'smart', // 'smart' | 'season' | 'basic' | 'manual'
+            minStock: 2,
+            targetStock: 4,
+            minBalance: 500000,
+            selectedIds: ['anggrek_bulan', 'anggrek_ungu', 'matahari', 'hydrangea', 'mawar_pastel', 'lavender'],
+            lastRunDay: 0,
+            lastRunText: ''
+          };
+        }
+        const cfg = state.courierAutoBuy;
+        if (!Array.isArray(cfg.selectedIds)) cfg.selectedIds = ['anggrek_bulan', 'matahari', 'hydrangea', 'mawar_pastel', 'lavender'];
+        if (typeof cfg.minStock !== 'number') cfg.minStock = 2;
+        if (typeof cfg.targetStock !== 'number') cfg.targetStock = 4;
+        if (typeof cfg.minBalance !== 'number') cfg.minBalance = 500000;
+        if (!cfg.mode) cfg.mode = 'smart';
+        return cfg;
+      }
+
+      function hasHiredManagerDiscount() {
+        return Array.isArray(state.staff) && state.staff.some(s => s && s.hired && s.id !== 'fazri' && s.job === 'manager');
+      }
+
+      function getCourierSeedPrice(fl) {
+        const base = fl.seedPrice || Math.round((fl.baseSell || 120000) * 0.45);
+        return hasHiredManagerDiscount() ? Math.round(base * 0.85) : base;
+      }
+
+      function getSeedRecommendations() {
+        const seasonName = SEASONS[state.seasonIndex] ? SEASONS[state.seasonIndex].name : '';
+        const unlocked = [
+          ...BASE_FLOWERS,
+          ...FLOWER_LIST.filter(f => f.rare && (state.discoveredFusions || []).includes(f.id))
+        ];
+
+        // Determine top sellers from salesHistory
+        const maxSold = Math.max(0, ...unlocked.map(f => (state.salesHistory && state.salesHistory[f.id]) || 0));
+
+        // Active contract/order demand
+        const contractNeed = {};
+        (state.cityContracts || []).forEach(c => {
+          if (c && c.flowerId) contractNeed[c.flowerId] = (contractNeed[c.flowerId] || 0) + (c.qty || 1);
+        });
+        (state.dailyOrders || []).forEach(o => {
+          if (o && o.flowerId && !o.completed && !o.done) contractNeed[o.flowerId] = (contractNeed[o.flowerId] || 0) + (o.qty || 1);
+        });
+
+        // Parents needed for undiscovered fusion recipes
+        const fusionParentNeed = new Set();
+        if (typeof FUSION_RECIPES !== 'undefined') {
+          FUSION_RECIPES.forEach(r => {
+            if ((state.discoveredFusions || []).includes(r.result)) return;
+            r.parents.forEach(pid => {
+              const pFl = FLOWERS[pid];
+              if (pFl && (!pFl.rare || (state.discoveredFusions || []).includes(pid))) {
+                fusionParentNeed.add(pid);
+              }
+            });
+          });
+        }
+
+        const list = unlocked.map(fl => {
+          const sold = (state.salesHistory && state.salesHistory[fl.id]) || 0;
+          const isSeason = Array.isArray(fl.bestSeasons) && fl.bestSeasons.includes(seasonName);
+          const isBestSeller = sold > 0 && (sold >= 3 || sold >= maxSold * 0.6);
+          const isContract = (contractNeed[fl.id] || 0) > 0;
+          const isFusion = fusionParentNeed.has(fl.id);
+          const curSeeds = (state.seeds && state.seeds[fl.id]) || 0;
+          const curStock = (state.stock || []).filter(s => s && s.flowerId === fl.id).length;
+
+          let score = 0;
+          const tags = [];
+          if (isBestSeller) { score += 35 + Math.min(20, sold * 2); tags.push({ icon: '🔥', label: `Laris (${sold})`, cls: 'bg-[#ffe8db] text-[#9e3608] border-[#f0b492]' }); }
+          if (isSeason) { score += 30; tags.push({ icon: '🌤️', label: 'Musim +45%', cls: 'bg-[#dff5d8] text-[#1f5918] border-[#8ec484]' }); }
+          if (isContract) { score += 28; tags.push({ icon: '📋', label: 'Kontrak', cls: 'bg-[#e0efff] text-[#194a85] border-[#9bc2f0]' }); }
+          if (isFusion) { score += 20; tags.push({ icon: '🧬', label: 'Bahan Fusion', cls: 'bg-[#efe6fc] text-[#543285] border-[#c9b2e8]' }); }
+          if (curSeeds === 0 && curStock === 0) score += 12;
+
+          return {
+            fl, sold, isSeason, isBestSeller, isContract, isFusion,
+            curSeeds, curStock, score, tags,
+            price: getCourierSeedPrice(fl)
+          };
+        });
+
+        list.sort((a, b) => b.score - a.score || b.sold - a.sold || a.fl.seedPrice - b.fl.seedPrice);
+        return list;
+      }
+
+      function executeCourierAutoBuy(isManualTrigger = false) {
+        const cfg = ensureCourierAutoBuy();
+        if (!hasHiredCourierStaff()) {
+          if (isManualTrigger) showToast('Rekrut & tugaskan staf Kurir & Promo dulu ya!');
+          return { boughtTotal: 0, spent: 0, summary: '' };
+        }
+
+        const recs = getSeedRecommendations();
+        let candidates = [];
+        if (cfg.mode === 'season') {
+          candidates = recs.filter(r => r.isSeason);
+          if (!candidates.length) candidates = recs.slice(0, 5);
+        } else if (cfg.mode === 'basic') {
+          candidates = recs.filter(r => !r.fl.rare);
+        } else if (cfg.mode === 'manual') {
+          const selSet = new Set(cfg.selectedIds || []);
+          candidates = recs.filter(r => selSet.has(r.fl.id));
+        } else {
+          // 'smart' recommendation mode: top recommended + low-stock basic fusion flowers
+          const selSet = new Set(recs.slice(0, 6).map(r => r.fl.id));
+          recs.forEach(r => { if (r.isContract || (r.isBestSeller && r.isSeason)) selSet.add(r.fl.id); });
+          candidates = recs.filter(r => selSet.has(r.fl.id));
+        }
+
+        let boughtTotal = 0;
+        let spent = 0;
+        const details = [];
+        let blockedByBudget = false;
+
+        for (const item of candidates) {
+          const curSeeds = (state.seeds && state.seeds[item.fl.id]) || 0;
+          if (curSeeds >= cfg.minStock) continue;
+          const need = Math.max(0, cfg.targetStock - curSeeds);
+          let boughtForThis = 0;
+          for (let i = 0; i < need; i++) {
+            if (state.money - item.price < cfg.minBalance) {
+              blockedByBudget = true;
+              break;
+            }
+            state.money -= item.price;
+            state.seeds[item.fl.id] = (state.seeds[item.fl.id] || 0) + 1;
+            spent += item.price;
+            boughtTotal++;
+            boughtForThis++;
+          }
+          if (boughtForThis > 0) details.push(`${boughtForThis}× ${item.fl.short}`);
+          if (blockedByBudget) break;
+        }
+
+        const discTxt = hasHiredManagerDiscount() ? ' (Diskon -15%)' : '';
+        if (boughtTotal > 0) {
+          if (state.dailyStats) state.dailyStats.expense = (state.dailyStats.expense || 0) + spent;
+          if (state.monthlyFinance) state.monthlyFinance.expense = (state.monthlyFinance.expense || 0) + spent;
+          const summary = `Hari ${state.day}: Beli ${details.join(', ')} (${fmtRp(spent)})${discTxt}`;
+          cfg.lastRunDay = state.day;
+          cfg.lastRunText = summary;
+          AudioFX.playCash();
+          showToast(`🛵 Kurir belanja bibit: ${details.join(', ')} (-${fmtRp(spent)})${discTxt}`);
+          updateHUD();
+          saveGame();
+          return { boughtTotal, spent, summary };
+        }
+
+        const reason = blockedByBudget
+          ? `Hari ${state.day}: Tertahan batas aman saldo (${fmtRp(cfg.minBalance)})`
+          : `Hari ${state.day}: Semua stok bibit pilihan masih aman (≥${cfg.minStock})`;
+        cfg.lastRunDay = state.day;
+        cfg.lastRunText = reason;
+        if (isManualTrigger) showToast(`🛵 ${reason}`);
+        saveGame();
+        return { boughtTotal: 0, spent: 0, summary: reason };
+      }
+
+      function tickCourierAutoBuyNewDay() {
+        const cfg = ensureCourierAutoBuy();
+        if (!cfg.enabled || !hasHiredCourierStaff()) return;
+        executeCourierAutoBuy(false);
+      }
+
+      function openCourierAutoBuyModal(staffId = null) {
+        const cfg = ensureCourierAutoBuy();
+        if (staffId) activeCourierAutoBuyStaffId = staffId;
+        const stObj = (state.staff || []).find(s => s && s.hired && s.id === activeCourierAutoBuyStaffId)
+          || (state.staff || []).find(s => s && s.hired && s.id !== 'fazri' && s.job === 'courier')
+          || null;
+        const def = stObj ? STAFF_ROSTER.find(d => d.id === stObj.id) : null;
+        const titleEl = document.getElementById('courier-autobuy-title');
+        if (titleEl) titleEl.textContent = def ? `🛵 Auto-Belanja (${def.name})` : '🛵 Auto-Belanja Bibit';
+        const pillEl = document.getElementById('courier-autobuy-status-pill');
+        if (pillEl) {
+          pillEl.textContent = cfg.enabled ? 'ON' : 'OFF';
+          pillEl.className = cfg.enabled
+            ? 'px-2 py-0.5 rounded-full bg-[#dff5d8] text-[#1f5918] text-[10px] font-black shrink-0'
+            : 'px-2 py-0.5 rounded-full bg-[#e8dcc8] text-[#6e5236] text-[10px] font-black shrink-0';
+        }
+        renderCourierAutoBuyModal(def);
+        const modal = document.getElementById('courier-autobuy-modal');
+        if (modal) modal.classList.remove('hidden');
+      }
+
+      function renderCourierAutoBuyModal(staffDef) {
+        const body = document.getElementById('courier-autobuy-body');
+        if (!body) return;
+        const cfg = ensureCourierAutoBuy();
+        const hasMgr = hasHiredManagerDiscount();
+        const recs = getSeedRecommendations();
+        const selSet = new Set(cfg.selectedIds || []);
+        const seasonName = SEASONS[state.seasonIndex] ? SEASONS[state.seasonIndex].name : '';
+
+        const modeButtons = [
+          { id: 'smart', label: '🌟 Rekomendasi' },
+          { id: 'season', label: `🌤️ ${seasonName}` },
+          { id: 'basic', label: '📦 Semua Dasar' },
+          { id: 'manual', label: '✋ Pilih Manual' }
+        ].map(m => `
+          <button type="button" data-ab-mode="${m.id}" class="cozy-btn py-1.5 px-2 rounded-lg text-[10px] font-black border ${
+            cfg.mode === m.id ? 'bg-[#2563eb] text-white border-[#1d4ed8]' : 'bg-[#fffdf7] text-[#4e3824] border-[#d6bc92]'
+          }">${m.label}</button>
+        `).join('');
+
+        const budgetOpts = [250000, 500000, 1000000, 2000000].map(val => `
+          <button type="button" data-ab-budget="${val}" class="cozy-btn py-1 px-1.5 rounded-lg text-[10px] font-black border ${
+            cfg.minBalance === val ? 'bg-[#4f9a44] text-white border-[#2e6326]' : 'bg-[#fffdf7] text-[#5e4228] border-[#d6bc92]'
+          }">${val >= 1000000 ? `${val/1000000}jt` : `${val/1000}rb`}</button>
+        `).join('');
+
+        const recRows = recs.map(r => {
+          const isChecked = selSet.has(r.fl.id);
+          const willAuto = cfg.mode === 'manual'
+            ? isChecked
+            : (cfg.mode === 'season' ? r.isSeason : (cfg.mode === 'basic' ? !r.fl.rare : recs.slice(0, 6).some(x => x.fl.id === r.fl.id) || r.isContract || (r.isBestSeller && r.isSeason)));
+          const badgeHtml = r.tags.slice(0, 2).map(t => `<span class="text-[9px] font-bold px-1 py-0.5 rounded border ${t.cls}">${t.icon} ${t.label}</span>`).join('');
+          return `
+            <div class="rounded-xl border ${willAuto ? 'border-[#8ab5e8] bg-[#f4f9ff]' : 'border-[#e0cfa9] bg-[#fffdf7]'} px-2.5 py-2 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <img src="${SPRITE_DATA[r.fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-8 w-8 object-contain shrink-0" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1 flex-wrap">
+                    <span class="font-black text-[11px] text-[#3e2b1d]">${r.fl.short}</span>
+                    ${r.fl.rare ? '<span class="text-[8px] font-black px-1 py-0.5 rounded bg-[#efe2ff] text-[#6a2ca8]">Hibrida</span>' : ''}
+                    ${badgeHtml}
+                  </div>
+                  <div class="text-[10px] text-[#6f523b]">Bibit: <b>${r.curSeeds}</b> • Stok: ${r.curStock} • <b>${fmtRp(r.price)}</b></div>
+                </div>
+              </div>
+              <button type="button" data-ab-toggle="${r.fl.id}" class="cozy-btn px-2 py-1 rounded-lg text-[10px] font-black border shrink-0 ${
+                cfg.mode === 'manual'
+                  ? (isChecked ? 'bg-[#2563eb] text-white border-[#1d4ed8]' : 'bg-[#f4ebda] text-[#755a3f] border-[#d4be98]')
+                  : (willAuto ? 'bg-[#dff5d8] text-[#1f5918] border-[#8ec484]' : 'bg-[#f4ebda] text-[#755a3f] border-[#d4be98]')
+              }">${cfg.mode === 'manual' ? (isChecked ? '✓ Pilih' : '+ Pilih') : (willAuto ? 'Auto' : 'Skip')}</button>
+            </div>
+          `;
+        }).join('');
+
+        body.innerHTML = `
+          <!-- Header Toggle Card -->
+          <div class="rounded-xl border-2 ${cfg.enabled ? 'border-[#5ea856] bg-[#eef9eb]' : 'border-[#d6bc92] bg-[#fffaf0]'} p-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              ${staffDef ? `<img src="${SPRITE_DATA[staffDef.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-10 w-auto object-contain shrink-0" />` : '<span class="text-2xl">🛵</span>'}
+              <div class="min-w-0">
+                <div class="font-black text-xs text-[#2d1e12]">Auto-Belanja Tiap Pagi</div>
+                <div class="text-[10px] text-[#5e442c]">${hasMgr ? '✅ Bonus Manajer aktif: <b>Diskon -15%</b>!' : 'Rekrut Manajer Toko untuk <b>Diskon -15%</b>.'}</div>
+              </div>
+            </div>
+            <button type="button" id="btn-ab-power" class="cozy-btn px-3 py-1.5 rounded-xl text-xs font-black border-2 shrink-0 ${
+              cfg.enabled ? 'bg-[#4f9a44] border-[#2e6326] text-white' : 'bg-[#e6d5b8] border-[#b89f78] text-[#5e442c]'
+            }">${cfg.enabled ? 'AKTIF' : 'NONAKTIF'}</button>
+          </div>
+
+          <!-- Threshold & Budget Settings -->
+          <div class="rounded-xl border border-[#dfc396] bg-[#fffdf7] p-2.5 space-y-2">
+            <div class="grid grid-cols-2 gap-2">
+              <div class="bg-[#faf1df] rounded-lg p-2 border border-[#e6d3b3]">
+                <div class="text-[9px] font-black text-[#7a5229] mb-1">Beli saat bibit &lt;</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" id="btn-ab-min-dec" class="cozy-btn w-6 h-6 rounded bg-white border border-[#c8a97e] font-black text-xs">−</button>
+                  <span class="font-black text-xs text-[#3e2b1d]">${cfg.minStock} bibit</span>
+                  <button type="button" id="btn-ab-min-inc" class="cozy-btn w-6 h-6 rounded bg-white border border-[#c8a97e] font-black text-xs">+</button>
+                </div>
+              </div>
+              <div class="bg-[#faf1df] rounded-lg p-2 border border-[#e6d3b3]">
+                <div class="text-[9px] font-black text-[#7a5229] mb-1">Isi sampai target</div>
+                <div class="flex items-center justify-between gap-1">
+                  <button type="button" id="btn-ab-tgt-dec" class="cozy-btn w-6 h-6 rounded bg-white border border-[#c8a97e] font-black text-xs">−</button>
+                  <span class="font-black text-xs text-[#3e2b1d]">${cfg.targetStock} bibit</span>
+                  <button type="button" id="btn-ab-tgt-inc" class="cozy-btn w-6 h-6 rounded bg-white border border-[#c8a97e] font-black text-xs">+</button>
+                </div>
+              </div>
+            </div>
+            <div>
+              <div class="text-[9px] font-black text-[#7a5229] mb-1">🛡️ Batas aman saldo (tidak belanja jika kas di bawah ini)</div>
+              <div class="grid grid-cols-4 gap-1.5">${budgetOpts}</div>
+            </div>
+            <div>
+              <div class="text-[9px] font-black text-[#7a5229] mb-1">🎯 Mode Pilihan Bibit</div>
+              <div class="grid grid-cols-2 gap-1.5">${modeButtons}</div>
+            </div>
+          </div>
+
+          <!-- Execute Now Button + Last Run Log -->
+          <div class="space-y-1">
+            <button type="button" id="btn-ab-run-now" class="cozy-btn kairo-btn-green w-full py-2.5 rounded-xl text-xs font-black text-white">🛒 Jalankan Belanja Bibit Sekarang</button>
+            ${cfg.lastRunText ? `<div class="text-[10px] text-[#6b4f35] text-center">${cfg.lastRunText}</div>` : ''}
+          </div>
+
+          <!-- Smart Recommendation List -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-black uppercase tracking-wider text-[#7a4b1e]">📊 Rekomendasi &amp; Daftar Bibit</span>
+              <span class="text-[9px] font-bold text-[#2f6e28]">Urut dari terlaris &amp; musim</span>
+            </div>
+            <div class="space-y-1.5">${recRows}</div>
+          </div>
+        `;
+
+        const powerBtn = body.querySelector('#btn-ab-power');
+        if (powerBtn) powerBtn.addEventListener('click', () => {
+          cfg.enabled = !cfg.enabled;
+          AudioFX.playPlant();
+          saveGame();
+          openCourierAutoBuyModal(activeCourierAutoBuyStaffId);
+        });
+
+        body.querySelector('#btn-ab-min-dec')?.addEventListener('click', () => {
+          cfg.minStock = Math.max(1, cfg.minStock - 1);
+          saveGame(); renderCourierAutoBuyModal(staffDef);
+        });
+        body.querySelector('#btn-ab-min-inc')?.addEventListener('click', () => {
+          cfg.minStock = Math.min(6, cfg.minStock + 1);
+          if (cfg.targetStock <= cfg.minStock) cfg.targetStock = cfg.minStock + 1;
+          saveGame(); renderCourierAutoBuyModal(staffDef);
+        });
+        body.querySelector('#btn-ab-tgt-dec')?.addEventListener('click', () => {
+          cfg.targetStock = Math.max(cfg.minStock + 1, cfg.targetStock - 1);
+          saveGame(); renderCourierAutoBuyModal(staffDef);
+        });
+        body.querySelector('#btn-ab-tgt-inc')?.addEventListener('click', () => {
+          cfg.targetStock = Math.min(10, cfg.targetStock + 1);
+          saveGame(); renderCourierAutoBuyModal(staffDef);
+        });
+
+        body.querySelectorAll('[data-ab-budget]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            cfg.minBalance = parseInt(btn.getAttribute('data-ab-budget'), 10) || 500000;
+            AudioFX.playPlant();
+            saveGame(); renderCourierAutoBuyModal(staffDef);
+          });
+        });
+
+        body.querySelectorAll('[data-ab-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            cfg.mode = btn.getAttribute('data-ab-mode') || 'smart';
+            AudioFX.playPlant();
+            saveGame(); renderCourierAutoBuyModal(staffDef);
+          });
+        });
+
+        body.querySelectorAll('[data-ab-toggle]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const fid = btn.getAttribute('data-ab-toggle');
+            if (!fid) return;
+            cfg.mode = 'manual';
+            const idx = cfg.selectedIds.indexOf(fid);
+            if (idx >= 0) cfg.selectedIds.splice(idx, 1);
+            else cfg.selectedIds.push(fid);
+            AudioFX.playPlant();
+            saveGame(); renderCourierAutoBuyModal(staffDef);
+          });
+        });
+
+        body.querySelector('#btn-ab-run-now')?.addEventListener('click', () => {
+          executeCourierAutoBuy(true);
+          renderCourierAutoBuyModal(staffDef);
+        });
+      }
+
+      const btnCloseCourierAB = document.getElementById('btn-close-courier-autobuy');
+      if (btnCloseCourierAB) btnCloseCourierAB.addEventListener('click', () => {
+        document.getElementById('courier-autobuy-modal').classList.add('hidden');
+      });
+      // === END COURIER AUTO-BELANJA BIBIT ===
 
       // === MONTHLY PROFIT/LOSS & YEAR-END 12-MONTH BAR CHART ===
       let financeActiveTab = 'monthly';
@@ -14556,7 +14981,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-134955';
+      const APP_VERSION = '20261229-144234';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
