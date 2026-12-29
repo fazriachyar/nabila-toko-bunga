@@ -1918,11 +1918,22 @@
 
       let activeTrainingStaffId = null;
 
-      function openStaffModal() {
+      let staffModalTab = 'staff'; // 'staff' | 'synergy'
+      let staffCursorIdx = 0;
+
+      function openStaffModal(tab = null, jumpStaffId = null) {
         ensureStaffState();
+        if (tab === 'staff' || tab === 'synergy') staffModalTab = tab;
+        if (jumpStaffId) {
+          const jIdx = STAFF_ROSTER.findIndex(d => d.id === jumpStaffId);
+          if (jIdx >= 0) staffCursorIdx = jIdx;
+        }
+        if (staffCursorIdx < 0 || staffCursorIdx >= STAFF_ROSTER.length) staffCursorIdx = 0;
+
         const salary = getTotalMonthlySalary();
         const sBuff = getStaffBuffs();
         const hiredCount = state.staff.filter(s => s.hired).length;
+        const activeSyns = sBuff.activeSynergies || [];
 
         const salPill = document.getElementById('staff-salary-pill');
         if (salPill) salPill.textContent = `Gaji: ${fmtRp(salary)}/bln`;
@@ -1941,177 +1952,293 @@
         const body = document.getElementById('staff-modal-body');
         body.innerHTML = '';
 
-        // Team Synergy Showcase Card
-        const activeSyns = sBuff.activeSynergies || [];
-        const hiredSet = new Set(state.staff.filter(s => s.hired).map(s => s.id));
-        const synBox = document.createElement('div');
-        synBox.className = 'rounded-2xl p-3 border-2 border-[#e0b868] bg-gradient-to-br from-[#fff9e6] to-[#fff1cc] space-y-2';
-        synBox.innerHTML = `
-          <div class="flex items-center justify-between gap-2">
-            <span class="font-black text-xs text-[#6b3b0a]">✨ Sinergi Tim Staf (${activeSyns.length}/${STAFF_SYNERGIES.length} Aktif)</span>
-            <span class="text-[10px] font-bold text-[#9c621c]">Rekrut pasangan staf untuk buff ekstra!</span>
+        // Top Segmented Tab Bar: [👥 Staf & Training] | [✨ Sinergi Tim (x/8)]
+        const tabBar = document.createElement('div');
+        tabBar.className = 'grid grid-cols-2 gap-1.5 bg-[#f0e0c4] p-1 rounded-xl border-2 border-[#d1b184]';
+        tabBar.innerHTML = `
+          <button type="button" data-staff-tab="staff" class="cozy-btn py-1.5 px-2 rounded-lg text-xs font-black transition-colors ${
+            staffModalTab === 'staff' ? 'bg-[#4f9a44] text-white border border-[#2e6326] shadow-sm' : 'bg-[#fffaf0] text-[#5e4228] border border-transparent'
+          }">👥 Staf &amp; Training</button>
+          <button type="button" data-staff-tab="synergy" class="cozy-btn py-1.5 px-2 rounded-lg text-xs font-black transition-colors ${
+            staffModalTab === 'synergy' ? 'bg-[#d98a1c] text-white border border-[#9c5d08] shadow-sm' : 'bg-[#fffaf0] text-[#5e4228] border border-transparent'
+          }">✨ Sinergi Tim (${activeSyns.length}/${STAFF_SYNERGIES.length})</button>
+        `;
+        tabBar.querySelectorAll('[data-staff-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            AudioFX.playPlant();
+            openStaffModal(btn.getAttribute('data-staff-tab'));
+          });
+        });
+        body.appendChild(tabBar);
+
+        // TAB 2: DEDICATED TEAM SYNERGY MENU
+        if (staffModalTab === 'synergy') {
+          const hiredSet = new Set(state.staff.filter(s => s.hired).map(s => s.id));
+          const synWrap = document.createElement('div');
+          synWrap.className = 'space-y-2';
+          synWrap.innerHTML = `
+            <div class="rounded-xl px-3 py-2 bg-[#fff6db] border border-[#e0b868] flex items-center justify-between gap-2 text-[11px]">
+              <span class="font-black text-[#6b3b0a]">✨ Sinergi Aktif: ${activeSyns.length}/${STAFF_SYNERGIES.length}</span>
+              <span class="font-bold text-[#9c621c]">Rekrut pasangan staf untuk buff ekstra!</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="syn-grid"></div>
+          `;
+          const grid = synWrap.querySelector('#syn-grid');
+          STAFF_SYNERGIES.forEach(syn => {
+            const isAct = activeSyns.some(a => a.id === syn.id);
+            const card = document.createElement('div');
+            card.className = `rounded-xl p-2.5 border-2 ${isAct ? 'bg-white border-[#6cb85c] shadow-sm' : 'bg-[#faf3e3] border-dashed border-[#d4be98]'}`;
+            const memberBtns = syn.members.map(mid => {
+              const md = STAFF_ROSTER.find(d => d.id === mid);
+              const nm = md ? md.name : mid;
+              const ok = hiredSet.has(mid);
+              return `<button type="button" data-jump-staff="${mid}" class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${
+                ok ? 'bg-[#4f9a44] border-[#2e6326] text-white' : 'bg-[#efe2ca] border-[#cbb18a] text-[#6e5236] hover:bg-[#e5d2b0]'
+              }">${ok ? '✓ ' : ''}${nm}</button>`;
+            }).join(' <span class="text-[#9c7b52] font-black">+</span> ');
+            card.innerHTML = `
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-black text-xs text-[#4a260a]">${syn.icon} ${syn.name}</span>
+                <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${isAct ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#efe4d0] text-[#8c6b43]'}">${isAct ? 'AKTIF' : 'TERKUNCI'}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 mt-1.5">${memberBtns}</div>
+              <div class="text-[10px] text-[#5e4228] mt-1.5 font-semibold">${syn.desc}</div>
+            `;
+            card.querySelectorAll('[data-jump-staff]').forEach(jb => {
+              jb.addEventListener('click', () => {
+                AudioFX.playPlant();
+                openStaffModal('staff', jb.getAttribute('data-jump-staff'));
+              });
+            });
+            grid.appendChild(card);
+          });
+          body.appendChild(synWrap);
+          document.getElementById('staff-modal').classList.remove('hidden');
+          return;
+        }
+
+        // TAB 1: KAIROSOFT SINGLE-EMPLOYEE PAGER CARD (◀ Staf 1/10 ▶)
+        const def = STAFF_ROSTER[staffCursorIdx];
+        const st = state.staff.find(x => x.id === def.id);
+        const mySalary = Math.round(def.baseSalary * (1 + (st.lv - 1) * 0.15));
+        const curJob = STAFF_JOBS[st.job || def.defaultJob || 'florist'] || STAFF_JOBS.florist;
+        const jobLv = (st.jobLevels && st.jobLevels[curJob.id]) ? st.jobLevels[curJob.id] : 1;
+        const nextXp = getStaffNextXp(st.lv || 1);
+        const xpPct = Math.min(100, Math.round(((st.xp || 0) / nextXp) * 100));
+
+        // Kairosoft Top Pager Bar: ◀  Pilih Staf 1/10  ▶
+        const pager = document.createElement('div');
+        pager.className = 'flex items-center justify-between gap-2 bg-[#f3e1c4] border-2 border-[#c8a378] rounded-xl px-2 py-1.5';
+        pager.innerHTML = `
+          <button type="button" id="btn-staff-prev" class="cozy-btn w-9 h-8 rounded-lg bg-[#fff8dc] hover:bg-[#ffebb3] border-2 border-[#b8863b] text-[#5c3706] font-black text-sm flex items-center justify-center shrink-0">◀</button>
+          <div class="flex flex-col items-center min-w-0 flex-1">
+            <div class="font-black text-xs text-[#4a260a] truncate">Pilih Staf ${staffCursorIdx + 1}/${STAFF_ROSTER.length}</div>
+            <div class="flex items-center gap-1 mt-0.5 flex-wrap justify-center">
+              ${STAFF_ROSTER.map((d, idx) => {
+                const sObj = state.staff.find(x => x.id === d.id);
+                const isCur = idx === staffCursorIdx;
+                const isH = sObj && sObj.hired;
+                return `<button type="button" data-dot-idx="${idx}" title="${d.name}" class="h-2 rounded-full transition-all ${
+                  isCur ? 'w-5 bg-[#4f9a44]' : (isH ? 'w-2 bg-[#c88f32]' : 'w-2 bg-[#d6c2a3]')
+                }"></button>`;
+              }).join('')}
+            </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            ${STAFF_SYNERGIES.map(syn => {
-              const isAct = activeSyns.some(a => a.id === syn.id);
-              const memberLabels = syn.members.map(mid => {
-                const md = STAFF_ROSTER.find(d => d.id === mid);
-                const nm = md ? md.name : mid;
-                return hiredSet.has(mid)
-                  ? `<span class="px-1.5 py-0.5 rounded bg-[#4f9a44] text-white font-bold">${nm}</span>`
-                  : `<span class="px-1.5 py-0.5 rounded bg-[#e8dcc8] text-[#7a6144]">${nm}</span>`;
-              }).join(' + ');
-              return `
-                <div class="rounded-xl p-2 border ${isAct ? 'bg-[#ffffff] border-[#6cb85c] shadow-sm' : 'bg-[#faf3e3]/80 border-dashed border-[#d4be98] opacity-85'}">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="font-black text-[11px] text-[#4a260a]">${syn.icon} ${syn.name}</span>
-                    <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${isAct ? 'bg-[#dcfce7] text-[#166534]' : 'bg-[#efe4d0] text-[#8c6b43]'}">${isAct ? 'AKTIF' : 'TERKUNCI'}</span>
-                  </div>
-                  <div class="flex flex-wrap items-center gap-1 text-[9px] mt-1">${memberLabels}</div>
-                  <div class="text-[10px] text-[#5e4228] mt-1">${syn.desc}</div>
+          <button type="button" id="btn-staff-next" class="cozy-btn w-9 h-8 rounded-lg bg-[#fff8dc] hover:bg-[#ffebb3] border-2 border-[#b8863b] text-[#5c3706] font-black text-sm flex items-center justify-center shrink-0">▶</button>
+        `;
+        pager.querySelector('#btn-staff-prev').addEventListener('click', () => {
+          AudioFX.playPlant();
+          staffCursorIdx = (staffCursorIdx - 1 + STAFF_ROSTER.length) % STAFF_ROSTER.length;
+          openStaffModal('staff');
+        });
+        pager.querySelector('#btn-staff-next').addEventListener('click', () => {
+          AudioFX.playPlant();
+          staffCursorIdx = (staffCursorIdx + 1) % STAFF_ROSTER.length;
+          openStaffModal('staff');
+        });
+        pager.querySelectorAll('[data-dot-idx]').forEach(dot => {
+          dot.addEventListener('click', () => {
+            AudioFX.playPlant();
+            staffCursorIdx = parseInt(dot.getAttribute('data-dot-idx'), 10) || 0;
+            openStaffModal('staff');
+          });
+        });
+        body.appendChild(pager);
+
+        // Kairosoft Employee Sheet Card (Name & Salary Header + 2-Column Portrait/Power & Stats)
+        const statRow = (icon, label, val, col) => {
+          const pct = Math.min(100, Math.round((val / 35) * 100));
+          return `
+            <div class="flex items-center gap-1.5 text-[11px]">
+              <span class="w-16 font-bold text-[#5e4228] shrink-0">${icon} ${label}</span>
+              <div class="flex-1 h-2 rounded-full bg-[#ebdcc2] overflow-hidden border border-[#d9c4a1]">
+                <div class="h-full rounded-full ${col}" style="width:${pct}%"></div>
+              </div>
+              <span class="w-6 text-right font-black text-[#4a260a]">${val}</span>
+            </div>
+          `;
+        };
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3 border-2 space-y-2.5 ${
+          st.hired ? 'bg-[#fffdf7] border-[#c8a378]' : 'bg-[#f6efe0] border-dashed border-[#c4a77d]'
+        }`;
+
+        const jobSelectorHtml = (st.hired && def.id !== 'fazri') ? `
+          <div class="pt-2 border-t border-[#ebd9bc]">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[10px] font-black text-[#6b421c]">🔄 Ganti Job (Sprite &amp; Tugas)</span>
+              <span class="text-[9px] font-bold text-[#8a6845]">Job aktif: ${curJob.name} Lv.${jobLv}</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1">
+              ${STAFF_JOB_LIST.map(j => {
+                const activeJ = j.id === curJob.id;
+                const jL = (st.jobLevels && st.jobLevels[j.id]) ? st.jobLevels[j.id] : 1;
+                return `<button data-setjob="${j.id}" type="button" class="cozy-btn px-1 py-1 rounded-lg text-[9px] font-black border flex flex-col items-center leading-tight ${
+                  activeJ ? 'bg-[#4f9a44] border-[#2e6326] text-white' : 'bg-[#fff6e0] border-[#d6b68a] text-[#5c3706]'
+                }"><span class="text-xs">${j.icon}</span><span class="truncate w-full text-center">${j.name.split(' ')[0]}</span><span class="text-[8px] opacity-85">Lv.${jL}</span></button>`;
+              }).join('')}
+            </div>
+          </div>
+        ` : '';
+
+        card.innerHTML = `
+          <!-- Name & Salary Row (Game Dev Story Style) -->
+          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[#ebd9bc]">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="font-black text-sm text-[#3a2210] truncate">${def.name}</span>
+              <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black ${st.hired ? 'bg-[#dff2da] text-[#226126]' : 'bg-[#e8dcc8] text-[#7a6144]'}">${st.hired ? '✓ Aktif' : 'Belum Direkrut'}</span>
+            </div>
+            <div class="text-[11px] font-extrabold text-[#8a5d2e] shrink-0">Gaji: ${fmtRp(mySalary)}/bln</div>
+          </div>
+
+          <!-- 2-Column Kairosoft Layout: Left Portrait+Job+EXP | Right Stat Block -->
+          <div class="grid grid-cols-12 gap-2.5 items-center">
+            <div class="col-span-5 bg-[#faf1df] border-2 border-[#dec49b] rounded-xl p-2 flex flex-col items-center text-center gap-1">
+              <div class="w-full flex items-center justify-between gap-1 text-[9px] font-black">
+                <span class="px-1.5 py-0.5 rounded text-white truncate" style="background:${curJob.badgeBg}">${def.id === 'fazri' ? 'Partner' : curJob.name.split(' ')[0]}</span>
+                <span class="px-1.5 py-0.5 rounded bg-[#ffe8a3] text-[#6b3b0a] shrink-0">Lv.${st.lv}</span>
+              </div>
+              <div class="relative w-16 h-16 flex items-center justify-center my-0.5">
+                <img src="${SPRITE_DATA[def.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-16 w-auto object-contain" style="${def.hue ? `filter:hue-rotate(${def.hue}deg)` : ''}" alt="${def.name}" />
+                <span class="absolute -bottom-0.5 -right-0.5 text-xs bg-white rounded-full px-1 shadow border border-[#e2c693]">${curJob.icon}</span>
+              </div>
+              <div class="w-full space-y-0.5">
+                <div class="flex items-center justify-between text-[8px] font-black text-[#7a4b16]">
+                  <span>EXP</span>
+                  <span>${st.xp || 0}/${nextXp}</span>
                 </div>
-              `;
-            }).join('')}
+                <div class="w-full h-2 rounded-full bg-[#e6d5b8] overflow-hidden border border-[#cbb18a]">
+                  <div class="h-full bg-[#f59e0b]" style="width:${xpPct}%"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-span-7 space-y-1.5">
+              ${statRow('⚡', 'Cepat', st.speed, 'bg-[#3b82f6]')}
+              ${statRow('💐', 'Estetika', st.estetika, 'bg-[#ec4899]')}
+              ${statRow('😊', 'Ramah', st.ramah, 'bg-[#22c55e]')}
+              <div class="pt-1 border-t border-[#f0e0c4] text-[10px] text-[#6f523b] leading-snug">
+                ${def.id === 'fazri' ? def.perkDesc : curJob.desc}
+              </div>
+            </div>
+          </div>
+
+          ${jobSelectorHtml}
+
+          <!-- Bottom Primary Action Button (Level Up / Training or Hire!) -->
+          <div class="pt-1">
+            ${st.hired
+              ? `<button data-train="${def.id}" type="button" class="cozy-btn w-full py-2.5 rounded-xl bg-[#ffebad] hover:bg-[#ffe082] border-2 border-[#c99528] text-[#5c3706] text-xs font-black">🎓 Latih / Training ${def.name} (💡 RP: ${state.rp})</button>`
+              : `<button data-hire="${def.id}" type="button" class="cozy-btn kairo-btn-green w-full py-2.5 rounded-xl text-xs font-black text-white">🤝 Rekrut ${def.name} — ${fmtRp(def.hireCost)}</button>`
+            }
           </div>
         `;
-        body.appendChild(synBox);
 
-        STAFF_ROSTER.forEach(def => {
-          const st = state.staff.find(x => x.id === def.id);
-          const mySalary = Math.round(def.baseSalary * (1 + (st.lv - 1) * 0.15));
-          const curJob = STAFF_JOBS[st.job || def.defaultJob || 'florist'] || STAFF_JOBS.florist;
-          const jobLv = (st.jobLevels && st.jobLevels[curJob.id]) ? st.jobLevels[curJob.id] : 1;
-          const nextXp = getStaffNextXp(st.lv || 1);
-          const xpPct = Math.min(100, Math.round(((st.xp || 0) / nextXp) * 100));
-
-          const card = document.createElement('div');
-          card.className = `rounded-2xl p-3 border-2 space-y-2 ${
-            st.hired ? 'bg-[#fffdf7] border-[#c8a378]' : 'bg-[#f6efe0] border-dashed border-[#c4a77d]'
-          }`;
-
-          const statBar = (icon, label, val, col) => {
-            const pct = Math.min(100, Math.round((val / 35) * 100));
-            return `
-              <div class="flex items-center gap-1.5 text-[10px]">
-                <span class="w-16 font-bold text-[#5e4228] shrink-0">${icon} ${label}</span>
-                <div class="flex-1 h-2 rounded-full bg-[#ebdcc2] overflow-hidden">
-                  <div class="h-full rounded-full ${col}" style="width:${pct}%"></div>
-                </div>
-                <span class="w-5 text-right font-black text-[#4a260a]">${val}</span>
-              </div>
-            `;
-          };
-
-          const jobSelectorHtml = (st.hired && def.id !== 'fazri') ? `
-            <div class="pt-1 border-t border-[#ebd9bc]">
-              <div class="text-[10px] font-black text-[#6b421c] mb-1">🔄 Ganti Job (Sprite &amp; Tugas Berubah):</div>
-              <div class="flex flex-wrap gap-1">
-                ${STAFF_JOB_LIST.map(j => {
-                  const activeJ = j.id === curJob.id;
-                  const jL = (st.jobLevels && st.jobLevels[j.id]) ? st.jobLevels[j.id] : 1;
-                  return `<button data-setjob="${j.id}" type="button" class="cozy-btn px-2 py-1 rounded-lg text-[10px] font-black border ${
-                    activeJ ? 'bg-[#4f9a44] border-[#2e6326] text-white' : 'bg-[#fff6e0] border-[#d6b68a] text-[#5c3706]'
-                  }">${j.icon} ${j.name.split(' ')[0]} <span class="opacity-80">Lv.${jL}</span></button>`;
-                }).join('')}
-              </div>
-            </div>
-          ` : '';
-
-          card.innerHTML = `
-            <div class="flex items-center justify-between gap-2.5">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-12 h-12 rounded-xl bg-[#f7ebd4] border-2 border-[#d6b68a] flex items-center justify-center shrink-0 relative">
-                  <img src="${SPRITE_DATA[def.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-11 w-auto object-contain" style="${def.hue ? `filter:hue-rotate(${def.hue}deg)` : ''}" alt="${def.name}" />
-                  <span class="absolute -bottom-1 -right-1 text-[11px] bg-white rounded-full px-0.5 shadow">${curJob.icon}</span>
-                </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="font-black text-xs text-[#4a260a]">${def.name}</span>
-                    <span class="px-1.5 py-0.5 rounded-full text-[9px] font-black text-white" style="background:${curJob.badgeBg}">${def.id === 'fazri' ? def.role : `${curJob.name} Lv.${jobLv}`}</span>
-                    <span class="px-1.5 py-0.5 rounded-full bg-[#ffe8a3] text-[#6b3b0a] text-[9px] font-black">Lv.${st.lv}</span>
-                  </div>
-                  <div class="text-[10px] text-[#6f523b] mt-0.5">${def.id === 'fazri' ? def.perkDesc : curJob.desc}</div>
-                  <div class="text-[10px] font-bold text-[#8a5d2e]">Gaji: ${fmtRp(mySalary)}/bln</div>
-                </div>
-              </div>
-              <div class="shrink-0">
-                ${st.hired
-                  ? `<button data-train="${def.id}" type="button" class="cozy-btn px-2.5 py-1.5 rounded-xl bg-[#fff0bd] border-2 border-[#c99528] text-[#5c3706] text-[10px] font-black">🎓 Latih</button>`
-                  : `<button data-hire="${def.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Rekrut<br/>${fmtRp(def.hireCost)}</button>`
-                }
-              </div>
-            </div>
-            ${st.hired ? `
-              <div class="space-y-1">
-                <div class="flex items-center gap-1.5 text-[10px]">
-                  <span class="w-16 font-bold text-[#6b3b0a] shrink-0">⭐ EXP</span>
-                  <div class="flex-1 h-2 rounded-full bg-[#ebdcc2] overflow-hidden">
-                    <div class="h-full rounded-full bg-[#f59e0b]" style="width:${xpPct}%"></div>
-                  </div>
-                  <span class="w-10 text-right font-black text-[#6b3b0a]">${st.xp || 0}/${nextXp}</span>
-                </div>
-                ${statBar('⚡', 'Cepat', st.speed, 'bg-[#3b82f6]')}
-                ${statBar('💐', 'Estetika', st.estetika, 'bg-[#ec4899]')}
-                ${statBar('😊', 'Ramah', st.ramah, 'bg-[#22c55e]')}
-              </div>
-              ${jobSelectorHtml}
-            ` : ''}
-          `;
-
-          const hireBtn = card.querySelector('[data-hire]');
-          if (hireBtn) {
-            hireBtn.addEventListener('click', () => {
-              if (state.money < def.hireCost) { showToast(`Uang belum cukup! Butuh ${fmtRp(def.hireCost)}.`); return; }
-              state.money -= def.hireCost;
-              st.hired = true;
-              st.job = def.defaultJob || 'florist';
-              AudioFX.playCash();
-              showToast(`🎉 ${def.name} resmi bergabung sebagai ${STAFF_JOBS[st.job].name}!`);
-              updateHUD(); saveGame(); openStaffModal();
-            });
-          }
-          const trainBtn = card.querySelector('[data-train]');
-          if (trainBtn) {
-            trainBtn.addEventListener('click', () => {
-              activeTrainingStaffId = def.id;
-              openStaffTrainingPicker(def.id);
-            });
-          }
-          card.querySelectorAll('[data-setjob]').forEach(btn => {
-            btn.addEventListener('click', () => {
-              const newJob = btn.getAttribute('data-setjob');
-              if (!STAFF_JOBS[newJob] || st.job === newJob) return;
-              st.job = newJob;
-              st.claimedPotId = null;
-              st.claimedCustId = null;
-              st.waypoints = [];
-              st.timer = 0;
-              if (!st.jobLevels) st.jobLevels = {};
-              if (!st.jobLevels[newJob]) st.jobLevels[newJob] = 1;
-              AudioFX.playPlant();
-              showToast(`🔄 ${def.name} berganti job menjadi ${STAFF_JOBS[newJob].icon} ${STAFF_JOBS[newJob].name}!`);
-              updateHUD(); saveGame(); openStaffModal();
-            });
+        const hireBtn = card.querySelector('[data-hire]');
+        if (hireBtn) {
+          hireBtn.addEventListener('click', () => {
+            if (state.money < def.hireCost) { showToast(`Uang belum cukup! Butuh ${fmtRp(def.hireCost)}.`); return; }
+            state.money -= def.hireCost;
+            st.hired = true;
+            st.job = def.defaultJob || 'florist';
+            AudioFX.playCash();
+            showToast(`🎉 ${def.name} resmi bergabung sebagai ${STAFF_JOBS[st.job].name}!`);
+            updateHUD(); saveGame(); openStaffModal('staff');
           });
-
-          body.appendChild(card);
+        }
+        const trainBtn = card.querySelector('[data-train]');
+        if (trainBtn) {
+          trainBtn.addEventListener('click', () => {
+            activeTrainingStaffId = def.id;
+            openStaffTrainingPicker(def.id);
+          });
+        }
+        card.querySelectorAll('[data-setjob]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const newJob = btn.getAttribute('data-setjob');
+            if (!STAFF_JOBS[newJob] || st.job === newJob) return;
+            st.job = newJob;
+            st.claimedPotId = null;
+            st.claimedCustId = null;
+            st.waypoints = [];
+            st.timer = 0;
+            if (!st.jobLevels) st.jobLevels = {};
+            if (!st.jobLevels[newJob]) st.jobLevels[newJob] = 1;
+            AudioFX.playPlant();
+            showToast(`🔄 ${def.name} berganti job menjadi ${STAFF_JOBS[newJob].icon} ${STAFF_JOBS[newJob].name}!`);
+            updateHUD(); saveGame(); openStaffModal('staff');
+          });
         });
 
+        body.appendChild(card);
         document.getElementById('staff-modal').classList.remove('hidden');
       }
 
       function openStaffTrainingPicker(staffId) {
+        const hiredList = STAFF_ROSTER.filter(d => {
+          const s = state.staff.find(x => x.id === d.id);
+          return s && s.hired;
+        });
         const def = STAFF_ROSTER.find(d => d.id === staffId);
         const st = state.staff.find(x => x.id === staffId);
         if (!def || !st) return;
+        const rIdx = STAFF_ROSTER.findIndex(d => d.id === staffId);
+        if (rIdx >= 0) staffCursorIdx = rIdx;
+        const hIdx = Math.max(0, hiredList.findIndex(d => d.id === staffId));
+
         const body = document.getElementById('staff-modal-body');
         body.innerHTML = `
-          <div class="flex items-center justify-between pb-1">
-            <span class="font-black text-xs text-[#4a260a]">🎓 Latih ${def.name} (Lv.${st.lv})</span>
-            <button id="btn-back-staff" type="button" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#f3e7d4] border border-[#c8a378] text-[10px] font-black">← Kembali</button>
+          <div class="flex items-center justify-between gap-2 bg-[#f3e1c4] border-2 border-[#c8a378] rounded-xl px-2 py-1.5">
+            <button id="btn-train-prev" type="button" class="cozy-btn w-8 h-8 rounded-lg bg-[#fff8dc] border-2 border-[#b8863b] text-[#5c3706] font-black text-xs shrink-0">◀</button>
+            <div class="flex items-center gap-2 min-w-0 flex-1 justify-center">
+              <img src="${SPRITE_DATA[def.sprite] || SPRITE_DATA.fazri_idle}" class="pixel-img h-8 w-auto object-contain shrink-0" alt="${def.name}" />
+              <div class="min-w-0">
+                <div class="font-black text-xs text-[#4a260a] truncate">🎓 Latih ${def.name} (Lv.${st.lv})</div>
+                <div class="text-[9px] font-bold text-[#7a5424]">⚡${st.speed} • 💐${st.estetika} • 😊${st.ramah} • 💡${state.rp} RP</div>
+              </div>
+            </div>
+            <button id="btn-train-next" type="button" class="cozy-btn w-8 h-8 rounded-lg bg-[#fff8dc] border-2 border-[#b8863b] text-[#5c3706] font-black text-xs shrink-0">▶</button>
+          </div>
+          <div class="flex items-center justify-between">
+            <button id="btn-back-staff" type="button" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#f3e7d4] border border-[#c8a378] text-[10px] font-black text-[#4a260a]">← Kembali ke Kartu Staf</button>
+            <span class="text-[10px] font-bold text-[#7a5424]">Staf Aktif ${hIdx + 1}/${Math.max(1, hiredList.length)}</span>
           </div>
         `;
-        body.querySelector('#btn-back-staff').addEventListener('click', () => openStaffModal());
+        body.querySelector('#btn-back-staff').addEventListener('click', () => openStaffModal('staff'));
+        body.querySelector('#btn-train-prev').addEventListener('click', () => {
+          if (hiredList.length <= 1) return;
+          AudioFX.playPlant();
+          const prev = hiredList[(hIdx - 1 + hiredList.length) % hiredList.length];
+          openStaffTrainingPicker(prev.id);
+        });
+        body.querySelector('#btn-train-next').addEventListener('click', () => {
+          if (hiredList.length <= 1) return;
+          AudioFX.playPlant();
+          const next = hiredList[(hIdx + 1) % hiredList.length];
+          openStaffTrainingPicker(next.id);
+        });
+
         TRAINING_COURSES.forEach(c => {
           const row = document.createElement('div');
           row.className = 'rounded-xl p-2.5 bg-[#fffdf7] border-2 border-[#d6b68a] flex items-center justify-between gap-2';
@@ -2131,7 +2258,7 @@
             if (c.levelUp) st.lv = Math.min(20, st.lv + 1);
             AudioFX.playCash();
             showToast(`🎓 ${def.name} selesai ${c.name}!`);
-            updateHUD(); saveGame(); openStaffModal();
+            updateHUD(); saveGame(); openStaffTrainingPicker(def.id);
           });
           body.appendChild(row);
         });
@@ -13918,7 +14045,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-111209';
+      const APP_VERSION = '20261229-112117';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
