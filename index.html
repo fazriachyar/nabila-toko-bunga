@@ -1083,8 +1083,8 @@
 
       <!-- Confirm Reset Modal -->
       <!-- Kairosoft Staff & Training Modal -->
-      <div id="staff-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4">
-        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-[84dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+      <div id="staff-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/60 flex items-center justify-center p-2 pb-14 sm:p-4">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg h-[555px] max-h-[82dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
           <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0">
               <h2 class="font-black text-sm kairo-stroke shrink-0">👥 Staf &amp; Training</h2>
@@ -1782,33 +1782,33 @@
         if (!st.jobLevels) st.jobLevels = {};
         st.jobXp[jobId] = (st.jobXp[jobId] || 0) + gain;
         const curJobLv = st.jobLevels[jobId] || 1;
-        if (curJobLv < 5 && st.jobXp[jobId] >= curJobLv * 45) {
+        if (curJobLv < 10 && st.jobXp[jobId] >= curJobLv * 45) {
           st.jobXp[jobId] -= curJobLv * 45;
           st.jobLevels[jobId] = curJobLv + 1;
-          if (st.jobLevels[jobId] === 5) {
+          if (st.jobLevels[jobId] === 10) {
             if (!Array.isArray(st.masteredJobs)) st.masteredJobs = [];
             if (!st.masteredJobs.includes(jobId)) {
               st.masteredJobs.push(jobId);
               const jM = STAFF_JOBS[jobId] || STAFF_JOBS.florist;
               let bonusMsg = '+2 Stat';
-              if (jobId === 'florist') { st.estetika = Math.min(35, (st.estetika || 4) + 2); bonusMsg = '+2 💐 Estetika'; }
-              else if (jobId === 'gardener' || jobId === 'courier') { st.speed = Math.min(35, (st.speed || 4) + 2); bonusMsg = '+2 ⚡ Cepat'; }
-              else if (jobId === 'barista') { st.ramah = Math.min(35, (st.ramah || 4) + 2); bonusMsg = '+2 😊 Ramah'; }
-              else { st.speed = Math.min(35, (st.speed || 4) + 1); st.estetika = Math.min(35, (st.estetika || 4) + 1); st.ramah = Math.min(35, (st.ramah || 4) + 1); bonusMsg = '+1 Semua Stat'; }
+              if (jobId === 'florist') { st.estetika = Math.min(50, (st.estetika || 4) + 2); bonusMsg = '+2 💐 Estetika'; }
+              else if (jobId === 'gardener' || jobId === 'courier') { st.speed = Math.min(50, (st.speed || 4) + 2); bonusMsg = '+2 ⚡ Cepat'; }
+              else if (jobId === 'barista') { st.ramah = Math.min(50, (st.ramah || 4) + 2); bonusMsg = '+2 😊 Ramah'; }
+              else { st.speed = Math.min(50, (st.speed || 4) + 1); st.estetika = Math.min(50, (st.estetika || 4) + 1); st.ramah = Math.min(50, (st.ramah || 4) + 1); bonusMsg = '+1 Semua Stat'; }
               const defM = STAFF_ROSTER.find(d => d.id === st.id);
               AudioFX.playFanfare();
-              showToast(`🏆 ${defM ? defM.name : st.id} MASTER ${jM.name} Lv.5! Bonus permanen ${bonusMsg} & Ganti Job terbuka!`);
+              showToast(`🏆 ${defM ? defM.name : st.id} MASTER ${jM.name} Lv.10! Bonus permanen ${bonusMsg} & Ganti Job terbuka!`);
             }
           }
         }
         const need = getStaffNextXp(st.lv || 1);
-        if (st.xp >= need && (st.lv || 1) < 20) {
+        if (st.xp >= need && (st.lv || 1) < 30) {
           st.xp -= need;
           st.lv = (st.lv || 1) + 1;
           const jDef = STAFF_JOBS[jobId] || STAFF_JOBS.florist;
-          st.speed = Math.min(35, (st.speed || 4) + (jDef.growth.speed || 1));
-          st.estetika = Math.min(35, (st.estetika || 4) + (jDef.growth.estetika || 1));
-          st.ramah = Math.min(35, (st.ramah || 4) + (jDef.growth.ramah || 1));
+          st.speed = Math.min(50, (st.speed || 4) + (jDef.growth.speed || 1));
+          st.estetika = Math.min(50, (st.estetika || 4) + (jDef.growth.estetika || 1));
+          st.ramah = Math.min(50, (st.ramah || 4) + (jDef.growth.ramah || 1));
           const def = STAFF_ROSTER.find(d => d.id === st.id);
           st.bubbleText = `⬆️ LEVEL UP Lv.${st.lv}!`;
           st.bubbleTimer = 3.0;
@@ -2082,7 +2082,7 @@
 
         // Kairosoft Employee Sheet Card (Name & Salary Header + 2-Column Portrait/Power & Stats)
         const statRow = (icon, label, val, col) => {
-          const pct = Math.min(100, Math.round((val / 35) * 100));
+          const pct = Math.min(100, Math.round((val / 50) * 100));
           return `
             <div class="flex items-center gap-1.5 text-[11px]">
               <span class="w-16 font-bold text-[#5e4228] shrink-0">${icon} ${label}</span>
@@ -2102,29 +2102,35 @@
         const JOB_CHANGE_MONEY = 500000;
         const JOB_CHANGE_RP = 15;
         const JOB_CHANGE_CD = 5;
+        const JOB_MAX_LV = 10;
+        const MIN_STAFF_LV_FOR_JOB = 15;
+        const JOB_CHANGE_LV_PENALTY = 5;
         const curJobXp = (st.jobXp && st.jobXp[curJob.id]) ? st.jobXp[curJob.id] : 0;
         const curJobNextXp = jobLv * 45;
-        const isJobMastered = jobLv >= 5;
+        const isJobMastered = jobLv >= JOB_MAX_LV;
+        const hasMinStaffLv = (st.lv || 1) >= MIN_STAFF_LV_FOR_JOB;
         const cdRemain = Math.max(0, JOB_CHANGE_CD - (state.day - (typeof st.lastJobChangeDay === 'number' ? st.lastJobChangeDay : -99)));
-        const canChangeJob = isJobMastered && cdRemain === 0;
+        const canChangeJob = isJobMastered && hasMinStaffLv && cdRemain === 0;
         const masteredSet = new Set(Array.isArray(st.masteredJobs) ? st.masteredJobs : []);
 
         const jobSelectorHtml = (st.hired && def.id !== 'fazri') ? `
           <div class="pt-2 border-t border-[#ebd9bc] space-y-1.5">
             <div class="flex items-center justify-between gap-1">
-              <span class="text-[10px] font-black text-[#6b421c]">🔄 Ganti Job ${isJobMastered ? '🏆' : '🔒'}</span>
+              <span class="text-[10px] font-black text-[#6b421c]">🔄 Ganti Job ${(isJobMastered && hasMinStaffLv) ? '🏆' : '🔒'}</span>
               <span class="text-[9px] font-bold ${canChangeJob ? 'text-[#256b2a]' : 'text-[#9c5a1c]'}">
                 ${!isJobMastered
-                  ? `Wajib ${curJob.name.split(' ')[0]} Lv.5 MAX (${jobLv}/5 • ${curJobXp}/${curJobNextXp})`
-                  : (cdRemain > 0 ? `⏳ Cooldown ${cdRemain} hari lagi` : `Sertifikasi: ${fmtRp(JOB_CHANGE_MONEY)} + ${JOB_CHANGE_RP}💡RP`)}
+                  ? `Wajib Job Lv.${JOB_MAX_LV} (${jobLv}/${JOB_MAX_LV} • ${curJobXp}/${curJobNextXp})`
+                  : (!hasMinStaffLv
+                      ? `Wajib Staf min. Lv.${MIN_STAFF_LV_FOR_JOB} (skrg Lv.${st.lv})`
+                      : (cdRemain > 0 ? `⏳ Cooldown ${cdRemain} hari lagi` : `Biaya: ${fmtRp(JOB_CHANGE_MONEY)} + ${JOB_CHANGE_RP}💡RP (-5 Lv)`))}
               </span>
             </div>
             <div class="grid grid-cols-5 gap-1">
               ${STAFF_JOB_LIST.map(j => {
                 const activeJ = j.id === curJob.id;
                 const jL = (st.jobLevels && st.jobLevels[j.id]) ? st.jobLevels[j.id] : 1;
-                const jMast = jL >= 5 || masteredSet.has(j.id);
-                const locked = !activeJ && !canChangeJob;
+                const jMast = jL >= JOB_MAX_LV || masteredSet.has(j.id);
+                const locked = !activeJ && !canChangeJob && !jMast;
                 return `<button data-setjob="${j.id}" type="button" class="cozy-btn px-1 py-1 rounded-lg text-[9px] font-black border flex flex-col items-center leading-tight ${
                   activeJ
                     ? 'bg-[#4f9a44] border-[#2e6326] text-white'
@@ -2133,7 +2139,11 @@
               }).join('')}
             </div>
           </div>
-        ` : '';
+        ` : `
+          <div class="pt-2 border-t border-[#ebd9bc] min-h-[72px] flex items-center justify-center text-center px-2">
+            <span class="text-[10px] font-bold text-[#8a6845]">${def.id === 'fazri' ? '❤️ Partner Khusus Nabila — Mode tugas Fazri bisa diatur langsung dari tombol Fazri di layar toko!' : '🔒 Rekrut staf ini dulu untuk membuka fitur Training &amp; Ganti Job!'}</span>
+          </div>
+        `;
 
         card.innerHTML = `
           <!-- Name & Salary Row (Game Dev Story Style) -->
@@ -2207,36 +2217,88 @@
             openStaffTrainingPicker(def.id);
           });
         }
-        card.querySelectorAll('[data-setjob]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            const newJob = btn.getAttribute('data-setjob');
-            if (!STAFF_JOBS[newJob] || st.job === newJob) return;
-            if (!isJobMastered) {
-              showToast(`🔒 Kuasai ${curJob.name} sampai Lv.5 MAX dulu (saat ini Lv.${jobLv}/5) untuk ganti job!`);
-              return;
+        const openJobConfirmPopup = (targetJobId, isReturnMastered) => {
+          const oldPop = document.getElementById('job-confirm-overlay');
+          if (oldPop) oldPop.remove();
+          const tJob = STAFF_JOBS[targetJobId];
+          const overlay = document.createElement('div');
+          overlay.id = 'job-confirm-overlay';
+          overlay.className = 'fixed inset-0 z-50 bg-[#24160b]/70 flex items-center justify-center p-4';
+          overlay.innerHTML = `
+            <div class="cozy-panel rounded-2xl w-full max-w-xs bg-[#fffaf0] border-2 border-[#b8863b] p-4 space-y-3 text-center shadow-2xl">
+              <div class="text-2xl leading-none">${curJob.icon} ➡️ ${tJob.icon}</div>
+              <div class="font-black text-sm text-[#3a2210]">Konfirmasi Ganti Job</div>
+              <div class="text-xs text-[#5e4228] leading-relaxed">
+                Yakin mengganti job <b>${def.name}</b> dari <b>${curJob.name}</b> menjadi <b>${tJob.name}</b>?
+              </div>
+              <div class="rounded-xl px-2.5 py-2 text-[11px] font-extrabold ${isReturnMastered ? 'bg-[#e6f7e2] text-[#226126] border border-[#9fd496]' : 'bg-[#fff3d1] text-[#7a4b10] border border-[#e0b868]'}">
+                ${isReturnMastered
+                  ? '🏆 Kembali ke Job Master (★MAX) — GRATIS, tanpa penalti level &amp; tanpa cooldown!'
+                  : `💼 Sertifikasi: ${fmtRp(JOB_CHANGE_MONEY)} + ${JOB_CHANGE_RP} 💡RP<br/>⬇️ Level Staf berkurang -${JOB_CHANGE_LV_PENALTY} (Lv.${st.lv} → Lv.${Math.max(1, (st.lv || 15) - JOB_CHANGE_LV_PENALTY)}, stat tetap!)<br/><span class="text-[10px] font-bold">⏳ Cooldown: ${JOB_CHANGE_CD} hari</span>`}
+              </div>
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button type="button" id="btn-jc-cancel" class="cozy-btn py-2 rounded-xl bg-[#efe3cf] hover:bg-[#e3d1b3] border-2 border-[#b8956a] text-[#4a321e] text-xs font-black">✕ Batal</button>
+                <button type="button" id="btn-jc-ok" class="cozy-btn kairo-btn-green py-2 rounded-xl text-white text-xs font-black">✅ Ya, Ganti</button>
+              </div>
+            </div>
+          `;
+          overlay.querySelector('#btn-jc-cancel').addEventListener('click', () => overlay.remove());
+          overlay.addEventListener('click', (ev) => { if (ev.target === overlay) overlay.remove(); });
+          overlay.querySelector('#btn-jc-ok').addEventListener('click', () => {
+            overlay.remove();
+            if (!isReturnMastered) {
+              if (state.money < JOB_CHANGE_MONEY || state.rp < JOB_CHANGE_RP) {
+                showToast(`💼 Butuh sertifikasi ${fmtRp(JOB_CHANGE_MONEY)} & ${JOB_CHANGE_RP} 💡RP!`);
+                return;
+              }
+              state.money -= JOB_CHANGE_MONEY;
+              state.rp -= JOB_CHANGE_RP;
+              if (state.monthlyFinance) state.monthlyFinance.expense += JOB_CHANGE_MONEY;
+              st.lv = Math.max(1, (st.lv || MIN_STAFF_LV_FOR_JOB) - JOB_CHANGE_LV_PENALTY);
+              st.xp = 0;
+              st.lastJobChangeDay = state.day;
             }
-            if (cdRemain > 0) {
-              showToast(`⏳ ${def.name} baru saja ganti job! Tunggu ${cdRemain} hari lagi.`);
-              return;
-            }
-            if (state.money < JOB_CHANGE_MONEY || state.rp < JOB_CHANGE_RP) {
-              showToast(`💼 Butuh sertifikasi ${fmtRp(JOB_CHANGE_MONEY)} & ${JOB_CHANGE_RP} 💡RP untuk ganti job!`);
-              return;
-            }
-            state.money -= JOB_CHANGE_MONEY;
-            state.rp -= JOB_CHANGE_RP;
-            if (state.monthlyFinance) state.monthlyFinance.expense += JOB_CHANGE_MONEY;
-            st.job = newJob;
-            st.lastJobChangeDay = state.day;
+            st.job = targetJobId;
             st.claimedPotId = null;
             st.claimedCustId = null;
             st.waypoints = [];
             st.timer = 0;
             if (!st.jobLevels) st.jobLevels = {};
-            if (!st.jobLevels[newJob]) st.jobLevels[newJob] = 1;
+            if (!st.jobLevels[targetJobId]) st.jobLevels[targetJobId] = 1;
             AudioFX.playCash();
-            showToast(`🎓 Sertifikasi sukses! ${def.name} resmi menjadi ${STAFF_JOBS[newJob].icon} ${STAFF_JOBS[newJob].name}!`);
+            showToast(isReturnMastered
+              ? `🏆 ${def.name} kembali bertugas sebagai ${tJob.icon} ${tJob.name} (Master)!`
+              : `🎓 Sertifikasi sukses! ${def.name} resmi menjadi ${tJob.icon} ${tJob.name}!`);
             updateHUD(); saveGame(); openStaffModal('staff');
+          });
+          document.body.appendChild(overlay);
+        };
+
+        card.querySelectorAll('[data-setjob]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const newJob = btn.getAttribute('data-setjob');
+            if (!STAFF_JOBS[newJob] || st.job === newJob) return;
+            const targetLv = (st.jobLevels && st.jobLevels[newJob]) ? st.jobLevels[newJob] : 1;
+            const isReturnMastered = targetLv >= JOB_MAX_LV || masteredSet.has(newJob);
+            if (!isReturnMastered) {
+              if (!isJobMastered) {
+                showToast(`🔒 Kuasai ${curJob.name} sampai Lv.${JOB_MAX_LV} MAX dulu (saat ini Lv.${jobLv}/${JOB_MAX_LV}) untuk ganti ke job baru!`);
+                return;
+              }
+              if (!hasMinStaffLv) {
+                showToast(`🔒 Level staf minimal Lv.${MIN_STAFF_LV_FOR_JOB} untuk ganti job baru (saat ini Lv.${st.lv})!`);
+                return;
+              }
+              if (cdRemain > 0) {
+                showToast(`⏳ ${def.name} baru saja ganti job! Tunggu ${cdRemain} hari lagi (atau kembali ke job Master ★MAX).`);
+                return;
+              }
+              if (state.money < JOB_CHANGE_MONEY || state.rp < JOB_CHANGE_RP) {
+                showToast(`💼 Butuh sertifikasi ${fmtRp(JOB_CHANGE_MONEY)} & ${JOB_CHANGE_RP} 💡RP untuk ganti job!`);
+                return;
+              }
+            }
+            openJobConfirmPopup(newJob, isReturnMastered);
           });
         });
 
@@ -2301,10 +2363,10 @@
           row.querySelector('button').addEventListener('click', () => {
             if (state.money < c.cost || state.rp < c.rpCost) { showToast(`Butuh ${fmtRp(c.cost)} & ${c.rpCost} 💡RP!`); return; }
             state.money -= c.cost; state.rp -= c.rpCost;
-            st.speed = Math.min(35, st.speed + c.gains.speed);
-            st.estetika = Math.min(35, st.estetika + c.gains.estetika);
-            st.ramah = Math.min(35, st.ramah + c.gains.ramah);
-            if (c.levelUp) st.lv = Math.min(20, st.lv + 1);
+            st.speed = Math.min(50, st.speed + c.gains.speed);
+            st.estetika = Math.min(50, st.estetika + c.gains.estetika);
+            st.ramah = Math.min(50, st.ramah + c.gains.ramah);
+            if (c.levelUp) st.lv = Math.min(30, st.lv + 1);
             AudioFX.playCash();
             showToast(`🎓 ${def.name} selesai ${c.name}!`);
             updateHUD(); saveGame(); openStaffTrainingPicker(def.id);
@@ -14094,7 +14156,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-112455';
+      const APP_VERSION = '20261229-113508';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
