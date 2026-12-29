@@ -1785,6 +1785,21 @@
         if (curJobLv < 5 && st.jobXp[jobId] >= curJobLv * 45) {
           st.jobXp[jobId] -= curJobLv * 45;
           st.jobLevels[jobId] = curJobLv + 1;
+          if (st.jobLevels[jobId] === 5) {
+            if (!Array.isArray(st.masteredJobs)) st.masteredJobs = [];
+            if (!st.masteredJobs.includes(jobId)) {
+              st.masteredJobs.push(jobId);
+              const jM = STAFF_JOBS[jobId] || STAFF_JOBS.florist;
+              let bonusMsg = '+2 Stat';
+              if (jobId === 'florist') { st.estetika = Math.min(35, (st.estetika || 4) + 2); bonusMsg = '+2 💐 Estetika'; }
+              else if (jobId === 'gardener' || jobId === 'courier') { st.speed = Math.min(35, (st.speed || 4) + 2); bonusMsg = '+2 ⚡ Cepat'; }
+              else if (jobId === 'barista') { st.ramah = Math.min(35, (st.ramah || 4) + 2); bonusMsg = '+2 😊 Ramah'; }
+              else { st.speed = Math.min(35, (st.speed || 4) + 1); st.estetika = Math.min(35, (st.estetika || 4) + 1); st.ramah = Math.min(35, (st.ramah || 4) + 1); bonusMsg = '+1 Semua Stat'; }
+              const defM = STAFF_ROSTER.find(d => d.id === st.id);
+              AudioFX.playFanfare();
+              showToast(`🏆 ${defM ? defM.name : st.id} MASTER ${jM.name} Lv.5! Bonus permanen ${bonusMsg} & Ganti Job terbuka!`);
+            }
+          }
         }
         const need = getStaffNextXp(st.lv || 1);
         if (st.xp >= need && (st.lv || 1) < 20) {
@@ -2084,19 +2099,37 @@
           st.hired ? 'bg-[#fffdf7] border-[#c8a378]' : 'bg-[#f6efe0] border-dashed border-[#c4a77d]'
         }`;
 
+        const JOB_CHANGE_MONEY = 500000;
+        const JOB_CHANGE_RP = 15;
+        const JOB_CHANGE_CD = 5;
+        const curJobXp = (st.jobXp && st.jobXp[curJob.id]) ? st.jobXp[curJob.id] : 0;
+        const curJobNextXp = jobLv * 45;
+        const isJobMastered = jobLv >= 5;
+        const cdRemain = Math.max(0, JOB_CHANGE_CD - (state.day - (typeof st.lastJobChangeDay === 'number' ? st.lastJobChangeDay : -99)));
+        const canChangeJob = isJobMastered && cdRemain === 0;
+        const masteredSet = new Set(Array.isArray(st.masteredJobs) ? st.masteredJobs : []);
+
         const jobSelectorHtml = (st.hired && def.id !== 'fazri') ? `
-          <div class="pt-2 border-t border-[#ebd9bc]">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[10px] font-black text-[#6b421c]">🔄 Ganti Job (Sprite &amp; Tugas)</span>
-              <span class="text-[9px] font-bold text-[#8a6845]">Job aktif: ${curJob.name} Lv.${jobLv}</span>
+          <div class="pt-2 border-t border-[#ebd9bc] space-y-1.5">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[10px] font-black text-[#6b421c]">🔄 Ganti Job ${isJobMastered ? '🏆' : '🔒'}</span>
+              <span class="text-[9px] font-bold ${canChangeJob ? 'text-[#256b2a]' : 'text-[#9c5a1c]'}">
+                ${!isJobMastered
+                  ? `Wajib ${curJob.name.split(' ')[0]} Lv.5 MAX (${jobLv}/5 • ${curJobXp}/${curJobNextXp})`
+                  : (cdRemain > 0 ? `⏳ Cooldown ${cdRemain} hari lagi` : `Sertifikasi: ${fmtRp(JOB_CHANGE_MONEY)} + ${JOB_CHANGE_RP}💡RP`)}
+              </span>
             </div>
             <div class="grid grid-cols-5 gap-1">
               ${STAFF_JOB_LIST.map(j => {
                 const activeJ = j.id === curJob.id;
                 const jL = (st.jobLevels && st.jobLevels[j.id]) ? st.jobLevels[j.id] : 1;
+                const jMast = jL >= 5 || masteredSet.has(j.id);
+                const locked = !activeJ && !canChangeJob;
                 return `<button data-setjob="${j.id}" type="button" class="cozy-btn px-1 py-1 rounded-lg text-[9px] font-black border flex flex-col items-center leading-tight ${
-                  activeJ ? 'bg-[#4f9a44] border-[#2e6326] text-white' : 'bg-[#fff6e0] border-[#d6b68a] text-[#5c3706]'
-                }"><span class="text-xs">${j.icon}</span><span class="truncate w-full text-center">${j.name.split(' ')[0]}</span><span class="text-[8px] opacity-85">Lv.${jL}</span></button>`;
+                  activeJ
+                    ? 'bg-[#4f9a44] border-[#2e6326] text-white'
+                    : (locked ? 'bg-[#efe6d6] border-[#d4c3a8] text-[#8f7a5e] opacity-75' : 'bg-[#fff6e0] hover:bg-[#ffe8b3] border-[#d6b68a] text-[#5c3706]')
+                }"><span class="text-xs">${locked ? '🔒' : j.icon}</span><span class="truncate w-full text-center">${j.name.split(' ')[0]}</span><span class="text-[8px] opacity-90">${jMast ? '★MAX' : `Lv.${jL}`}</span></button>`;
               }).join('')}
             </div>
           </div>
@@ -2178,15 +2211,31 @@
           btn.addEventListener('click', () => {
             const newJob = btn.getAttribute('data-setjob');
             if (!STAFF_JOBS[newJob] || st.job === newJob) return;
+            if (!isJobMastered) {
+              showToast(`🔒 Kuasai ${curJob.name} sampai Lv.5 MAX dulu (saat ini Lv.${jobLv}/5) untuk ganti job!`);
+              return;
+            }
+            if (cdRemain > 0) {
+              showToast(`⏳ ${def.name} baru saja ganti job! Tunggu ${cdRemain} hari lagi.`);
+              return;
+            }
+            if (state.money < JOB_CHANGE_MONEY || state.rp < JOB_CHANGE_RP) {
+              showToast(`💼 Butuh sertifikasi ${fmtRp(JOB_CHANGE_MONEY)} & ${JOB_CHANGE_RP} 💡RP untuk ganti job!`);
+              return;
+            }
+            state.money -= JOB_CHANGE_MONEY;
+            state.rp -= JOB_CHANGE_RP;
+            if (state.monthlyFinance) state.monthlyFinance.expense += JOB_CHANGE_MONEY;
             st.job = newJob;
+            st.lastJobChangeDay = state.day;
             st.claimedPotId = null;
             st.claimedCustId = null;
             st.waypoints = [];
             st.timer = 0;
             if (!st.jobLevels) st.jobLevels = {};
             if (!st.jobLevels[newJob]) st.jobLevels[newJob] = 1;
-            AudioFX.playPlant();
-            showToast(`🔄 ${def.name} berganti job menjadi ${STAFF_JOBS[newJob].icon} ${STAFF_JOBS[newJob].name}!`);
+            AudioFX.playCash();
+            showToast(`🎓 Sertifikasi sukses! ${def.name} resmi menjadi ${STAFF_JOBS[newJob].icon} ${STAFF_JOBS[newJob].name}!`);
             updateHUD(); saveGame(); openStaffModal('staff');
           });
         });
@@ -14045,7 +14094,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-112117';
+      const APP_VERSION = '20261229-112455';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
