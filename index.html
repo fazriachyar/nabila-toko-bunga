@@ -1028,8 +1028,8 @@
       </div>
 
       <!-- Kairosoft Almanac / Encyclopedia Modal -->
-      <div id="almanac-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-end sm:items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
-        <div class="cozy-panel rounded-2xl w-full max-w-lg max-h-full flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+      <div id="almanac-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg h-[565px] max-h-[82dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
           <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2 min-w-0">
               <h2 class="font-black text-sm kairo-stroke shrink-0">📖 Almanak Koleksi</h2>
@@ -13682,6 +13682,46 @@
 
       // === KAIROSOFT ALMANAC / ENCYCLOPEDIA ===
       let almanacActiveTab = 'flowers';
+      let almanacSelectedFlowerId = null;
+      let almanacFlowerFilter = 'all';
+
+      const FLOWER_ALMANAC_DESC = {
+        // 10 Bunga Dasar
+        anggrek_bulan: 'Primadona anggrek putih kelopak lebar khas Indonesia. Tahan lama di rak pajangan, disukai semua kalangan, dan menjadi induk utama banyak persilangan Tier 1.',
+        anggrek_ungu: 'Anggrek berkelopak ungu pekat dengan aroma lembut yang elegan. Harga jualnya tinggi di kelas dasar dan bisa disilangkan ganda (2×) menjadi Anggrek Hitam Kalimantan.',
+        anggrek_hutan: 'Anggrek tropis liar yang cepat tumbuh dalam 2 hari. Cocok untuk menjaga arus kas harian tetap lancar sekaligus bahan utama Anggrek Zamrud Rimba.',
+        anggrek_dendro: 'Anggrek bertangkai jenjang dengan banyak kuntum cerah yang tahan cuaca panas. Panen cepat 2 hari, ideal di musim Pancaroba & Kemarau.',
+        anggrek_vanda: 'Anggrek gantung eksotis dengan corak kelopak tajam dan nilai estetika tinggi. Sangat diminati kolektor serta bahan penting hibrida Mutiara & Velvet.',
+        anggrek_macan: 'Anggrek bernilai tertinggi di kelas dasar dengan motif loreng keemasan. Sempurna untuk buket premium dan induk Anggrek Macan Mentari.',
+        mawar_pastel: 'Mawar warna lembut beraroma manis yang romantis. Murah ditanam, cepat panen, dan wajib dimiliki untuk menyilangkan Anggrek Sakura & Velvet.',
+        matahari: 'Bunga ceria berdaun kelopak emas yang selalu menarik perhatian di etalase. Meski aromanya ringan, Matahari adalah kunci persilangan 3 anggrek emas/api.',
+        hydrangea: 'Bunga bergerombol biru sejuk yang melimpah di musim hujan. Memberi volume besar pada buket dan kunci pembuka hibrida Safir, Zamrud, serta Mutiara.',
+        lavender: 'Juara aroma di kelas bunga dasar dengan wangi menenangkan yang awet saat dikeringkan. Kunci utama persilangan Anggrek Galaksi dan Kabut Ungu.',
+        // 10 Tier 1
+        anggrek_emas: 'Hibrida kelopak keemasan berkilau hasil silangan Anggrek Bulan dan Matahari. Menjadi gerbang utama menuju koleksi anggrek mitologi Tier 2.',
+        anggrek_biru: 'Anggrek berwarna biru safir jernih yang jarang ditemui di alam. Sangat laris saat musim Hujan & Sejuk, serta induk kunci Anggrek Pelangi.',
+        anggrek_sakura: 'Anggrek merah muda pastel dengan semburat putih lembut bak bunga sakura mekar. Aromanya manis dan menjadi pasangan ideal untuk Anggrek Pelangi & Hanami.',
+        anggrek_galaxy: 'Kelopak ungu tua bertabur bintik terang menyerupai langit malam berbintang. Hibrida Epik bernilai tinggi yang sering diburu pelanggan VIP.',
+        anggrek_zamrud: 'Anggrek hijau zamrud segar yang memancarkan nuansa hutan hujan tropis. Menjadi bahan utama untuk menciptakan Anggrek Giok Kaisar.',
+        anggrek_senja: 'Gradasi jingga dan merah menyala bak langit matahari terbenam. Kuat di musim panas dan bahan pembuka Anggrek Phoenix Bara.',
+        anggrek_mutiara: 'Kelopak putih kebiruan dengan kilau mutiara lembut yang mewah. Sering dipilih untuk buket gala malam dan induk Anggrek Samudra Kristal.',
+        anggrek_harimau_emas: 'Perpaduan corak loreng Macan dengan kilau cerah Matahari. Salah satu hibrida Tier 1 termahal dengan daya tarik estetika luar biasa.',
+        anggrek_rosella: 'Anggrek merah beludru dengan keharuman mawar pekat yang memikat. Juara aroma di Tier 1 dan sangat cocok untuk buket romantis kelas atas.',
+        anggrek_nebula: 'Kelopak ungu berkabut halus dengan wangi lavender yang menenangkan. Relatif cepat tumbuh di kelas hibrida dan kunci menuju Anggrek Hanami Senja.',
+        // 6 Tier 2
+        anggrek_hitam: 'Anggrek legendaris kebanggaan Kalimantan dengan bibir bunga hitam legam eksotis. Incaran utama Sultan Anggrek dan bahan penting Tier 3 & 4.',
+        anggrek_pelangi: 'Anggrek Legendaris berkelopak warna-warni aurora yang tumbuh subur di segala musim. Harga jualnya sangat tinggi dan kunci pembuka Tier 3 & 4.',
+        anggrek_giok: 'Kelopak hijau bening menyerupai batu giok kekaisaran yang anggun. Sangat dihargai kolektor seni dan induk utama Anggrek Naga Emas.',
+        anggrek_phoenix: 'Kelopak merah keemasan berkobar dengan siluet menyerupai sayap burung phoenix. Hibrida Mitologi favorit di musim Kemarau & Pancaroba.',
+        anggrek_samudra: 'Anggrek biru kristal sebening laut dalam dengan aroma sejuk menyegarkan. Bahan utama untuk melahirkan Anggrek Purnama Abadi di Tier 3.',
+        anggrek_hanami: 'Perpaduan kelopak merah muda senja dan kabut ungu yang puitis. Aromanya sangat kuat dan menjadi salah satu induk Anggrek Kosmos Berlian.',
+        // 3 Tier 3
+        anggrek_bulan_abadi: 'Anggrek Supranatural yang berpendar lembut bak sinar purnama dan subur di semua musim. Memiliki nilai estetika serta harga jual fantastis.',
+        anggrek_naga_emas: 'Hibrida agung berkelopak emas berkilau dengan corak sisik naga. Simbol kemewahan tertinggi di toko bunga dan syarat menuju Mahkota Nabila.',
+        anggrek_kosmos: 'Kelopak galaksi berkilau berlian yang memancarkan aura kosmik. Salah satu bunga paling bergengsi di almanak dan induk utama Tier 4.',
+        // 1 Tier 4 Divine
+        anggrek_dewi_nabila: 'Puncak mahakarya Lab Fusion—anggrek Divine berkelopak emas-kristal yang mekar sempurna di segala musim dengan nilai jual, aroma, dan estetika tertinggi di dunia.'
+      };
 
       function isFlowerUnlockedInAlmanac(fl) {
         if (!fl.rare) return true;
@@ -13701,8 +13741,9 @@
         return { foundFlowers, totalFlowers, foundCombos, totalCombos, pct };
       }
 
-      function openAlmanacModal(tab = 'flowers') {
+      function openAlmanacModal(tab = 'flowers', flowerId = null) {
         almanacActiveTab = tab;
+        almanacSelectedFlowerId = flowerId;
         const modal = document.getElementById('almanac-modal');
         if (!modal) return;
         modal.classList.remove('hidden');
@@ -13723,6 +13764,188 @@
         if (tP) tP.className = almanacActiveTab === 'customers' ? activeCls : idleCls;
       }
 
+      function getTierBadgeHtml(fl) {
+        if (!fl.rare) return `<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-[#e8f5e3] text-[#2a6125] border border-[#b9deb0]">Dasar</span>`;
+        const cls = fl.tier === 4
+          ? 'bg-[#ffe066] text-[#5c3600] border border-[#d4a017]'
+          : fl.tier === 3
+            ? 'bg-[#dfd1ff] text-[#3c197a] border border-[#b399eb]'
+            : fl.tier === 2
+              ? 'bg-[#ffd6eb] text-[#7a194a] border border-[#e69ec2]'
+              : 'bg-[#e0f0ff] text-[#174a7a] border border-[#a8cff2]';
+        return `<span class="text-[9px] font-black px-1.5 py-0.5 rounded ${cls}">T${fl.tier || 1} • ${fl.rarity || 'Langka'}</span>`;
+      }
+
+      function renderAlmanacFlowerDetail(fl) {
+        const unlocked = isFlowerUnlockedInAlmanac(fl);
+        const idx = FLOWER_LIST.findIndex(f => f.id === fl.id);
+        const prevFl = FLOWER_LIST[(idx - 1 + FLOWER_LIST.length) % FLOWER_LIST.length];
+        const nextFl = FLOWER_LIST[(idx + 1) % FLOWER_LIST.length];
+
+        const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
+        const lvBonusPct = (lv - 1) * 15;
+        const liveSell = Math.round(fl.baseSell * (1 + (lv - 1) * 0.15));
+        const seedCost = fl.seedPrice || Math.round((fl.baseSell || 120000) * 0.45);
+        const stockFresh = (state.stock || []).filter(s => s && s.flowerId === fl.id && !s.dried).length;
+        const stockDried = (state.stock || []).filter(s => s && s.flowerId === fl.id && s.dried).length;
+        const seedCount = (state.seeds && state.seeds[fl.id]) || 0;
+        const soldCount = (state.salesHistory && state.salesHistory[fl.id]) || 0;
+        const curSeason = SEASONS[state.seasonIndex] ? SEASONS[state.seasonIndex].name : '';
+
+        const aromaPct = Math.min(100, Math.round((fl.aroma / 70) * 100));
+        const estPct = Math.min(100, Math.round((fl.estetika / 90) * 100));
+        const descText = FLOWER_ALMANAC_DESC[fl.id] || 'Koleksi bunga spesial toko Nabila.';
+
+        const recipe = (typeof FUSION_RECIPES !== 'undefined') ? FUSION_RECIPES.find(r => r.result === fl.id) : null;
+        const childRecipes = (typeof FUSION_RECIPES !== 'undefined')
+          ? FUSION_RECIPES.filter(r => r.parents.includes(fl.id) || (r.altParents && r.altParents.includes(fl.id)))
+          : [];
+
+        const renderPairChips = (pair) => pair.map(pid => {
+          const pf = FLOWERS[pid];
+          const hasInStock = (state.stock || []).some(s => s && s.flowerId === pid);
+          const pName = pf ? pf.short : pid;
+          return `<button type="button" data-almanac-jump="${pid}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg border text-[10px] font-bold cursor-pointer ${hasInStock ? 'bg-[#e8f7e4] border-[#8ec484] text-[#22591d]' : 'bg-[#fffdf7] border-[#d9c29e] text-[#5e4328]'}">
+            ${pf && SPRITE_DATA[pid] ? `<img src="${SPRITE_DATA[pid]}" class="pixel-img h-4 w-4 object-contain" />` : ''}
+            <span>${pName}</span>
+            ${hasInStock ? '<span class="text-[9px]">✓</span>' : ''}
+          </button>`;
+        }).join('<span class="text-[10px] font-black text-[#8a6d4d] px-0.5">+</span>');
+
+        const seasonBadges = (fl.bestSeasons || []).map(sn => {
+          const isNow = sn === curSeason;
+          return `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full border ${isNow ? 'bg-[#dff5d8] border-[#6cb05f] text-[#1f5918]' : 'bg-[#f7eedc] border-[#d9c39e] text-[#6b4d30]'}">${sn}${isNow ? ' (Sekarang)' : ''}</span>`;
+        }).join('');
+
+        // Check bouquet combos referencing this flower
+        const matchingBouquetCombos = (typeof BOUQUET_COMBOS !== 'undefined')
+          ? BOUQUET_COMBOS.filter(cb => {
+              try { return (cb.hint || '').toLowerCase().includes(fl.name.toLowerCase()) || (cb.hint || '').toLowerCase().includes(fl.short.toLowerCase()); }
+              catch (_) { return false; }
+            })
+          : [];
+
+        return `
+          <div class="flex items-center justify-between gap-2 bg-[#f3e5cc] border border-[#d6bc92] rounded-xl px-2.5 py-1.5">
+            <button type="button" id="almanac-back-btn" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#fffdf7] border border-[#c8a97e] text-[11px] font-black text-[#4a2e16]">← Daftar</button>
+            <div class="flex items-center gap-1.5">
+              <button type="button" data-almanac-jump="${prevFl.id}" class="cozy-btn w-7 h-7 rounded-lg bg-[#fffdf7] border border-[#c8a97e] text-xs font-black text-[#4a2e16]">◀</button>
+              <span class="text-[11px] font-black text-[#5c3d1e] min-w-[46px] text-center">${idx + 1} / ${FLOWER_LIST.length}</span>
+              <button type="button" data-almanac-jump="${nextFl.id}" class="cozy-btn w-7 h-7 rounded-lg bg-[#fffdf7] border border-[#c8a97e] text-xs font-black text-[#4a2e16]">▶</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl border-2 border-[#d6b68a] bg-[#fffdf7] p-3 space-y-3">
+            <div class="flex items-start gap-3">
+              <div class="w-20 h-20 rounded-xl bg-[#f7ebd4] border-2 border-[#dfc396] flex items-center justify-center shrink-0 relative">
+                <img src="${SPRITE_DATA[fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-14 w-auto object-contain ${unlocked ? '' : 'brightness-0 opacity-30'}" alt="${fl.name}" />
+                ${unlocked ? `<span class="absolute -bottom-1.5 px-1.5 py-0.5 rounded-full bg-[#3f7d38] text-white text-[9px] font-black shadow">Lv.${lv}</span>` : `<span class="absolute -bottom-1.5 px-1.5 py-0.5 rounded-full bg-[#7a5d42] text-white text-[9px] font-black">Terkunci</span>`}
+              </div>
+              <div class="min-w-0 flex-1 space-y-1">
+                <div class="flex items-center gap-1.5 flex-wrap">${getTierBadgeHtml(fl)}</div>
+                <h3 class="font-black text-sm text-[#3e2b1d] leading-snug">${unlocked ? fl.name : `??? (${fl.rarity || 'Hibrida'} Tier ${fl.tier || 1})`}</h3>
+                <p class="text-[11px] text-[#5e442c] leading-relaxed">${unlocked ? descText : 'Bunga hibrida ini belum pernah ditemukan. Silangkan bahan induknya di Lab Fusion (Toko Lv.3) untuk membuka detail & bibitnya di Pasar Bibit!'}</p>
+              </div>
+            </div>
+
+            <!-- Stat Bars -->
+            <div class="rounded-xl bg-[#faf2e3] border border-[#e3cfa9] p-2.5 space-y-2">
+              <div class="text-[10px] font-black uppercase tracking-wider text-[#7a5229]">📊 Statistik Bunga</div>
+              <div class="space-y-1.5">
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold text-[#4a311a] mb-0.5">
+                    <span>🌸 Aroma</span>
+                    <span>${unlocked ? `${fl.aroma} / 70` : '???'}</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-[#e6d5b8] overflow-hidden">
+                    <div class="h-full rounded-full bg-[#d96b9a]" style="width:${unlocked ? aromaPct : 0}%"></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="flex justify-between text-[11px] font-bold text-[#4a311a] mb-0.5">
+                    <span>✨ Estetika</span>
+                    <span>${unlocked ? `${fl.estetika} / 90` : '???'}</span>
+                  </div>
+                  <div class="h-2 rounded-full bg-[#e6d5b8] overflow-hidden">
+                    <div class="h-full rounded-full bg-[#4b9be0]" style="width:${unlocked ? estPct : 0}%"></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                <div class="rounded-lg bg-[#fffdf7] border border-[#e3d2b4] px-2 py-1.5">
+                  <div class="text-[9px] text-[#856747] font-bold">💰 Harga Jual Dasar</div>
+                  <div class="font-black text-[#2a6125]">${unlocked ? fmtRp(fl.baseSell) : '???'}</div>
+                  ${unlocked && lv > 1 ? `<div class="text-[9px] text-[#45783f]">Lv.${lv} (+${lvBonusPct}%): <b>${fmtRp(liveSell)}</b></div>` : ''}
+                </div>
+                <div class="rounded-lg bg-[#fffdf7] border border-[#e3d2b4] px-2 py-1.5">
+                  <div class="text-[9px] text-[#856747] font-bold">⏱️ Masa Tumbuh</div>
+                  <div class="font-black text-[#4a2e16]">${fl.growDays} Hari</div>
+                  <div class="text-[9px] text-[#856747]">Lebih cepat di musim cocok</div>
+                </div>
+                <div class="rounded-lg bg-[#fffdf7] border border-[#e3d2b4] px-2 py-1.5">
+                  <div class="text-[9px] text-[#856747] font-bold">🌱 Harga Bibit</div>
+                  <div class="font-black text-[#4a2e16]">${fl.rare ? (unlocked ? fmtRp(seedCost) : 'Buka via Fusion') : fmtRp(fl.seedPrice)}</div>
+                  ${!fl.rare ? `<div class="text-[9px] text-[#856747]">Grosir: ${fmtRp(fl.wholesalePrice)}</div>` : `<div class="text-[9px] text-[#6a3ea1]">Panen: +65–100% bibit</div>`}
+                </div>
+                <div class="rounded-lg bg-[#fffdf7] border border-[#e3d2b4] px-2 py-1.5">
+                  <div class="text-[9px] text-[#856747] font-bold">📦 Catatan Tokomu</div>
+                  <div class="font-black text-[#4a2e16]">${stockFresh} segar${stockDried > 0 ? ` • ${stockDried} kering` : ''}</div>
+                  <div class="text-[9px] text-[#856747]">Bibit: ${seedCount} • Terjual: ${soldCount}</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Musim Terbaik -->
+            <div class="space-y-1">
+              <div class="text-[10px] font-black uppercase tracking-wider text-[#7a5229]">🌤️ Musim Terbaik (Panen 2× Tangkai)</div>
+              <div class="flex flex-wrap gap-1.5">${seasonBadges}</div>
+            </div>
+
+            <!-- Cara Mendapatkan / Resep Fusion -->
+            ${recipe ? `
+              <div class="rounded-xl bg-[#f5f0fc] border border-[#d6c5ed] p-2.5 space-y-1.5">
+                <div class="text-[10px] font-black uppercase tracking-wider text-[#543285]">🧬 Resep Lab Fusion</div>
+                <div class="flex items-center flex-wrap gap-1">${renderPairChips(recipe.parents)}</div>
+                ${recipe.altParents ? `
+                  <div class="text-[10px] font-bold text-[#6e5299] pt-0.5">Atau resep alternatif:</div>
+                  <div class="flex items-center flex-wrap gap-1">${renderPairChips(recipe.altParents)}</div>
+                ` : ''}
+                <div class="text-[10px] text-[#6d548f] pt-0.5">Tanda <b>✓</b> berarti tangkai bunga sudah ada di stokmu.</div>
+              </div>
+            ` : `
+              <div class="rounded-xl bg-[#eef7e6] border border-[#c5dfb9] p-2.5 space-y-1">
+                <div class="text-[10px] font-black uppercase tracking-wider text-[#2a6125]">🌱 Cara Mendapatkan</div>
+                <div class="text-[11px] text-[#355c31]">Tersedia langsung di <b>Pasar Bibit</b> (bibit &amp; grosir) serta <b>Pasar Grosir Kota</b>.</div>
+              </div>
+            `}
+
+            ${childRecipes.length > 0 ? `
+              <div class="space-y-1.5">
+                <div class="text-[10px] font-black uppercase tracking-wider text-[#543285]">🔀 Bisa Disilangkan Menjadi (${childRecipes.length})</div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${childRecipes.map(cr => {
+                    const cf = FLOWERS[cr.result];
+                    const cUnlocked = cf && isFlowerUnlockedInAlmanac(cf);
+                    return `<button type="button" data-almanac-jump="${cr.result}" class="cozy-btn inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-bold ${cUnlocked ? 'bg-[#faf4ff] border-[#c8aceb] text-[#4c2680]' : 'bg-[#f4ebda] border-[#d4be98] text-[#6e5339]'}">
+                      <img src="${SPRITE_DATA[cr.result] || SPRITE_DATA.sprout}" class="pixel-img h-4 w-4 object-contain ${cUnlocked ? '' : 'brightness-0 opacity-30'}" />
+                      <span>${cUnlocked ? cf.short : `??? (T${cr.tier})`}</span>
+                    </button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            ${matchingBouquetCombos.length > 0 ? `
+              <div class="rounded-xl bg-[#fff8e6] border border-[#e3cb91] p-2.5 space-y-1">
+                <div class="text-[10px] font-black uppercase tracking-wider text-[#855400]">💐 Combo Buket Terkait</div>
+                ${matchingBouquetCombos.map(cb => `<div class="text-[11px] text-[#5c3e0f]"><b>${cb.name}</b> (+${Math.round((cb.bonus - 1) * 100)}% harga): ${cb.hint}</div>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
       function renderAlmanacModal() {
         updateAlmanacTabs();
         const body = document.getElementById('almanac-modal-body');
@@ -13730,27 +13953,70 @@
         const prog = getAlmanacProgress();
 
         if (almanacActiveTab === 'flowers') {
-          const cards = FLOWER_LIST.map(fl => {
+          if (almanacSelectedFlowerId && FLOWERS[almanacSelectedFlowerId]) {
+            body.innerHTML = renderAlmanacFlowerDetail(FLOWERS[almanacSelectedFlowerId]);
+            body.scrollTop = 0;
+            const backBtn = body.querySelector('#almanac-back-btn');
+            if (backBtn) backBtn.addEventListener('click', () => {
+              almanacSelectedFlowerId = null;
+              renderAlmanacModal();
+            });
+            body.querySelectorAll('[data-almanac-jump]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-almanac-jump');
+                if (targetId && FLOWERS[targetId]) {
+                  almanacSelectedFlowerId = targetId;
+                  renderAlmanacModal();
+                }
+              });
+            });
+            return;
+          }
+
+          const filters = [
+            { id: 'all', label: `Semua (${FLOWER_LIST.length})` },
+            { id: 'basic', label: 'Dasar (10)' },
+            { id: 't1', label: 'Tier 1 (10)' },
+            { id: 't2', label: 'Tier 2 (6)' },
+            { id: 't34', label: 'Tier 3–4 (4)' }
+          ];
+          const filteredList = FLOWER_LIST.filter(fl => {
+            if (almanacFlowerFilter === 'basic') return !fl.rare;
+            if (almanacFlowerFilter === 't1') return fl.rare && fl.tier === 1;
+            if (almanacFlowerFilter === 't2') return fl.rare && fl.tier === 2;
+            if (almanacFlowerFilter === 't34') return fl.rare && fl.tier >= 3;
+            return true;
+          });
+
+          const filterHtml = filters.map(ft => {
+            const active = almanacFlowerFilter === ft.id;
+            return `<button type="button" data-alm-filter="${ft.id}" class="px-2 py-1 rounded-lg text-[10px] font-black border whitespace-nowrap cursor-pointer ${active ? 'bg-[#528c4a] text-white border-[#35632f]' : 'bg-[#fffdf7] text-[#66492d] border-[#d6bc92]'}">${ft.label}</button>`;
+          }).join('');
+
+          const cards = filteredList.map(fl => {
             const unlocked = isFlowerUnlockedInAlmanac(fl);
             const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
             const tierBadge = fl.rare
               ? `<span class="text-[9px] font-black px-1 py-0.5 rounded ${fl.tier===4?'bg-[#ffe066] text-[#5c3600]':fl.tier===3?'bg-[#dfd1ff] text-[#3c197a]':fl.tier===2?'bg-[#ffd6eb] text-[#7a194a]':'bg-[#e0f0ff] text-[#174a7a]'}">T${fl.tier||1}</span>`
-              : `<span class="text-[9px] font-bold px-1 py-0.5 rounded bg-[#e8f5e3] text-[#2a6125]">Basic</span>`;
+              : `<span class="text-[9px] font-bold px-1 py-0.5 rounded bg-[#e8f5e3] text-[#2a6125]">Dasar</span>`;
             if (!unlocked) {
-              return `<div class="rounded-xl border-2 border-dashed border-[#d4be98] bg-[#f4ebda] p-2 flex flex-col items-center text-center gap-1 opacity-85">
-                <div class="w-11 h-11 rounded-lg bg-[#e5d5b8] flex items-center justify-center text-xl">❓</div>
+              return `<button type="button" data-almanac-open="${fl.id}" class="cozy-btn rounded-xl border-2 border-dashed border-[#d4be98] bg-[#f4ebda] hover:bg-[#efe1c8] p-2 flex flex-col items-center text-center gap-1 cursor-pointer">
+                <div class="w-11 h-11 rounded-lg bg-[#e5d5b8] flex items-center justify-center">
+                  <img src="${SPRITE_DATA[fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-8 w-auto object-contain brightness-0 opacity-25" alt="Terkunci" />
+                </div>
                 <div class="font-black text-[10px] text-[#755a3f]">???</div>
-                <div class="flex items-center gap-1">${tierBadge}<span class="text-[9px] text-[#8a6d4d]">Lab Fusion</span></div>
-              </div>`;
+                <div class="flex items-center gap-1">${tierBadge}<span class="text-[9px] text-[#8a6d4d]">Resep ›</span></div>
+              </button>`;
             }
-            return `<div class="rounded-xl border-2 border-[#d6b68a] bg-[#fffdf7] p-2 flex flex-col items-center text-center gap-1">
+            return `<button type="button" data-almanac-open="${fl.id}" class="cozy-btn rounded-xl border-2 border-[#d6b68a] hover:border-[#a87532] bg-[#fffdf7] p-2 flex flex-col items-center text-center gap-1 cursor-pointer">
               <div class="w-11 h-11 rounded-lg bg-[#f7ebd4] border border-[#dfc396] flex items-center justify-center">
                 <img src="${SPRITE_DATA[fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-9 w-auto object-contain" alt="${fl.short}" />
               </div>
               <div class="font-black text-[10px] text-[#3e2b1d] leading-tight truncate w-full">${fl.short}</div>
               <div class="flex items-center gap-1">${tierBadge}<span class="text-[9px] font-bold text-[#2f6e28]">Lv.${lv}</span></div>
-              <div class="text-[9px] text-[#6e5034]">${fmtRp(fl.baseSell)} • ✨${fl.estetika}</div>
-            </div>`;
+              <div class="text-[9px] text-[#6e5034]">🌸${fl.aroma} • ✨${fl.estetika}</div>
+              <div class="text-[9px] font-bold text-[#2a6125]">${fmtRp(fl.baseSell)}</div>
+            </button>`;
           }).join('');
 
           body.innerHTML = `
@@ -13758,8 +14024,26 @@
               <span>Koleksi Bunga &amp; Anggrek</span>
               <span>${prog.foundFlowers} / ${prog.totalFlowers} ditemukan</span>
             </div>
+            <div class="text-[10px] text-[#7a5a3a] px-0.5">Ketuk kartu bunga untuk melihat penjelasan lengkap, statistik, musim terbaik &amp; resep fusion.</div>
+            <div class="flex gap-1.5 overflow-x-auto pb-0.5">${filterHtml}</div>
             <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${cards}</div>
           `;
+
+          body.querySelectorAll('[data-alm-filter]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              almanacFlowerFilter = btn.getAttribute('data-alm-filter') || 'all';
+              renderAlmanacModal();
+            });
+          });
+          body.querySelectorAll('[data-almanac-open]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              const fid = btn.getAttribute('data-almanac-open');
+              if (fid && FLOWERS[fid]) {
+                almanacSelectedFlowerId = fid;
+                renderAlmanacModal();
+              }
+            });
+          });
           return;
         }
 
@@ -13796,7 +14080,8 @@
         // Customers tab
         const specialVip = [
           { id: 'vip', title: 'Kolektor VIP', icon: '👑', patienceRate: 1.55, tipMult: 1.75, desc: 'Hadir mulai Toko Lv.3. Memesan buket berkelas & membayar tip besar.' },
-          { id: 'sultan', title: 'Sultan Anggrek', icon: '💎', patienceRate: 1.65, tipMult: 2.35, desc: 'Khusus memesan anggrek hibrida hasil Lab Fusion dengan harga sangat mahal!' }
+          { id: 'sultan', title: 'Sultan Anggrek', icon: '💎', patienceRate: 1.65, tipMult: 2.35, desc: 'Khusus memesan anggrek hibrida hasil Lab Fusion dengan harga sangat mahal!' },
+          { id: 'rustic', title: 'Kolektor Rustic', icon: '🌾', patienceRate: 1.25, tipMult: 1.45, desc: 'Datang saat kamu punya stok Bunga Kering dan berani bayar bonus +30%.' }
         ];
         const custRows = (CUSTOMER_ARCHETYPES || []).map(a => {
           const spKey = (typeof ARCHETYPE_SPRITES !== 'undefined' && ARCHETYPE_SPRITES[a.id]) ? ARCHETYPE_SPRITES[a.id][0] : 'cust_01';
@@ -13843,14 +14128,15 @@
       });
       const btnCloseAlmanac = document.getElementById('btn-close-almanac');
       if (btnCloseAlmanac) btnCloseAlmanac.addEventListener('click', () => {
+        almanacSelectedFlowerId = null;
         document.getElementById('almanac-modal').classList.add('hidden');
       });
       const tAlmF = document.getElementById('almanac-tab-flowers');
-      if (tAlmF) tAlmF.addEventListener('click', () => { almanacActiveTab = 'flowers'; renderAlmanacModal(); });
+      if (tAlmF) tAlmF.addEventListener('click', () => { almanacActiveTab = 'flowers'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
       const tAlmC = document.getElementById('almanac-tab-combos');
-      if (tAlmC) tAlmC.addEventListener('click', () => { almanacActiveTab = 'combos'; renderAlmanacModal(); });
+      if (tAlmC) tAlmC.addEventListener('click', () => { almanacActiveTab = 'combos'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
       const tAlmP = document.getElementById('almanac-tab-customers');
-      if (tAlmP) tAlmP.addEventListener('click', () => { almanacActiveTab = 'customers'; renderAlmanacModal(); });
+      if (tAlmP) tAlmP.addEventListener('click', () => { almanacActiveTab = 'customers'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
       // === END ALMANAC ===
 
       // === MONTHLY PROFIT/LOSS & YEAR-END 12-MONTH BAR CHART ===
@@ -14270,7 +14556,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-115411';
+      const APP_VERSION = '20261229-134955';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
