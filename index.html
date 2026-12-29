@@ -1428,12 +1428,16 @@
       }
 
       function getDailyExpense() {
-        const upgCount = Object.values(state.upgrades).filter(Boolean).length;
-        return 15000 + upgCount * 4000;
+        const upgCount = Object.values(state.upgrades || {}).filter(Boolean).length;
+        const shLv = Math.max(1, state.shopLevel || 1);
+        const ghLv = Math.max(1, state.greenhouseLevel || 1);
+        return 18000 + (shLv - 1) * 35000 + (ghLv - 1) * 25000 + upgCount * 12000;
       }
 
       function getSeasonRent() {
-        return 65000 + Math.max(0, (state.seasonCount || 1) - 1) * 35000;
+        const shLv = Math.max(1, state.shopLevel || 1);
+        const ghLv = Math.max(1, state.greenhouseLevel || 1);
+        return 80000 + (shLv - 1) * 320000 + (ghLv - 1) * 220000 + Math.max(0, (state.seasonCount || 1) - 1) * 60000;
       }
       // Generate crisp tinted pixel-art sprites for newly added hybrid orchids (never stretched!)
       function ensureHybridSprites() {
@@ -1819,10 +1823,10 @@
       }
 
       const TRAINING_COURSES = [
-        { id: 'tr_speed', name: 'Kursus Cekatan', icon: '🏃', cost: 180000, rpCost: 2, gains: { speed: 2, estetika: 0, ramah: 0 }, desc: '+2 Kecepatan (Kerja & sabar pelanggan)' },
-        { id: 'tr_estetika', name: 'Workshop Estetika', icon: '💐', cost: 240000, rpCost: 3, gains: { speed: 0, estetika: 2, ramah: 0 }, desc: '+2 Estetika (Harga jual buket naik)' },
-        { id: 'tr_ramah', name: 'Kelas Hospitality', icon: '😊', cost: 200000, rpCost: 2, gains: { speed: 0, estetika: 0, ramah: 2 }, desc: '+2 Ramah (Tip & Poin Terkenal naik)' },
-        { id: 'tr_pro', name: 'Bootcamp Pro', icon: '🎓', cost: 650000, rpCost: 6, gains: { speed: 2, estetika: 2, ramah: 2 }, levelUp: true, desc: '+2 Semua Stat & Naik Level Job!' }
+        { id: 'tr_speed', name: 'Kursus Cekatan', icon: '🏃', cost: 320000, rpCost: 4, gains: { speed: 2, estetika: 0, ramah: 0 }, desc: '+2 Kecepatan (Kerja & sabar pelanggan)' },
+        { id: 'tr_estetika', name: 'Workshop Estetika', icon: '💐', cost: 420000, rpCost: 6, gains: { speed: 0, estetika: 2, ramah: 0 }, desc: '+2 Estetika (Harga jual buket naik)' },
+        { id: 'tr_ramah', name: 'Kelas Hospitality', icon: '😊', cost: 360000, rpCost: 5, gains: { speed: 0, estetika: 0, ramah: 2 }, desc: '+2 Ramah (Tip & Poin Terkenal naik)' },
+        { id: 'tr_pro', name: 'Bootcamp Pro', icon: '🎓', cost: 1250000, rpCost: 12, gains: { speed: 2, estetika: 2, ramah: 2 }, levelUp: true, desc: '+2 Semua Stat & Naik Level Staf!' }
       ];
 
       function createInitialStaff() {
@@ -2351,6 +2355,9 @@
         });
 
         TRAINING_COURSES.forEach(c => {
+          const lvScale = 1 + Math.max(0, (st.lv || 1) - 1) * 0.15;
+          const dynCost = Math.round((c.cost * lvScale) / 10000) * 10000;
+          const dynRp = Math.round(c.rpCost * (1 + Math.max(0, (st.lv || 1) - 1) * 0.08));
           const row = document.createElement('div');
           row.className = 'rounded-xl p-2.5 bg-[#fffdf7] border-2 border-[#d6b68a] flex items-center justify-between gap-2';
           row.innerHTML = `
@@ -2358,11 +2365,12 @@
               <div class="font-black text-xs text-[#4a260a]">${c.icon} ${c.name}</div>
               <div class="text-[10px] text-[#6f523b]">${c.desc}</div>
             </div>
-            <button type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white shrink-0">${fmtRp(c.cost)}<br/>+${c.rpCost} 💡RP</button>
+            <button type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white shrink-0">${fmtRp(dynCost)}<br/>+${dynRp} 💡RP</button>
           `;
           row.querySelector('button').addEventListener('click', () => {
-            if (state.money < c.cost || state.rp < c.rpCost) { showToast(`Butuh ${fmtRp(c.cost)} & ${c.rpCost} 💡RP!`); return; }
-            state.money -= c.cost; state.rp -= c.rpCost;
+            if (state.money < dynCost || state.rp < dynRp) { showToast(`Butuh ${fmtRp(dynCost)} & ${dynRp} 💡RP!`); return; }
+            state.money -= dynCost; state.rp -= dynRp;
+            if (state.monthlyFinance) state.monthlyFinance.expense += dynCost;
             st.speed = Math.min(50, st.speed + c.gains.speed);
             st.estetika = Math.min(50, st.estetika + c.gains.estetika);
             st.ramah = Math.min(50, st.ramah + c.gains.ramah);
@@ -2453,86 +2461,185 @@
 
       function openPotShopModal(targetPotId = null) {
         if (!Array.isArray(state.unlockedPotTypes)) state.unlockedPotTypes = ['terracotta'];
+        if (!state.potInventory || typeof state.potInventory !== 'object') state.potInventory = {};
+
+        const getPotUsedCount = (ptId) => (state.pots || []).filter(p => p && p.unlocked && (p.potType || 'terracotta') === ptId).length;
+        const getPotSpareCount = (ptId) => ptId === 'terracotta' ? 999 : Math.max(0, state.potInventory[ptId] || 0);
+
+        const equipPotUnitToSlot = (pt, slotPotId) => {
+          const pObj = state.pots.find(p => p && p.id === slotPotId);
+          if (!pObj) return false;
+          const prevType = pObj.potType || 'terracotta';
+          if (prevType === pt.id) {
+            showToast(`🪴 Pot #${slotPotId + 1} sudah memakai ${pt.short}.`);
+            return false;
+          }
+          if (pt.id !== 'terracotta') {
+            const spare = getPotSpareCount(pt.id);
+            if (spare <= 0) {
+              showToast(`Stok cadangan ${pt.short} kosong! Beli unit baru dulu.`);
+              return false;
+            }
+            state.potInventory[pt.id] = spare - 1;
+          }
+          // Return previously equipped special pot back to spare inventory so it's never lost!
+          if (prevType !== 'terracotta') {
+            state.potInventory[prevType] = (state.potInventory[prevType] || 0) + 1;
+          }
+          pObj.potType = pt.id;
+          if (!state.unlockedPotTypes.includes(pt.id)) state.unlockedPotTypes.push(pt.id);
+          AudioFX.playPlant();
+          showToast(`🪴 Pot #${slotPotId + 1} kini memakai ${pt.name}!`);
+          updateHUD(); saveGame();
+          return true;
+        };
+
         const subEl = document.getElementById('pot-shop-subtitle');
         if (subEl) {
           subEl.textContent = targetPotId !== null
-            ? `Pilih jenis pot untuk dipasang pada Pot #${targetPotId + 1} (atau pasang ke semua pot!).`
-            : `Beli jenis pot sekali, lalu pasang ke semua pot greenhouse untuk buff maksimal!`;
+            ? `Pot Spesial terbatas & dibeli per unit! Pilih pot untuk Pot #${targetPotId + 1} (tidak bisa pasang massal).`
+            : `Pot Spesial sangat terbatas & mahal (per unit)! Beli stok lalu pasang satu per satu ke pot greenhouse.`;
         }
         const body = document.getElementById('pot-shop-body');
         body.innerHTML = '';
+
         POT_TYPES.forEach(pt => {
-          const owned = state.unlockedPotTypes.includes(pt.id);
+          const isStd = pt.id === 'terracotta';
+          const used = getPotUsedCount(pt.id);
+          const spare = getPotSpareCount(pt.id);
+          const totalOwned = used + spare;
+          const limit = pt.maxCount || 99;
+          const atLimit = !isStd && totalOwned >= limit;
+          const targetPotObj = targetPotId !== null ? state.pots.find(p => p && p.id === targetPotId) : null;
+          const isEquippedHere = targetPotObj && (targetPotObj.potType || 'terracotta') === pt.id;
+
           const card = document.createElement('div');
           card.className = `rounded-2xl p-3 border-2 flex items-center justify-between gap-2.5 ${
-            owned ? 'bg-[#fffdf7] border-[#a8d18e]' : 'bg-[#f8f2e4] border-[#d6b68a]'
+            isEquippedHere ? 'bg-[#edf9e8] border-[#4f9a44]' : (totalOwned > 0 && !isStd ? 'bg-[#fffdf7] border-[#c8a378]' : 'bg-[#f8f2e4] border-[#d6b68a]')
           }`;
+
+          let btnHtml = '';
+          if (isStd) {
+            btnHtml = targetPotId !== null
+              ? (isEquippedHere
+                  ? `<span class="px-2 py-1 rounded-lg bg-[#dff2da] text-[#226126] text-[10px] font-black text-center">✓ Dipakai</span>`
+                  : `<button data-equip-one="terracotta" type="button" class="cozy-btn px-2.5 py-1.5 rounded-lg bg-[#efe3cf] border border-[#b8956a] text-[#4a321e] text-[10px] font-black">Pakai Standar</button>`)
+              : `<span class="px-2 py-1 rounded-lg bg-[#efe3cf] text-[#6d533d] text-[10px] font-black text-center">Standar ∞</span>`;
+          } else {
+            if (targetPotId !== null) {
+              if (isEquippedHere) {
+                btnHtml = `<span class="px-2 py-1 rounded-lg bg-[#dff2da] text-[#226126] text-[10px] font-black text-center">✓ Dipakai</span>`;
+              } else if (spare > 0) {
+                btnHtml = `<button data-equip-one="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Pasang Pot #${targetPotId + 1}<br/><span class="text-[9px] opacity-90">Cadangan: ${spare}</span></button>`;
+              } else if (!atLimit) {
+                btnHtml = `<button data-buy-equip="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Beli &amp; Pasang<br/>${fmtRp(pt.cost)}</button>`;
+              } else {
+                btnHtml = `<span class="px-2 py-1.5 rounded-lg bg-[#e8dcc8] text-[#7a6144] text-[10px] font-black text-center">Limit ${limit}/${limit}<br/>Terpasang</span>`;
+              }
+            } else {
+              // Opened from main Hub (no specific pot selected)
+              const buyBtnPart = atLimit
+                ? `<span class="px-2 py-1 rounded-lg bg-[#e8dcc8] text-[#7a6144] text-[10px] font-black text-center">🔒 Limit ${totalOwned}/${limit}</span>`
+                : `<button data-buy-unit="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Beli 1 Unit<br/>${fmtRp(pt.cost)}</button>`;
+              const quickEquipPart = spare > 0
+                ? `<button data-equip-first="${pt.id}" type="button" class="cozy-btn px-2 py-1 rounded-lg bg-[#fff0bd] border border-[#c99528] text-[#5c3706] text-[10px] font-black">Pasang ke 1 Pot (${spare})</button>`
+                : '';
+              btnHtml = buyBtnPart + quickEquipPart;
+            }
+          }
+
           card.innerHTML = `
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-11 h-11 rounded-xl border-2 flex items-center justify-center shrink-0 overflow-hidden p-0.5" style="background:${pt.rimColor}2b;border-color:${pt.rimColor}">${(typeof SPRITE_DATA !== 'undefined' && (SPRITE_DATA['pot_' + pt.id] || SPRITE_DATA.pot_empty)) ? `<img src="${pt.id === 'terracotta' ? SPRITE_DATA.pot_empty : (SPRITE_DATA['pot_' + pt.id] || SPRITE_DATA.pot_empty)}" class="pixel-img w-9 h-9 object-contain" alt="${pt.short}"/>` : `<span class="text-lg">${pt.icon}</span>`}</div>
               <div class="min-w-0">
-                <div class="font-black text-xs text-[#4a260a]">${pt.name} ${owned ? '<span class="px-1.5 py-0.5 rounded-full bg-[#4f9a44] text-white text-[9px]">DIMILIKI</span>' : ''}</div>
+                <div class="flex items-center gap-1 flex-wrap">
+                  <span class="font-black text-xs text-[#4a260a]">${pt.name}</span>
+                  ${!isStd ? `<span class="px-1.5 py-0.5 rounded-full text-[9px] font-black ${atLimit ? 'bg-[#ffe0e3] text-[#b82835]' : 'bg-[#fff0c4] text-[#7a4b10]'}">Limit ${totalOwned}/${limit}</span>` : ''}
+                </div>
                 <div class="text-[10px] text-[#5e4228] mt-0.5">${pt.desc}</div>
+                ${!isStd ? `<div class="text-[9px] font-bold text-[#7c5e44] mt-0.5">Terpasang: ${used} • Cadangan: ${spare} • Harga: ${fmtRp(pt.cost)}/unit</div>` : ''}
               </div>
             </div>
             <div class="flex flex-col gap-1 shrink-0">
-              ${owned
-                ? (targetPotId !== null
-                    ? `<button data-equip-one="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1 rounded-lg text-[10px] font-black text-white">Pasang Pot #${targetPotId + 1}</button>`
-                    : '') +
-                  `<button data-equip-all="${pt.id}" type="button" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#fff0bd] border border-[#c99528] text-[#5c3706] text-[10px] font-black">Pasang Semua</button>`
-                : `<button data-buy-pot="${pt.id}" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1.5 rounded-xl text-[10px] font-black text-white">Beli<br/>${fmtRp(pt.cost)}</button>`
-              }
+              ${btnHtml}
             </div>
           `;
-          const buyBtn = card.querySelector('[data-buy-pot]');
-          if (buyBtn) {
-            buyBtn.addEventListener('click', () => {
+
+          const buyUnitBtn = card.querySelector('[data-buy-unit]');
+          if (buyUnitBtn) {
+            buyUnitBtn.addEventListener('click', () => {
+              if (getPotUsedCount(pt.id) + getPotSpareCount(pt.id) >= limit) {
+                showToast(`🔒 Kuota maksimal ${pt.name} (${limit} pot) sudah tercapai!`);
+                return;
+              }
               if (state.money < pt.cost) { showToast(`Uang belum cukup! Butuh ${fmtRp(pt.cost)}.`); return; }
               state.money -= pt.cost;
-              state.unlockedPotTypes.push(pt.id);
+              if (state.monthlyFinance) state.monthlyFinance.expense += pt.cost;
+              state.potInventory[pt.id] = getPotSpareCount(pt.id) + 1;
+              if (!state.unlockedPotTypes.includes(pt.id)) state.unlockedPotTypes.push(pt.id);
               AudioFX.playCash();
-              showToast(`🪴 ${pt.name} berhasil dibeli! Sekarang bisa dipasang ke pot mana saja.`);
+              showToast(`🪴 Membeli 1 unit ${pt.name}! Ketuk pot di greenhouse atau klik Pasang ke 1 Pot.`);
               updateHUD(); saveGame(); openPotShopModal(targetPotId);
             });
           }
+
+          const buyEqBtn = card.querySelector('[data-buy-equip]');
+          if (buyEqBtn) {
+            buyEqBtn.addEventListener('click', () => {
+              if (getPotUsedCount(pt.id) + getPotSpareCount(pt.id) >= limit) {
+                showToast(`🔒 Kuota maksimal ${pt.name} (${limit} pot) sudah tercapai!`);
+                return;
+              }
+              if (state.money < pt.cost) { showToast(`Uang belum cukup! Butuh ${fmtRp(pt.cost)}.`); return; }
+              state.money -= pt.cost;
+              if (state.monthlyFinance) state.monthlyFinance.expense += pt.cost;
+              state.potInventory[pt.id] = getPotSpareCount(pt.id) + 1;
+              if (equipPotUnitToSlot(pt, targetPotId)) {
+                document.getElementById('pot-shop-modal').classList.add('hidden');
+              } else {
+                openPotShopModal(targetPotId);
+              }
+            });
+          }
+
           const eqOne = card.querySelector('[data-equip-one]');
           if (eqOne) {
             eqOne.addEventListener('click', () => {
-              const pObj = state.pots.find(p => p.id === targetPotId);
-              if (pObj) pObj.potType = pt.id;
-              AudioFX.playPlant();
-              showToast(`🪴 Pot #${targetPotId + 1} diganti ke ${pt.name}!`);
-              document.getElementById('pot-shop-modal').classList.add('hidden');
-              saveGame();
+              if (equipPotUnitToSlot(pt, targetPotId)) {
+                document.getElementById('pot-shop-modal').classList.add('hidden');
+              }
             });
           }
-          const eqAll = card.querySelector('[data-equip-all]');
-          if (eqAll) {
-            eqAll.addEventListener('click', () => {
-              state.pots.forEach(p => { if (p && p.unlocked) p.potType = pt.id; });
-              AudioFX.playPlant();
-              showToast(`🪴 Semua pot aktif kini memakai ${pt.name}!`);
-              document.getElementById('pot-shop-modal').classList.add('hidden');
-              saveGame();
+
+          const eqFirst = card.querySelector('[data-equip-first]');
+          if (eqFirst) {
+            eqFirst.addEventListener('click', () => {
+              const candidate = (state.pots || []).find(p => p && p.unlocked && (p.potType || 'terracotta') === 'terracotta');
+              if (!candidate) {
+                showToast('Ketuk langsung salah satu pot di greenhouse untuk mengganti potnya!');
+                return;
+              }
+              equipPotUnitToSlot(pt, candidate.id);
+              openPotShopModal(null);
             });
           }
+
           body.appendChild(card);
         });
         document.getElementById('pot-shop-modal').classList.remove('hidden');
       }
 
       // ============================================================
-      // 1D. POT TYPES (7 JENIS POT BERAGAM DENGAN BUFF NYATA!)
+      // 1D. POT TYPES (7 JENIS POT — SUPER MAHAL & SANGAT LIMITED PER UNIT!)
       // ============================================================
       const POT_TYPES = [
-        { id: 'terracotta', name: 'Pot Tanah Liat', short: 'Tanah Liat', icon: '🪴', cost: 0, rimColor: '#c96f3b', bodyColor: '#a65428', glow: null, desc: 'Pot standar seimbang untuk semua bunga.', buffs: { growMult: 1.0, moistDrainMult: 1.0, priceMult: 1.0, premBonus: 0, doubleChance: 0, rpBonus: 0 } },
-        { id: 'bambu', name: 'Pot Bambu Organik', short: 'Bambu', icon: '🎋', cost: 120000, rimColor: '#8bc34a', bodyColor: '#558b2f', glow: 'rgba(139,195,74,0.28)', desc: '+30% Kecepatan Tumbuh tanaman!', buffs: { growMult: 1.30, moistDrainMult: 0.95, priceMult: 1.05, premBonus: 0.05, doubleChance: 0, rpBonus: 0 } },
-        { id: 'hidro', name: 'Pot Hidroponik', short: 'Hidroponik', icon: '💧', cost: 180000, rimColor: '#38bdf8', bodyColor: '#0284c7', glow: 'rgba(56,189,248,0.28)', desc: 'Air 2× lebih awet (jarang kering) & +15% Tumbuh!', buffs: { growMult: 1.15, moistDrainMult: 0.48, priceMult: 1.05, premBonus: 0.08, doubleChance: 0, rpBonus: 0 } },
-        { id: 'keramik', name: 'Pot Keramik Biru', short: 'Keramik Biru', icon: '🏺', cost: 260000, rimColor: '#60a5fa', bodyColor: '#1d4ed8', glow: 'rgba(96,165,250,0.30)', desc: '+25% Harga Jual hasil panen dari pot ini!', buffs: { growMult: 1.08, moistDrainMult: 0.90, priceMult: 1.25, premBonus: 0.12, doubleChance: 0.05, rpBonus: 0 } },
-        { id: 'kaca', name: 'Terarium Kaca', short: 'Terarium', icon: '🔮', cost: 420000, rimColor: '#c084fc', bodyColor: '#7e22ce', glow: 'rgba(192,132,252,0.32)', desc: '+35% Peluang Bunga Premium & +15% Harga!', buffs: { growMult: 1.15, moistDrainMult: 0.72, priceMult: 1.15, premBonus: 0.35, doubleChance: 0.10, rpBonus: 1 } },
-        { id: 'kristal', name: 'Pot Kristal Sakura', short: 'Kristal', icon: '🌸', cost: 850000, rimColor: '#f472b6', bodyColor: '#be185d', glow: 'rgba(244,114,182,0.34)', desc: '+35% Peluang Panen Ganda & +20% Tumbuh!', buffs: { growMult: 1.20, moistDrainMult: 0.75, priceMult: 1.20, premBonus: 0.25, doubleChance: 0.35, rpBonus: 1 } },
-        { id: 'emas', name: 'Pot Emas Sultan', short: 'Emas Sultan', icon: '👑', cost: 1800000, rimColor: '#facc15', bodyColor: '#b45309', glow: 'rgba(250,204,21,0.40)', desc: '+40% Harga, +25% Tumbuh, +25% Panen Ganda & +2 RP!', buffs: { growMult: 1.25, moistDrainMult: 0.65, priceMult: 1.40, premBonus: 0.40, doubleChance: 0.25, rpBonus: 2 } }
+        { id: 'terracotta', name: 'Pot Tanah Liat', short: 'Tanah Liat', icon: '🪴', cost: 0, maxCount: 99, rimColor: '#c96f3b', bodyColor: '#a65428', glow: null, desc: 'Pot standar seimbang untuk semua bunga.', buffs: { growMult: 1.0, moistDrainMult: 1.0, priceMult: 1.0, premBonus: 0, doubleChance: 0, rpBonus: 0 } },
+        { id: 'bambu', name: 'Pot Bambu Organik', short: 'Bambu', icon: '🎋', cost: 1500000, maxCount: 4, rimColor: '#8bc34a', bodyColor: '#558b2f', glow: 'rgba(139,195,74,0.28)', desc: '+30% Kecepatan Tumbuh tanaman! (Maks. 4 pot)', buffs: { growMult: 1.30, moistDrainMult: 0.95, priceMult: 1.05, premBonus: 0.05, doubleChance: 0, rpBonus: 0 } },
+        { id: 'hidro', name: 'Pot Hidroponik', short: 'Hidroponik', icon: '💧', cost: 2800000, maxCount: 4, rimColor: '#38bdf8', bodyColor: '#0284c7', glow: 'rgba(56,189,248,0.28)', desc: 'Air 2× lebih awet & +15% Tumbuh! (Maks. 4 pot)', buffs: { growMult: 1.15, moistDrainMult: 0.48, priceMult: 1.05, premBonus: 0.08, doubleChance: 0, rpBonus: 0 } },
+        { id: 'keramik', name: 'Pot Keramik Biru', short: 'Keramik Biru', icon: '🏺', cost: 4500000, maxCount: 3, rimColor: '#60a5fa', bodyColor: '#1d4ed8', glow: 'rgba(96,165,250,0.30)', desc: '+25% Harga Jual hasil panen dari pot ini! (Maks. 3 pot)', buffs: { growMult: 1.08, moistDrainMult: 0.90, priceMult: 1.25, premBonus: 0.12, doubleChance: 0.05, rpBonus: 0 } },
+        { id: 'kaca', name: 'Terarium Kaca', short: 'Terarium', icon: '🔮', cost: 8000000, maxCount: 3, rimColor: '#c084fc', bodyColor: '#7e22ce', glow: 'rgba(192,132,252,0.32)', desc: '+35% Peluang Premium & +15% Harga! (Maks. 3 pot)', buffs: { growMult: 1.15, moistDrainMult: 0.72, priceMult: 1.15, premBonus: 0.35, doubleChance: 0.10, rpBonus: 1 } },
+        { id: 'kristal', name: 'Pot Kristal Sakura', short: 'Kristal', icon: '🌸', cost: 15000000, maxCount: 2, rimColor: '#f472b6', bodyColor: '#be185d', glow: 'rgba(244,114,182,0.34)', desc: '+35% Panen Ganda & +20% Tumbuh! (Maks. 2 pot)', buffs: { growMult: 1.20, moistDrainMult: 0.75, priceMult: 1.20, premBonus: 0.25, doubleChance: 0.35, rpBonus: 1 } },
+        { id: 'emas', name: 'Pot Emas Sultan', short: 'Emas Sultan', icon: '👑', cost: 35000000, maxCount: 1, rimColor: '#facc15', bodyColor: '#b45309', glow: 'rgba(250,204,21,0.40)', desc: 'EKSKLUSIF! +40% Harga, +25% Tumbuh, +25% Ganda & +2 RP (Maks. 1 pot!)', buffs: { growMult: 1.25, moistDrainMult: 0.65, priceMult: 1.40, premBonus: 0.40, doubleChance: 0.25, rpBonus: 2 } }
       ];
       function getPotTypeDef(typeId) {
         return POT_TYPES.find(p => p.id === typeId) || POT_TYPES[0];
@@ -2555,26 +2662,26 @@
       }
 
       const BUILD_CATALOG = [
-        { id: 'b_rak_bunga', cat: 'shop', name: 'Rak Display Anggrek', short: 'Rak Anggrek', icon: '🪴', cost: 85000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#f5c77e', colorL: '#c9883b', colorR: '#9c6222', desc: '+4% Harga Buket & +2 📣 Terkenal', buffs: { pricePct: 0.04, fameBonus: 2 } },
-        { id: 'b_lampu_taman', cat: 'outdoor', name: 'Lampu Taman Hangat', short: 'Lampu Taman', icon: '🏮', cost: 70000, zone: 'any_indoor', zoneLabel: 'Kebun/Toko', colorTop: '#ffe484', colorL: '#d99e26', colorR: '#a87212', desc: '+6% Tumbuh Anggrek & +1 📣 Terkenal', buffs: { growPct: 0.06, fameBonus: 1 } },
-        { id: 'b_kursi_tunggu', cat: 'shop', name: 'Bangku Kayu Nyaman', short: 'Bangku Kayu', icon: '🪑', cost: 65000, zone: 'shop_or_park', zoneLabel: 'Toko/Parkir', colorTop: '#e0a462', colorL: '#b07234', colorR: '#85511e', desc: '+12% Kesabaran Pelanggan', buffs: { patiencePct: 0.12 } },
-        { id: 'b_papan_promo', cat: 'outdoor', name: 'Papan Promo Bunga', short: 'Papan Promo', icon: '📋', cost: 95000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#fff3cc', colorL: '#d49a35', colorR: '#9e6b1b', desc: '+10% Pejalan Kaki Mampir & +2 📣', buffs: { crowdPct: 0.10, fameBonus: 2 } },
-        { id: 'b_rak_pupuk', cat: 'outdoor', name: 'Rak Botol Nutrisi', short: 'Rak Nutrisi', icon: '🧪', cost: 120000, zone: 'greenhouse', zoneLabel: 'Kebun', colorTop: '#b7eb98', colorL: '#6cb84d', colorR: '#4a8f31', desc: '+6% Tumbuh & +4% Harga Panen', buffs: { growPct: 0.06, pricePct: 0.04 } },
-        { id: 'b_air_mancur', cat: 'outdoor', name: 'Air Mancur Mini', short: 'Air Mancur', icon: '⛲', cost: 145000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#8ce0ff', colorL: '#42a8db', colorR: '#277eab', desc: '+5% Tumbuh & +3 📣 Terkenal', buffs: { growPct: 0.05, fameBonus: 3 } },
-        { id: 'b_mesin_kopi', cat: 'shop', name: 'Mesin Kopi Mini', short: 'Mesin Kopi', icon: '☕', cost: 160000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#c48f65', colorL: '#8a5936', colorR: '#613a1f', desc: '+Rp 3.500 Tip/Buket & +8% Kesabaran', buffs: { tipBonus: 3500, patiencePct: 0.08 } },
-        { id: 'b_patung_kucing', cat: 'shop', name: 'Patung Kucing Hoki', short: 'Kucing Hoki', icon: '🐱', cost: 210000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#fff0a6', colorL: '#e6b835', colorR: '#b88814', desc: '+5% Harga Buket & +4 📣 Terkenal', buffs: { pricePct: 0.05, fameBonus: 4 } },
-        { id: 'b_meja_teh', cat: 'shop', name: 'Meja Teh Bunga', short: 'Meja Teh', icon: '🍵', cost: 175000, zone: 'shop_or_park', zoneLabel: 'Toko/Parkir', colorTop: '#d7f5c4', colorL: '#7ab55c', colorR: '#528538', desc: '+14% Kesabaran & +Rp 3.000 Tip', buffs: { patiencePct: 0.14, tipBonus: 3000 } },
-        { id: 'b_rak_parfum', cat: 'shop', name: 'Rak Parfum Bunga', short: 'Rak Parfum', icon: '🧴', cost: 260000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#f8d0ff', colorL: '#c778db', colorR: '#944ba8', desc: '+7% Harga Buket & +3 📣 Terkenal', buffs: { pricePct: 0.07, fameBonus: 3 } },
-        { id: 'b_etalase_kaca', cat: 'shop', name: 'Etalase Kaca VIP', short: 'Etalase VIP', icon: '💎', cost: 420000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#d4f4ff', colorL: '#6ec4e8', colorR: '#3e8eb5', desc: '+9% Harga Buket & +5 📣 Terkenal', buffs: { pricePct: 0.09, fameBonus: 5 } },
-        { id: 'b_rak_keramik', cat: 'shop', name: 'Rak Vas Keramik', short: 'Vas Keramik', icon: '🏺', cost: 230000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#cde3ff', colorL: '#6395d9', colorR: '#3b67a8', desc: '+6% Harga Buket & +Rp 2.500 Tip', buffs: { pricePct: 0.06, tipBonus: 2500 } },
-        { id: 'b_booth_foto', cat: 'shop', name: 'Booth Foto Florist', short: 'Booth Foto', icon: '📸', cost: 340000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#ffd6e7', colorL: '#e079a4', colorR: '#b04a75', desc: '+12% Ramai & +6 📣 Terkenal', buffs: { crowdPct: 0.12, fameBonus: 6 } },
-        { id: 'b_pohon_sakura', cat: 'outdoor', name: 'Pohon Sakura Mini', short: 'Pohon Sakura', icon: '🌸', cost: 380000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#ffb7d5', colorL: '#e37aa6', colorR: '#b54d7a', desc: '+8% Tumbuh & +6 📣 Terkenal', buffs: { growPct: 0.08, fameBonus: 6 } },
-        { id: 'b_kolam_koi', cat: 'outdoor', name: 'Kolam Koi Mini', short: 'Kolam Koi', icon: '🐟', cost: 460000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#7ce3ff', colorL: '#2b9ec9', colorR: '#196f91', desc: '+10% Tumbuh & +15% Kesabaran', buffs: { growPct: 0.10, patiencePct: 0.15 } },
-        { id: 'b_lampion_sakura', cat: 'outdoor', name: 'Tiang Lampion Sakura', short: 'Lampion', icon: '🪅', cost: 195000, zone: 'any_indoor', zoneLabel: 'Kebun/Toko', colorTop: '#ff9e9e', colorL: '#d9534f', colorR: '#a3312d', desc: '+5% Harga & +5% Tumbuh', buffs: { pricePct: 0.05, growPct: 0.05, fameBonus: 2 } },
-        { id: 'b_gazebo', cat: 'outdoor', name: 'Gazebo Anggrek', short: 'Gazebo', icon: '🏯', cost: 680000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#a8e6a1', colorL: '#5bb354', colorR: '#3b8235', desc: '+12% Tumbuh, +8% Harga & +8 📣', buffs: { growPct: 0.12, pricePct: 0.08, fameBonus: 8 } },
-        { id: 'b_ayunan_taman', cat: 'outdoor', name: 'Ayunan Taman Kayu', short: 'Ayunan', icon: '🌿', cost: 290000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#f5d29c', colorL: '#c9934c', colorR: '#946528', desc: '+16% Kesabaran & +10% Ramai', buffs: { patiencePct: 0.16, crowdPct: 0.10 } },
-        { id: 'b_patung_merpati', cat: 'outdoor', name: 'Patung Merpati Putih', short: 'Merpati', icon: '🕊️', cost: 310000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#ffffff', colorL: '#d8dee6', colorR: '#aeb8c4', desc: '+7% Harga & +5 📣 Terkenal', buffs: { pricePct: 0.07, fameBonus: 5 } },
-        { id: 'b_gerobak_eskrim', cat: 'outdoor', name: 'Gerobak Es Krim', short: 'Es Krim', icon: '🍦', cost: 360000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#ffe3ec', colorL: '#f28eb0', colorR: '#c75d82', desc: '+16% Ramai & +Rp 4.500 Tip', buffs: { crowdPct: 0.16, tipBonus: 4500 } }
+        { id: 'b_rak_bunga', cat: 'shop', name: 'Rak Display Anggrek', short: 'Rak Anggrek', icon: '🪴', cost: 200000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#f5c77e', colorL: '#c9883b', colorR: '#9c6222', desc: '+4% Harga Buket & +2 📣 Terkenal', buffs: { pricePct: 0.04, fameBonus: 2 } },
+        { id: 'b_lampu_taman', cat: 'outdoor', name: 'Lampu Taman Hangat', short: 'Lampu Taman', icon: '🏮', cost: 175000, zone: 'any_indoor', zoneLabel: 'Kebun/Toko', colorTop: '#ffe484', colorL: '#d99e26', colorR: '#a87212', desc: '+6% Tumbuh Anggrek & +1 📣 Terkenal', buffs: { growPct: 0.06, fameBonus: 1 } },
+        { id: 'b_kursi_tunggu', cat: 'shop', name: 'Bangku Kayu Nyaman', short: 'Bangku Kayu', icon: '🪑', cost: 150000, zone: 'shop_or_park', zoneLabel: 'Toko/Parkir', colorTop: '#e0a462', colorL: '#b07234', colorR: '#85511e', desc: '+12% Kesabaran Pelanggan', buffs: { patiencePct: 0.12 } },
+        { id: 'b_papan_promo', cat: 'outdoor', name: 'Papan Promo Bunga', short: 'Papan Promo', icon: '📋', cost: 225000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#fff3cc', colorL: '#d49a35', colorR: '#9e6b1b', desc: '+10% Pejalan Kaki Mampir & +2 📣', buffs: { crowdPct: 0.10, fameBonus: 2 } },
+        { id: 'b_rak_pupuk', cat: 'outdoor', name: 'Rak Botol Nutrisi', short: 'Rak Nutrisi', icon: '🧪', cost: 300000, zone: 'greenhouse', zoneLabel: 'Kebun', colorTop: '#b7eb98', colorL: '#6cb84d', colorR: '#4a8f31', desc: '+6% Tumbuh & +4% Harga Panen', buffs: { growPct: 0.06, pricePct: 0.04 } },
+        { id: 'b_air_mancur', cat: 'outdoor', name: 'Air Mancur Mini', short: 'Air Mancur', icon: '⛲', cost: 350000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#8ce0ff', colorL: '#42a8db', colorR: '#277eab', desc: '+5% Tumbuh & +3 📣 Terkenal', buffs: { growPct: 0.05, fameBonus: 3 } },
+        { id: 'b_mesin_kopi', cat: 'shop', name: 'Mesin Kopi Mini', short: 'Mesin Kopi', icon: '☕', cost: 375000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#c48f65', colorL: '#8a5936', colorR: '#613a1f', desc: '+Rp 3.500 Tip/Buket & +8% Kesabaran', buffs: { tipBonus: 3500, patiencePct: 0.08 } },
+        { id: 'b_patung_kucing', cat: 'shop', name: 'Patung Kucing Hoki', short: 'Kucing Hoki', icon: '🐱', cost: 500000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#fff0a6', colorL: '#e6b835', colorR: '#b88814', desc: '+5% Harga Buket & +4 📣 Terkenal', buffs: { pricePct: 0.05, fameBonus: 4 } },
+        { id: 'b_meja_teh', cat: 'shop', name: 'Meja Teh Bunga', short: 'Meja Teh', icon: '🍵', cost: 425000, zone: 'shop_or_park', zoneLabel: 'Toko/Parkir', colorTop: '#d7f5c4', colorL: '#7ab55c', colorR: '#528538', desc: '+14% Kesabaran & +Rp 3.000 Tip', buffs: { patiencePct: 0.14, tipBonus: 3000 } },
+        { id: 'b_rak_parfum', cat: 'shop', name: 'Rak Parfum Bunga', short: 'Rak Parfum', icon: '🧴', cost: 625000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#f8d0ff', colorL: '#c778db', colorR: '#944ba8', desc: '+7% Harga Buket & +3 📣 Terkenal', buffs: { pricePct: 0.07, fameBonus: 3 } },
+        { id: 'b_etalase_kaca', cat: 'shop', name: 'Etalase Kaca VIP', short: 'Etalase VIP', icon: '💎', cost: 1000000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#d4f4ff', colorL: '#6ec4e8', colorR: '#3e8eb5', desc: '+9% Harga Buket & +5 📣 Terkenal', buffs: { pricePct: 0.09, fameBonus: 5 } },
+        { id: 'b_rak_keramik', cat: 'shop', name: 'Rak Vas Keramik', short: 'Vas Keramik', icon: '🏺', cost: 550000, zone: 'shop', zoneLabel: 'Toko', colorTop: '#cde3ff', colorL: '#6395d9', colorR: '#3b67a8', desc: '+6% Harga Buket & +Rp 2.500 Tip', buffs: { pricePct: 0.06, tipBonus: 2500 } },
+        { id: 'b_booth_foto', cat: 'shop', name: 'Booth Foto Florist', short: 'Booth Foto', icon: '📸', cost: 825000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#ffd6e7', colorL: '#e079a4', colorR: '#b04a75', desc: '+12% Ramai & +6 📣 Terkenal', buffs: { crowdPct: 0.12, fameBonus: 6 } },
+        { id: 'b_pohon_sakura', cat: 'outdoor', name: 'Pohon Sakura Mini', short: 'Pohon Sakura', icon: '🌸', cost: 900000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#ffb7d5', colorL: '#e37aa6', colorR: '#b54d7a', desc: '+8% Tumbuh & +6 📣 Terkenal', buffs: { growPct: 0.08, fameBonus: 6 } },
+        { id: 'b_kolam_koi', cat: 'outdoor', name: 'Kolam Koi Mini', short: 'Kolam Koi', icon: '🐟', cost: 1100000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#7ce3ff', colorL: '#2b9ec9', colorR: '#196f91', desc: '+10% Tumbuh & +15% Kesabaran', buffs: { growPct: 0.10, patiencePct: 0.15 } },
+        { id: 'b_lampion_sakura', cat: 'outdoor', name: 'Tiang Lampion Sakura', short: 'Lampion', icon: '🪅', cost: 475000, zone: 'any_indoor', zoneLabel: 'Kebun/Toko', colorTop: '#ff9e9e', colorL: '#d9534f', colorR: '#a3312d', desc: '+5% Harga & +5% Tumbuh', buffs: { pricePct: 0.05, growPct: 0.05, fameBonus: 2 } },
+        { id: 'b_gazebo', cat: 'outdoor', name: 'Gazebo Anggrek', short: 'Gazebo', icon: '🏯', cost: 1625000, zone: 'outdoor_or_gh', zoneLabel: 'Kebun/Luar', colorTop: '#a8e6a1', colorL: '#5bb354', colorR: '#3b8235', desc: '+12% Tumbuh, +8% Harga & +8 📣', buffs: { growPct: 0.12, pricePct: 0.08, fameBonus: 8 } },
+        { id: 'b_ayunan_taman', cat: 'outdoor', name: 'Ayunan Taman Kayu', short: 'Ayunan', icon: '🌿', cost: 700000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#f5d29c', colorL: '#c9934c', colorR: '#946528', desc: '+16% Kesabaran & +10% Ramai', buffs: { patiencePct: 0.16, crowdPct: 0.10 } },
+        { id: 'b_patung_merpati', cat: 'outdoor', name: 'Patung Merpati Putih', short: 'Merpati', icon: '🕊️', cost: 750000, zone: 'shop_or_park', zoneLabel: 'Toko/Luar', colorTop: '#ffffff', colorL: '#d8dee6', colorR: '#aeb8c4', desc: '+7% Harga & +5 📣 Terkenal', buffs: { pricePct: 0.07, fameBonus: 5 } },
+        { id: 'b_gerobak_eskrim', cat: 'outdoor', name: 'Gerobak Es Krim', short: 'Es Krim', icon: '🍦', cost: 875000, zone: 'outdoor', zoneLabel: 'Parkir/Luar', colorTop: '#ffe3ec', colorL: '#f28eb0', colorR: '#c75d82', desc: '+16% Ramai & +Rp 4.500 Tip', buffs: { crowdPct: 0.16, tipBonus: 4500 } }
       ];
 
       const BUILD_COMBOS = [
@@ -2602,7 +2709,7 @@
         items.forEach(bi => {
           const def = BUILD_CATALOG.find(d => d.id === bi.typeId);
           if (!def) return;
-          const lvMult = 1 + ((bi.lv || 1) - 1) * 0.45;
+          const lvMult = 1 + ((bi.lv || 1) - 1) * 0.25;
           for (const [k, v] of Object.entries(def.buffs || {})) res[k] = (res[k] || 0) + (k === 'fameBonus' || k === 'tipBonus' ? Math.round(v * lvMult) : v * lvMult);
         });
         const COMBO_DIST = 0.26;
@@ -2631,6 +2738,12 @@
             for (const [k, v] of Object.entries(cb.buffs || {})) res[k] = (res[k] || 0) + v;
           }
         });
+        // Healthy decoration buff caps (prevents runaway +300% inflation while keeping Staff buffs valuable!)
+        res.pricePct = Math.min(0.45, res.pricePct);
+        res.growPct = Math.min(1.10, res.growPct);
+        res.patiencePct = Math.min(0.55, res.patiencePct);
+        res.crowdPct = Math.min(0.45, res.crowdPct);
+        res.tipBonus = Math.min(25000, res.tipBonus);
         const sB = getStaffBuffs();
         res.pricePct += sB.pricePct;
         res.growPct += sB.growPct;
@@ -3704,7 +3817,7 @@
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
         flowerLevels: { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 },
-        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0, cityDistricts: {}, cityContracts: [],
+        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0, cityDistricts: {}, cityContracts: [], potInventory: {},
         activeTool: 'hand', selectedSeed: 'anggrek_bulan',
         seeds: { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 },
         stock: [
@@ -3848,7 +3961,7 @@
           discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay, joPhotoDay: state.joPhotoDay || 0, joFeedDay: state.joFeedDay || 0,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
-          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || []
+          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], potInventory: state.potInventory || {}, customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || []
         };
       }
 
@@ -3895,6 +4008,7 @@
         if (typeof d.joPetDay === 'number') state.joPetDay = d.joPetDay;
         state.joPhotoDay = typeof d.joPhotoDay === 'number' ? d.joPhotoDay : 0;
         state.joFeedDay = typeof d.joFeedDay === 'number' ? d.joFeedDay : 0;
+        state.potInventory = (d.potInventory && typeof d.potInventory === 'object') ? d.potInventory : {};
         state.cityDistricts = (d.cityDistricts && typeof d.cityDistricts === 'object') ? d.cityDistricts : {};
         state.cityContracts = Array.isArray(d.cityContracts) ? d.cityContracts : [];
         if (Array.isArray(state.builtItems) && state.builtItems.length && typeof checkBuildSpot === 'function') {
@@ -4618,7 +4732,7 @@
         const tBanner = document.getElementById('town-status-banner'); if (tBanner) tBanner.classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
-        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0; state.cityDistricts = {}; state.cityContracts = [];
+        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0; state.cityDistricts = {}; state.cityContracts = []; state.potInventory = {};
         state.seeds = { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 };
         state.stock = [
           { uid: 's1', flowerId: 'anggrek_bulan', freshness: 100, premium: false, dried: false },
@@ -7689,7 +7803,7 @@
           rpMin: 4, rpMax: 7, repGain: 3,
           intervalDays: 3,
           baseQty: 2,
-          payMult: 1.75,
+          payMult: 1.45,
           flowerPool: ['mawar_pastel', 'matahari', 'lavender', 'anggrek_hutan'],
           desc: 'Kafe estetik di barat kota yang butuh bunga meja segar tiap 3 hari.',
           lootHint: '+RP, +Terkenal, peluang Pupuk/Bibit'
@@ -7705,7 +7819,7 @@
           rpMin: 5, rpMax: 8, repGain: 4,
           intervalDays: 3,
           baseQty: 3,
-          payMult: 1.85,
+          payMult: 1.55,
           flowerPool: ['hydrangea', 'anggrek_dendro', 'anggrek_bulan', 'lavender'],
           desc: 'Pelabuhan grosir kota dengan pasokan benih diskon 15% & pesanan kapal pesiar.',
           lootHint: '+RP, Bibit gratis, akses Grosir 15%'
@@ -7721,7 +7835,7 @@
           rpMin: 7, rpMax: 11, repGain: 5,
           intervalDays: 4,
           baseQty: 3,
-          payMult: 2.05,
+          payMult: 1.65,
           flowerPool: ['anggrek_bulan', 'anggrek_ungu', 'anggrek_vanda', 'hydrangea'],
           desc: 'Hotel megah di jantung kota yang rutin memesan rangkaian anggrek lobi premium.',
           lootHint: '+RP besar, peluang Katalis Fusion'
@@ -7737,7 +7851,7 @@
           rpMin: 8, rpMax: 12, repGain: 7,
           intervalDays: 4,
           baseQty: 4,
-          payMult: 2.15,
+          payMult: 1.75,
           flowerPool: ['anggrek_vanda', 'anggrek_macan', 'mawar_pastel', 'matahari'],
           desc: 'Pusat warga & acara resmi pemerintah kota. Sumber rumor resep anggrek langka!',
           lootHint: '+RP & +Terkenal tinggi + rumor Fusion'
@@ -7753,7 +7867,7 @@
           rpMin: 10, rpMax: 15, repGain: 8,
           intervalDays: 5,
           baseQty: 4,
-          payMult: 2.25,
+          payMult: 1.85,
           flowerPool: ['anggrek_macan', 'anggrek_ungu', 'anggrek_vanda', 'anggrek_bulan'],
           desc: 'Taman pernikahan eksklusif di tepi sakura dengan kontrak bayaran tertinggi di kota.',
           lootHint: '+RP maksimal, Katalis & Bibit Anggrek'
@@ -7776,14 +7890,14 @@
           ds.exp -= need;
           ds.level++;
           const d = CITY_DISTRICTS.find(x => x.id === distId);
-          showToast(`⭐ Distrik ${d ? d.short : distId} naik ke Lv.${ds.level}! Bonus kontrak +${(ds.level - 1) * 12}%!`);
+          showToast(`⭐ Distrik ${d ? d.short : distId} naik ke Lv.${ds.level}! Bonus kontrak +${(ds.level - 1) * 8}%!`);
           AudioFX.playFanfare();
         }
       }
 
       function getDistrictLevelBonusMult(distId) {
         const ds = getDistrictState(distId);
-        return 1 + Math.max(0, (ds.level || 1) - 1) * 0.12;
+        return 1 + Math.max(0, (ds.level || 1) - 1) * 0.08;
       }
 
       function getActiveContractForDistrict(distId) {
@@ -8117,7 +8231,7 @@
                 <span class="text-[11px] font-extrabold text-[#3a281c]">📋 Kontrak Langganan Rutin (0/5)</span>
                 ${autoTag}
               </div>
-              <p class="text-[10px] text-[#7a5c40]">Belum ada kontrak aktif. Ketuk <b>Kafe Senja</b> atau distrik lain di peta untuk teken kontrak pasokan rutin berbayaran <b>1.75×–2.25×</b>!</p>
+              <p class="text-[10px] text-[#7a5c40]">Belum ada kontrak aktif. Ketuk <b>Kafe Senja</b> atau distrik lain di peta untuk teken kontrak pasokan rutin berbayaran <b>1.45×–1.85×</b>!</p>
             `;
           } else {
             contractBox.innerHTML = `
@@ -13043,7 +13157,7 @@
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = []; state.nabila.inTown = false; state.fazri.activeErrand = null; document.getElementById('town-status-banner').classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
-        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0; state.cityDistricts = {}; state.cityContracts = [];
+        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0; state.cityDistricts = {}; state.cityContracts = []; state.potInventory = {};
         state.seeds = { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 };
         state.stock = [
           { uid: 's1', flowerId: 'anggrek_bulan', freshness: 100, premium: false, dried: false },
@@ -14156,7 +14270,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-113508';
+      const APP_VERSION = '20261229-115411';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
