@@ -3448,7 +3448,7 @@
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
         flowerLevels: { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 },
-        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0,
+        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0,
         activeTool: 'hand', selectedSeed: 'anggrek_bulan',
         seeds: { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 },
         stock: [
@@ -3589,7 +3589,7 @@
           money: state.money, reputation: state.reputation, starRating: state.starRating, monthlyStats: state.monthlyStats, rp: state.rp, fertilizer: state.fertilizer,
           shopLevel: state.shopLevel, greenhouseLevel: state.greenhouseLevel, parkingLevel: state.parkingLevel,
           flowerLevels: state.flowerLevels, nabilaSkill: state.nabilaSkill,
-          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay,
+          discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay, joPhotoDay: state.joPhotoDay || 0, joFeedDay: state.joFeedDay || 0,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
           pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null
@@ -3637,6 +3637,8 @@
         ensureStaffState();
         if (typeof d.catalyst === 'number') state.catalyst = d.catalyst;
         if (typeof d.joPetDay === 'number') state.joPetDay = d.joPetDay;
+        state.joPhotoDay = typeof d.joPhotoDay === 'number' ? d.joPhotoDay : 0;
+        state.joFeedDay = typeof d.joFeedDay === 'number' ? d.joFeedDay : 0;
         if (d.seeds) state.seeds = Object.assign(state.seeds, d.seeds);
         if (Array.isArray(d.stock)) {
           state.stock = d.stock
@@ -4334,7 +4336,7 @@
         const tBanner = document.getElementById('town-status-banner'); if (tBanner) tBanner.classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
-        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0;
+        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0;
         state.seeds = { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 };
         state.stock = [
           { uid: 's1', flowerId: 'anggrek_bulan', freshness: 100, premium: false, dried: false },
@@ -6651,11 +6653,13 @@
               }
             },
             {
-              icon: '🐟', label: 'Camilan', sub: 'Rp 5rb', cls: 'radial-gold',
+              icon: '🐟', label: 'Camilan', sub: state.joFeedDay !== state.day ? 'Rp 5rb' : 'Sudah', cls: state.joFeedDay !== state.day ? 'radial-gold' : 'radial-muted',
               onClick: () => {
                 closePotRadialMenu();
+                if (state.joFeedDay === state.day) { showToast('🐟 Jo sudah kenyang makan camilan hari ini! Besok lagi ya~'); return; }
                 if (state.money < 5000) { showToast('Saldo belum cukup untuk camilan Jo.'); return; }
                 state.money -= 5000;
+                state.joFeedDay = state.day;
                 state.reputation = Math.min(300, (state.reputation || 0) + 1);
                 AudioFX.playMeow();
                 spawnBurst(state.cat.x, state.cat.y - 0.02, '#ffd166', 9, 'heart');
@@ -9728,14 +9732,21 @@
                   fz.timer = 0.6;
                 } else {
                   const claimedCustFz = getClaimedCustIds(fz);
-                  const waitCust = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id));
+                  const hasExactStockFor = (c) => {
+                    const need = Math.max(1, c.desiredCount || 1);
+                    return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId).length >= need;
+                  };
+                  const waitCust = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id) && hasExactStockFor(c));
+                  const anyWaitFz = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id));
                   fz.claimedCustId = waitCust ? waitCust.id : null;
-                  if (waitCust && state.stock.length >= 1) {
-                    const take = Math.min(waitCust.desiredCount || 2, state.stock.length);
+                  if (waitCust && hasExactStockFor(waitCust)) {
+                    const take = Math.max(1, waitCust.desiredCount || 1);
                     let earn = 8000;
                     for (let k = 0; k < take; k++) {
-                      const idx = state.stock.findIndex(s => s.flowerId === waitCust.desiredFlowerId);
-                      const picked = state.stock.splice(idx >= 0 ? idx : 0, 1)[0];
+                      let idx = state.stock.findIndex(s => s && s.flowerId === waitCust.desiredFlowerId && !s.dried);
+                      if (idx < 0) idx = state.stock.findIndex(s => s && s.flowerId === waitCust.desiredFlowerId);
+                      if (idx < 0) break;
+                      const picked = state.stock.splice(idx, 1)[0];
                       const fl = FLOWERS[picked.flowerId];
                       earn += fl.baseSell * (picked.premium ? 1.2 : 1.0);
                     }
@@ -9767,9 +9778,10 @@
                     updateHUD(); saveGame();
                     fz.timer = 2.2;
                   } else {
-                    if (waitCust && state.stock.length === 0 && fz.bubbleTimer <= 0) {
-                      fz.bubbleText = 'Stok bunga habis nih!';
-                      fz.bubbleTimer = 2.4;
+                    if (!waitCust && anyWaitFz && fz.bubbleTimer <= 0) {
+                      const needFl = FLOWERS[anyWaitFz.desiredFlowerId];
+                      fz.bubbleText = needFl ? `Butuh ${anyWaitFz.desiredCount || 1}× ${needFl.short}!` : 'Stok bunga pesanan belum cukup!';
+                      fz.bubbleTimer = 2.6;
                     }
                     fz.timer = 1.4;
                   }
@@ -9961,10 +9973,14 @@
             st.stuckTimer = 0;
           };
 
+          const hasExactStockForStaff = (c) => {
+            const need = Math.max(1, c.desiredCount || 1);
+            return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId).length >= need;
+          };
           const findFloristCust = () => {
             if (state.stock.length < 1) return null;
             const claimedC = getClaimedCustIds(st);
-            return state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id)) || null;
+            return state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id) && hasExactStockForStaff(c)) || null;
           };
           const pickSeedForGardener = () => pickSmartSeedForHelper(false);
           const findGardenerTask = () => {
@@ -10062,18 +10078,20 @@
           if (job === 'florist') {
             const waitCust = findFloristCust();
             st.claimedCustId = waitCust ? waitCust.id : null;
-            if (waitCust && state.stock.length >= 1) {
+            if (waitCust && hasExactStockForStaff(waitCust)) {
               const counterX = Math.max(sbStf.x1 + 0.08, Math.min(sbStf.x2 - 0.08, waitCust.x));
               const counterY = zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * 0.28;
               if (Math.hypot(st.x - counterX, st.y - counterY) > 0.11) {
                 setStaffDest(counterX, counterY, false);
                 st.timer = 0;
               } else if ((st.actionCooldown || 0) <= 0) {
-                const take = Math.min(waitCust.desiredCount || 2, state.stock.length);
+                const take = Math.max(1, waitCust.desiredCount || 1);
                 let earn = 9000;
                 for (let k = 0; k < take; k++) {
-                  const idx = state.stock.findIndex(s => s.flowerId === waitCust.desiredFlowerId);
-                  const picked = state.stock.splice(idx >= 0 ? idx : 0, 1)[0];
+                  let idx = state.stock.findIndex(s => s && s.flowerId === waitCust.desiredFlowerId && !s.dried);
+                  if (idx < 0) idx = state.stock.findIndex(s => s && s.flowerId === waitCust.desiredFlowerId);
+                  if (idx < 0) break;
+                  const picked = state.stock.splice(idx, 1)[0];
                   const fl = FLOWERS[picked.flowerId];
                   const potMult = picked.potPriceMult || 1.0;
                   earn += fl.baseSell * (picked.premium ? 1.25 : 1.0) * potMult;
@@ -10118,10 +10136,11 @@
                 st.timer = 0.18;
               }
             } else {
-              const anyWaiting = state.customers.some(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet);
-              if (anyWaiting && state.stock.length === 0 && (st.bubbleTimer || 0) <= 0) {
-                st.bubbleText = 'Stok bunga habis nih!';
-                st.bubbleTimer = 2.4;
+              const unmatchedCust = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet);
+              if (unmatchedCust && (st.bubbleTimer || 0) <= 0) {
+                const needFl = FLOWERS[unmatchedCust.desiredFlowerId];
+                st.bubbleText = needFl ? `Butuh ${unmatchedCust.desiredCount || 1}× ${needFl.short}!` : 'Stok bunga pesanan belum cukup!';
+                st.bubbleTimer = 2.6;
               }
               setStaffDest(
                 sbStf.x1 + 0.16 + Math.random() * Math.max(0.08, sbStf.w - 0.32),
@@ -11928,7 +11947,7 @@
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = []; state.nabila.inTown = false; state.fazri.activeErrand = null; document.getElementById('town-status-banner').classList.add('hidden');
         state.onlineOrders = []; state.fazri.task = 'parking'; state.fazri.ridingScooter = false; state.fazri.subPhase = 'idle';
         state.flowerLevels = { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 };
-        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0;
+        state.nabilaSkill = 1; state.discoveredCombos = []; state.feverTimer = 0; state.joPetDay = 0; state.joPhotoDay = 0; state.joFeedDay = 0;
         state.seeds = { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 };
         state.stock = [
           { uid: 's1', flowerId: 'anggrek_bulan', freshness: 100, premium: false, dried: false },
@@ -13041,7 +13060,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-093831';
+      const APP_VERSION = '20261229-094850';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
