@@ -2339,6 +2339,10 @@
             st.job = targetJobId;
             st.claimedPotId = null;
             st.claimedCustId = null;
+            st.claimedBaristaCustId = null;
+            st.claimedPasserbyId = null;
+            st.claimedParkingSlotIdx = null;
+            st.claimedHypeCustId = null;
             st.waypoints = [];
             st.timer = 0;
             if (!st.jobLevels) st.jobLevels = {};
@@ -4042,20 +4046,108 @@
 
       function getClaimedCustIds(excludeActor) {
         const claimed = new Set();
+        const validWaiting = new Set((state.customers || []).filter(c => c && c.phase === 'waiting').map(c => c.id));
         const nb = state.nabila;
-        if (nb && nb !== excludeActor && state.nabilaAuto && !nb.inTown && nb.claimedCustId != null) {
+        if (nb && nb !== excludeActor && state.nabilaAuto && !nb.inTown && nb.claimedCustId != null && validWaiting.has(nb.claimedCustId)) {
           claimed.add(nb.claimedCustId);
         }
         const fz = state.fazri;
-        if (fz && fz !== excludeActor && fz.task === 'guard' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedCustId != null) {
+        if (fz && fz !== excludeActor && fz.task === 'guard' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedCustId != null && validWaiting.has(fz.claimedCustId)) {
           claimed.add(fz.claimedCustId);
         }
         (state.staff || []).forEach(s => {
-          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedCustId != null) {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedCustId != null && validWaiting.has(s.claimedCustId)) {
             claimed.add(s.claimedCustId);
           }
         });
         return claimed;
+      }
+
+      function getClaimedBaristaCustIds(excludeActor) {
+        const claimed = new Set();
+        const validWaiting = new Set((state.customers || []).filter(c => c && c.phase === 'waiting').map(c => c.id));
+        (state.staff || []).forEach(s => {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedBaristaCustId != null && validWaiting.has(s.claimedBaristaCustId)) {
+            claimed.add(s.claimedBaristaCustId);
+          }
+        });
+        return claimed;
+      }
+
+      function getClaimedPasserbyIds(excludeActor) {
+        const claimed = new Set();
+        const validPb = new Set((state.passersby || []).filter(p => p && !p.pitched && p.x > 0.08 && p.x < 0.92).map(p => p.id));
+        const fz = state.fazri;
+        if (fz && fz !== excludeActor && fz.task === 'promote' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedPasserbyId != null && validPb.has(fz.claimedPasserbyId)) {
+          claimed.add(fz.claimedPasserbyId);
+        }
+        (state.staff || []).forEach(s => {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedPasserbyId != null && validPb.has(s.claimedPasserbyId)) {
+            claimed.add(s.claimedPasserbyId);
+          }
+        });
+        return claimed;
+      }
+
+      function getClaimedHypeCustIds(excludeActor) {
+        const claimed = new Set();
+        const validWaiting = new Set((state.customers || []).filter(c => c && c.phase === 'waiting').map(c => c.id));
+        (state.staff || []).forEach(s => {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedHypeCustId != null && validWaiting.has(s.claimedHypeCustId)) {
+            claimed.add(s.claimedHypeCustId);
+          }
+        });
+        return claimed;
+      }
+
+      function getClaimedParkingSlots(excludeActor) {
+        const claimed = new Set();
+        const fz = state.fazri;
+        if (fz && fz !== excludeActor && fz.task === 'parking' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedParkingSlotIdx != null) {
+          claimed.add(fz.claimedParkingSlotIdx);
+        }
+        (state.staff || []).forEach(s => {
+          if (s && s.hired && s.id !== 'fazri' && s !== excludeActor && s.claimedParkingSlotIdx != null) {
+            claimed.add(s.claimedParkingSlotIdx);
+          }
+        });
+        return claimed;
+      }
+
+      function getActorRoleSlotIndex(actor, roleKind) {
+        const list = [];
+        const fz = state.fazri;
+        const fzActive = fz && !(coop.role === 'host' && coop.partnerOnline);
+        if (roleKind === 'florist') {
+          if (fzActive && fz.task === 'guard') list.push(fz);
+          (state.staff || []).forEach(s => {
+            if (!s || !s.hired || s.id === 'fazri') return;
+            const d = STAFF_ROSTER.find(r => r.id === s.id);
+            if ((s.job || (d && d.defaultJob) || 'florist') === 'florist') list.push(s);
+          });
+        } else if (roleKind === 'promote') {
+          if (fzActive && fz.task === 'promote') list.push(fz);
+          (state.staff || []).forEach(s => {
+            if (!s || !s.hired || s.id === 'fazri') return;
+            const d = STAFF_ROSTER.find(r => r.id === s.id);
+            if ((s.job || (d && d.defaultJob) || 'florist') === 'courier') list.push(s);
+          });
+        } else if (roleKind === 'parking') {
+          if (fzActive && fz.task === 'parking') list.push(fz);
+          (state.staff || []).forEach(s => {
+            if (!s || !s.hired || s.id === 'fazri') return;
+            const d = STAFF_ROSTER.find(r => r.id === s.id);
+            if ((s.job || (d && d.defaultJob) || 'florist') === 'courier') list.push(s);
+          });
+        } else if (roleKind === 'barista') {
+          (state.staff || []).forEach(s => {
+            if (!s || !s.hired || s.id === 'fazri') return;
+            const d = STAFF_ROSTER.find(r => r.id === s.id);
+            if ((s.job || (d && d.defaultJob) || 'florist') === 'barista') list.push(s);
+          });
+        }
+        const idx = list.indexOf(actor);
+        return { idx: idx >= 0 ? idx : 0, total: Math.max(1, list.length) };
       }
 
       function rollMarketPrices() {
@@ -10770,7 +10862,8 @@
           if (nb.waypoints && nb.waypoints.length > 0) {
             const wp = nb.waypoints[0];
             const dist = Math.hypot(wp.x - nb.x, wp.y - nb.y);
-            if (dist <= 0.016) {
+            const stepNb = Math.min(dist, speed * dt);
+            if (dist <= Math.max(0.016, stepNb * 1.05)) {
               moveActorWithCollision(nb, wp.x, wp.y);
               nb.waypoints.shift();
             } else {
@@ -10778,9 +10871,9 @@
               if (Math.abs(vx) > Math.abs(vy) * 1.1) { nb.facing = 'side'; nb.flip = vx < 0 ? -1 : 1; }
               else { nb.facing = vy < 0 ? 'up' : 'down'; nb.flip = 1; }
               const prevNx = nb.x, prevNy = nb.y;
-              moveActorWithCollision(nb, nb.x + (vx / dist) * speed * dt, nb.y + (vy / dist) * speed * dt);
+              moveActorWithCollision(nb, nb.x + (vx / dist) * stepNb, nb.y + (vy / dist) * stepNb);
               if (Math.hypot(nb.x - prevNx, nb.y - prevNy) < 0.0005) nb.waypoints.shift();
-              nb.walkCycle += dt * 9.5;
+              nb.walkCycle += Math.min(dt, 0.055) * 9.5;
               nbMoving = true;
             }
           } else if (nb.pendingAction) {
@@ -10803,6 +10896,15 @@
           !state.buildMovingUid &&
           (nb.manualCooldown || 0) <= 0
         );
+        if (canRunNabilaAuto && nb.isAutoMoving && nb.claimedCustId != null) {
+          const curCustNb = state.customers.find(c => c.id === nb.claimedCustId && c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet);
+          if (!curCustNb) {
+            nb.claimedCustId = null;
+            nb.waypoints = [];
+            nb.isAutoMoving = false;
+            nb.autoTimer = 0;
+          }
+        }
         if (!canRunNabilaAuto) {
           nb.claimedPotId = null;
           nb.claimedCustId = null;
@@ -10818,7 +10920,12 @@
               return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId).length >= need;
             };
             const claimedCustNb = getClaimedCustIds(nb);
-            const waitCustNb = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustNb.has(c.id) && hasExactStockNb(c)) || null;
+            const keepCustNb = (nb.claimedCustId != null && !claimedCustNb.has(nb.claimedCustId))
+              ? (state.customers.find(c => c.id === nb.claimedCustId && c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && hasExactStockNb(c)) || null)
+              : null;
+            const waitCustNb = keepCustNb || state.customers
+              .filter(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustNb.has(c.id) && hasExactStockNb(c))
+              .sort((a, b) => Math.hypot(a.x - nb.x, a.y - nb.y) - Math.hypot(b.x - nb.x, b.y - nb.y))[0] || null;
 
             if (waitCustNb) {
               nb.claimedPotId = null;
@@ -11043,6 +11150,8 @@
         const isCoopFazriControlled = (coop.role === 'host' && coop.partnerOnline);
         if (isCoopFazriControlled || fz.task !== 'greenhouse') fz.claimedPotId = null;
         if (isCoopFazriControlled || fz.task !== 'guard') fz.claimedCustId = null;
+        if (isCoopFazriControlled || fz.task !== 'promote') fz.claimedPasserbyId = null;
+        if (isCoopFazriControlled || fz.task !== 'parking') fz.claimedParkingSlotIdx = null;
         if (!fz.ridingScooter && !isCoopFazriControlled) unstickActor(fz, true);
         if (fz.bubbleTimer > 0) fz.bubbleTimer = Math.max(0, fz.bubbleTimer - dt);
         if (fz.pitchCooldown > 0) fz.pitchCooldown = Math.max(0, fz.pitchCooldown - dt);
@@ -11063,11 +11172,12 @@
           if (fz.waypoints && fz.waypoints.length > 0) {
             const wp = fz.waypoints[0];
             const d = Math.hypot(wp.x - fz.x, wp.y - fz.y);
-            if (d <= 0.018) { fz.x = wp.x; fz.y = wp.y; fz.waypoints.shift(); return false; }
+            const stepFz = Math.min(d, fzSpeed * dt);
+            if (d <= Math.max(0.018, stepFz * 1.05)) { fz.x = wp.x; fz.y = wp.y; fz.waypoints.shift(); fz.stuckTimer = 0; return false; }
             const vx = wp.x - fz.x, vy = wp.y - fz.y;
             if (Math.abs(vx) > Math.abs(vy) * 1.05) { fz.facing = 'side'; fz.flip = vx < 0 ? -1 : 1; }
             else { fz.facing = 'down'; fz.flip = 1; }
-            moveActorWithCollision(fz, fz.x + (vx / d) * fzSpeed * dt, fz.y + (vy / d) * fzSpeed * dt, true);
+            moveActorWithCollision(fz, fz.x + (vx / d) * stepFz, fz.y + (vy / d) * stepFz, true);
             const newFd = Math.hypot(wp.x - fz.x, wp.y - fz.y);
             if (newFd >= d - 0.0003) {
               fz.stuckTimer = (fz.stuckTimer || 0) + dt;
@@ -11080,7 +11190,7 @@
             } else {
               fz.stuckTimer = 0;
             }
-            fz.walkCycle += dt * 8.5;
+            fz.walkCycle += Math.min(dt, 0.055) * 8.5;
             return true;
           }
           return false;
@@ -11183,22 +11293,28 @@
             fz.timer -= dt;
             if (fz.timer <= 0) {
               if (fz.task === 'guard') {
-                const counterX = 0.50;
+                const sbFz = getShopBounds();
                 const counterY = zF.ghEnd + (zF.shopEnd - zF.ghEnd) * 0.25;
-                if (Math.hypot(fz.x - counterX, fz.y - counterY) > 0.05) {
-                  fz.waypoints = buildDoorwayPath(fz.x, fz.y, counterX, counterY);
-                  fz.timer = 0.6;
-                } else {
-                  const claimedCustFz = getClaimedCustIds(fz);
-                  const hasExactStockFor = (c) => {
-                    const need = Math.max(1, c.desiredCount || 1);
-                    if (c.wantsDried) return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId && s.dried).length >= need;
-                    return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId).length >= need;
-                  };
-                  const waitCust = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id) && hasExactStockFor(c));
-                  const anyWaitFz = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id));
-                  fz.claimedCustId = waitCust ? waitCust.id : null;
-                  if (waitCust && hasExactStockFor(waitCust)) {
+                const claimedCustFz = getClaimedCustIds(fz);
+                const hasExactStockFor = (c) => {
+                  const need = Math.max(1, c.desiredCount || 1);
+                  if (c.wantsDried) return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId && s.dried).length >= need;
+                  return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId).length >= need;
+                };
+                const keepCustFz = (fz.claimedCustId != null && !claimedCustFz.has(fz.claimedCustId))
+                  ? (state.customers.find(c => c.id === fz.claimedCustId && c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && hasExactStockFor(c)) || null)
+                  : null;
+                const waitCust = keepCustFz || state.customers
+                  .filter(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id) && hasExactStockFor(c))
+                  .sort((a, b) => Math.hypot(a.x - fz.x, a.y - fz.y) - Math.hypot(b.x - fz.x, b.y - fz.y))[0] || null;
+                const anyWaitFz = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustFz.has(c.id));
+                fz.claimedCustId = waitCust ? waitCust.id : null;
+                if (waitCust && hasExactStockFor(waitCust)) {
+                  const counterX = Math.max(sbFz.x1 + 0.08, Math.min(sbFz.x2 - 0.08, waitCust.x));
+                  if (Math.hypot(fz.x - counterX, fz.y - counterY) > 0.11) {
+                    fz.waypoints = buildDoorwayPath(fz.x, fz.y, counterX, counterY);
+                    fz.timer = 0.08;
+                  } else {
                     const take = Math.max(1, waitCust.desiredCount || 1);
                     let earn = 8000;
                     for (let k = 0; k < take; k++) {
@@ -11233,27 +11349,41 @@
                     }
                     fz.bubbleText = state.nabila.inTown ? 'Silakan kak, Nabila lagi keluar!' : 'Terima kasih sudah mampir!';
                     fz.bubbleTimer = 2.6;
+                    fz.claimedCustId = null;
                     AudioFX.playCash();
                     spawnBurst(waitCust.x, waitCust.y - 0.03, '#ffd166', 10, 'sparkle');
                     showToast(`🏪 Fazri melayani ${waitCust.name}! +${fmtRp(earn)}`);
                     updateHUD(); saveGame();
-                    fz.timer = 2.2;
-                  } else {
-                    if (!waitCust && anyWaitFz && fz.bubbleTimer <= 0) {
-                      const needFl = FLOWERS[anyWaitFz.desiredFlowerId];
-                      fz.bubbleText = needFl ? `Butuh ${anyWaitFz.desiredCount || 1}× ${needFl.short}!` : 'Stok bunga pesanan belum cukup!';
-                      fz.bubbleTimer = 2.6;
-                    }
-                    fz.timer = 1.4;
+                    fz.timer = 1.6;
                   }
+                } else {
+                  if (!waitCust && anyWaitFz && fz.bubbleTimer <= 0) {
+                    const needFl = FLOWERS[anyWaitFz.desiredFlowerId];
+                    fz.bubbleText = needFl ? `Butuh ${anyWaitFz.desiredCount || 1}× ${needFl.short}!` : 'Stok bunga pesanan belum cukup!';
+                    fz.bubbleTimer = 2.6;
+                  }
+                  const slotInfo = getActorRoleSlotIndex(fz, 'florist');
+                  const idleX = sbFz.x1 + 0.14 + Math.max(0.08, sbFz.w - 0.28) * ((slotInfo.idx + 0.5) / slotInfo.total);
+                  if (Math.hypot(fz.x - idleX, fz.y - counterY) > 0.06) {
+                    fz.waypoints = buildDoorwayPath(fz.x, fz.y, idleX, counterY);
+                  }
+                  fz.timer = 1.0;
                 }
               } else if (fz.task === 'promote') {
-                // Stand near front edge of parking lot to pitch to passersby!
+                // Stand near front edge of parking lot and claim unique passersby!
                 const standY = zF.parkStart + (1 - zF.parkStart) * 0.56;
-                const nearPb = state.passersby.find(p => !p.pitched && p.x > 0.14 && p.x < 0.86 && Math.abs(p.x - fz.x) < 0.20);
-                if (nearPb && fz.pitchCooldown <= 0) {
-                  nearPb.pitched = true;
-                  fz.flip = nearPb.x < fz.x ? -1 : 1;
+                const claimedPbFz = getClaimedPasserbyIds(fz);
+                const keepPbFz = (fz.claimedPasserbyId != null && !claimedPbFz.has(fz.claimedPasserbyId))
+                  ? (state.passersby.find(p => p.id === fz.claimedPasserbyId && !p.pitched && p.x > 0.10 && p.x < 0.90) || null)
+                  : null;
+                const targetPb = keepPbFz || state.passersby
+                  .filter(p => !p.pitched && p.x > 0.14 && p.x < 0.86 && !claimedPbFz.has(p.id))
+                  .sort((a, b) => Math.abs(a.x - fz.x) - Math.abs(b.x - fz.x))[0] || null;
+                fz.claimedPasserbyId = targetPb ? targetPb.id : null;
+                if (targetPb && fz.pitchCooldown <= 0 && Math.abs(targetPb.x - fz.x) < 0.20 && Math.abs(fz.y - standY) < 0.10) {
+                  targetPb.pitched = true;
+                  fz.claimedPasserbyId = null;
+                  fz.flip = targetPb.x < fz.x ? -1 : 1;
                   fz.bubbleText = FAZRI_PITCH_LINES[Math.floor(Math.random() * FAZRI_PITCH_LINES.length)];
                   fz.bubbleTimer = 2.8;
                   fz.pitchCooldown = 3.2;
@@ -11263,32 +11393,50 @@
                   const hasRoom = state.customers.length < getMaxParkingSlots() + 1;
                   const acceptChance = Math.min(0.82, 0.45 + (state.upgrades.signboard ? 0.12 : 0) + (state.upgrades.decor ? 0.10 : 0) + (state.feverTimer > 0 ? 0.15 : 0) + (getAnnualEvent() ? 0.12 : 0));
                   if (hasRoom && Math.random() < acceptChance) {
-                    nearPb.decision = 'accept';
-                    nearPb.pauseTimer = 1.1;
-                    nearPb.bubbleText = PASSERBY_ACCEPT_LINES[Math.floor(Math.random() * PASSERBY_ACCEPT_LINES.length)];
-                    nearPb.bubbleTimer = 1.8;
+                    targetPb.decision = 'accept';
+                    targetPb.pauseTimer = 1.1;
+                    targetPb.bubbleText = PASSERBY_ACCEPT_LINES[Math.floor(Math.random() * PASSERBY_ACCEPT_LINES.length)];
+                    targetPb.bubbleTimer = 1.8;
                     state.rp += 1;
-                    spawnBurst(nearPb.x, nearPb.y - 0.03, '#ff6b8b', 5, 'heart');
+                    spawnBurst(targetPb.x, targetPb.y - 0.03, '#ff6b8b', 5, 'heart');
                     updateHUD();
                   } else {
-                    nearPb.decision = 'skip';
-                    nearPb.pauseTimer = 0.65;
-                    nearPb.bubbleText = PASSERBY_SKIP_LINES[Math.floor(Math.random() * PASSERBY_SKIP_LINES.length)];
-                    nearPb.bubbleTimer = 2.0;
+                    targetPb.decision = 'skip';
+                    targetPb.pauseTimer = 0.65;
+                    targetPb.bubbleText = PASSERBY_SKIP_LINES[Math.floor(Math.random() * PASSERBY_SKIP_LINES.length)];
+                    targetPb.bubbleTimer = 2.0;
                   }
-                  fz.timer = 1.2;
-                } else {
-                  const targetX = nearPb ? Math.max(0.22, Math.min(0.78, nearPb.x)) : (0.36 + Math.random() * 0.28);
-                  if (Math.hypot(fz.x - targetX, fz.y - standY) > 0.04) {
+                  fz.timer = 1.1;
+                } else if (targetPb) {
+                  const targetX = Math.max(0.18, Math.min(0.82, targetPb.x));
+                  if (Math.hypot(fz.x - targetX, fz.y - standY) > 0.05) {
                     fz.waypoints = buildDoorwayPath(fz.x, fz.y, targetX, standY);
                   }
-                  fz.timer = 0.6;
+                  fz.timer = 0.35;
+                } else {
+                  const slotInfo = getActorRoleSlotIndex(fz, 'promote');
+                  const segW = 0.64 / slotInfo.total;
+                  const segStart = 0.18 + segW * slotInfo.idx;
+                  const patrolX = segStart + segW * (0.25 + Math.random() * 0.50);
+                  if (Math.hypot(fz.x - patrolX, fz.y - standY) > 0.04) {
+                    fz.waypoints = buildDoorwayPath(fz.x, fz.y, patrolX, standY);
+                  }
+                  fz.timer = 0.9;
                 }
               } else if (fz.task === 'parking') {
                 const slots = getParkingSlots();
-                const pickSlot = slots[Math.floor(Math.random() * slots.length)];
+                const claimedSlots = getClaimedParkingSlots(fz);
+                const activeVeh = (state.vehicles || []).find(v => (v.phase === 'arriving_road' || v.phase === 'parking') && !claimedSlots.has(v.slotIdx));
+                let chosenIdx = activeVeh ? activeVeh.slotIdx : -1;
+                if (chosenIdx < 0) {
+                  const freeIndices = slots.map((_, idx) => idx).filter(idx => !claimedSlots.has(idx));
+                  const pool = freeIndices.length ? freeIndices : slots.map((_, idx) => idx);
+                  chosenIdx = pool[Math.floor(Math.random() * pool.length)];
+                }
+                fz.claimedParkingSlotIdx = chosenIdx;
+                const pickSlot = slots[chosenIdx] || slots[0];
                 fz.waypoints = buildDoorwayPath(fz.x, fz.y, Math.min(0.90, pickSlot.x + 0.09), zF.parkStart + 0.08);
-                fz.timer = 3.5;
+                fz.timer = 2.6;
               } else if (fz.task === 'greenhouse') {
                 const pots = getPotPositions();
                 const claimedFz = getClaimedPotIds(fz);
@@ -11428,6 +11576,26 @@
           // Clear claims if job changed
           if (job !== 'gardener') st.claimedPotId = null;
           if (job !== 'florist') st.claimedCustId = null;
+          if (job !== 'barista') st.claimedBaristaCustId = null;
+          if (job !== 'courier') {
+            st.claimedPasserbyId = null;
+            st.claimedParkingSlotIdx = null;
+            st.claimedHypeCustId = null;
+          }
+
+          // Abort stale walk immediately if claimed customer/passerby is no longer valid
+          if (job === 'florist' && st.claimedCustId != null) {
+            const okC = state.customers.find(c => c.id === st.claimedCustId && c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet);
+            if (!okC) { st.claimedCustId = null; if (!st.isPatrolling) { st.waypoints = []; st.timer = 0; } }
+          }
+          if (job === 'barista' && st.claimedBaristaCustId != null) {
+            const okB = state.customers.find(c => c.id === st.claimedBaristaCustId && c.phase === 'waiting' && (c.patience < 88 || !c.servedCoffee));
+            if (!okB) { st.claimedBaristaCustId = null; if (!st.isPatrolling) { st.waypoints = []; st.timer = 0; } }
+          }
+          if (job === 'courier' && st.claimedPasserbyId != null) {
+            const okP = state.passersby.find(p => p.id === st.claimedPasserbyId && !p.pitched && p.x > 0.10 && p.x < 0.90);
+            if (!okP) { st.claimedPasserbyId = null; if (!st.isPatrolling) { st.waypoints = []; st.timer = 0; } }
+          }
 
           const spd = (0.21 + (st.speed || 4) * 0.011) * feverSpdMult * mgrBoost * synSpdMult;
           const setStaffDest = (tx, ty, isPatrol = false) => {
@@ -11446,7 +11614,13 @@
           const findFloristCust = () => {
             if (state.stock.length < 1) return null;
             const claimedC = getClaimedCustIds(st);
-            return state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id) && hasExactStockForStaff(c)) || null;
+            if (st.claimedCustId != null && !claimedC.has(st.claimedCustId)) {
+              const keep = state.customers.find(c => c.id === st.claimedCustId && c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && hasExactStockForStaff(c));
+              if (keep) return keep;
+            }
+            return state.customers
+              .filter(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id) && hasExactStockForStaff(c))
+              .sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0] || null;
           };
           const pickSeedForGardener = (pt = null) => pickSmartSeedForHelper(false, pt);
           const findGardenerTask = () => {
@@ -11483,16 +11657,43 @@
             }
             return null;
           };
+          const findCourierPasserby = () => {
+            if (!state.shopOpen) return null;
+            const claimedPb = getClaimedPasserbyIds(st);
+            if (st.claimedPasserbyId != null && !claimedPb.has(st.claimedPasserbyId)) {
+              const keep = state.passersby.find(p => p.id === st.claimedPasserbyId && !p.pitched && p.x > 0.10 && p.x < 0.90);
+              if (keep) return keep;
+            }
+            return state.passersby
+              .filter(p => !p.pitched && p.x > 0.14 && p.x < 0.86 && !claimedPb.has(p.id))
+              .sort((a, b) => Math.abs(a.x - st.x) - Math.abs(b.x - st.x))[0] || null;
+          };
+          const findCourierHypeCust = () => {
+            if (!state.shopOpen) return null;
+            const claimedH = getClaimedHypeCustIds(st);
+            return state.customers
+              .filter(c => c.phase === 'waiting' && c.patience < 78 && !claimedH.has(c.id))
+              .sort((a, b) => a.patience - b.patience)[0] || null;
+          };
           const hasCourierUrgent = () => {
             if ((st.actionCooldown || 0) <= 0) {
               const readyOnline = (state.onlineOrders || []).some(o => (state.stock || []).filter(s => s && s.flowerId === o.flowerId).length >= (o.qty || 1));
               if (readyOnline) return true;
-              if (state.shopOpen && state.passersby.some(p => !p.pitched && p.x > 0.14 && p.x < 0.86)) return true;
+              if (findCourierPasserby()) return true;
             }
-            if (state.shopOpen && state.customers.some(c => c.phase === 'waiting' && c.patience < 78)) return true;
+            if (findCourierHypeCust()) return true;
             return false;
           };
-          const findBaristaTarget = () => state.customers.find(c => c.phase === 'waiting' && (c.patience < 88 || !c.servedCoffee)) || null;
+          const findBaristaTarget = () => {
+            const claimedB = getClaimedBaristaCustIds(st);
+            if (st.claimedBaristaCustId != null && !claimedB.has(st.claimedBaristaCustId)) {
+              const keep = state.customers.find(c => c.id === st.claimedBaristaCustId && c.phase === 'waiting' && (c.patience < 88 || !c.servedCoffee));
+              if (keep) return keep;
+            }
+            return state.customers
+              .filter(c => c.phase === 'waiting' && (c.patience < 88 || !c.servedCoffee) && !claimedB.has(c.id))
+              .sort((a, b) => Math.hypot(a.x - st.x, a.y - st.y) - Math.hypot(b.x - st.x, b.y - st.y))[0] || null;
+          };
 
           let hasUrgentJob = false;
           if (job === 'florist') hasUrgentJob = !!findFloristCust();
@@ -11500,7 +11701,7 @@
           else if (job === 'courier') hasUrgentJob = hasCourierUrgent();
           else if (job === 'barista') hasUrgentJob = !!findBaristaTarget();
 
-          if (hasUrgentJob && (st.isPatrolling || (st.waypoints.length === 0 && (st.timer || 0) > 0))) {
+          if (hasUrgentJob && (st.isPatrolling || (st.waypoints.length === 0 && (st.timer || 0) > 0 && (st.actionCooldown || 0) <= 0))) {
             st.isPatrolling = false;
             st.waypoints = [];
             st.timer = 0;
@@ -11510,7 +11711,8 @@
           if (st.waypoints.length > 0) {
             const wp = st.waypoints[0];
             const wd = Math.hypot(wp.x - st.x, wp.y - st.y);
-            if (wd <= 0.026) {
+            const stepSt = Math.min(wd, spd * dt);
+            if (wd <= Math.max(0.026, stepSt * 1.05)) {
               st.x = wp.x; st.y = wp.y;
               st.waypoints.shift();
               st.stuckTimer = 0;
@@ -11518,7 +11720,7 @@
               const vx = wp.x - st.x, vy = wp.y - st.y;
               if (Math.abs(vx) > Math.abs(vy) * 0.9) { st.facing = 'side'; st.flip = vx < 0 ? -1 : 1; }
               else { st.facing = vy < 0 ? 'up' : 'down'; st.flip = 1; }
-              moveActorWithCollision(st, st.x + (vx / wd) * spd * dt, st.y + (vy / wd) * spd * dt, true);
+              moveActorWithCollision(st, st.x + (vx / wd) * stepSt, st.y + (vy / wd) * stepSt, true);
               const newDist = Math.hypot(wp.x - st.x, wp.y - st.y);
               if (newDist >= wd - 0.0003) {
                 st.stuckTimer = (st.stuckTimer || 0) + dt;
@@ -11531,7 +11733,7 @@
               } else {
                 st.stuckTimer = 0;
               }
-              st.walkCycle += dt * (feverActiveSt ? 13.0 : 9.5);
+              st.walkCycle += Math.min(dt, 0.055) * (feverActiveSt ? 10.5 : 8.8);
               moving = true;
             }
           }
@@ -11612,9 +11814,13 @@
                 st.bubbleText = needFl ? `Butuh ${unmatchedCust.desiredCount || 1}× ${needFl.short}!` : 'Stok bunga pesanan belum cukup!';
                 st.bubbleTimer = 2.6;
               }
+              const fSlot = getActorRoleSlotIndex(st, 'florist');
+              const fSpan = Math.max(0.08, sbStf.w - 0.28);
+              const fSeg = fSpan / fSlot.total;
+              const fIdleX = sbStf.x1 + 0.14 + fSeg * fSlot.idx + fSeg * (0.25 + Math.random() * 0.50);
               setStaffDest(
-                sbStf.x1 + 0.16 + Math.random() * Math.max(0.08, sbStf.w - 0.32),
-                zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.26 + Math.random() * 0.14),
+                fIdleX,
+                zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.26 + Math.random() * 0.10),
                 true
               );
               st.timer = 0.9 + Math.random() * 0.6;
@@ -11721,15 +11927,19 @@
               return;
             }
             if (state.shopOpen) {
-              const nearPb = state.passersby.find(p => !p.pitched && p.x > 0.14 && p.x < 0.86);
+              const nearPb = findCourierPasserby();
               const standY = zStf.parkStart + (1 - zStf.parkStart) * 0.52;
               if (nearPb && (st.actionCooldown || 0) <= 0) {
+                st.claimedPasserbyId = nearPb.id;
+                st.claimedParkingSlotIdx = null;
+                st.claimedHypeCustId = null;
                 const tx = Math.max(0.18, Math.min(0.82, nearPb.x));
                 if (Math.hypot(st.x - tx, st.y - standY) > 0.13) {
                   setStaffDest(tx, standY, false);
                   st.timer = 0;
                 } else {
                   nearPb.pitched = true;
+                  st.claimedPasserbyId = null;
                   st.flip = nearPb.x < st.x ? -1 : 1;
                   const pLines = ['Mampir yuk kak, anggrek segar! 🌸', 'Promo buket hari ini kak! ✨', 'Toko Nabila lagi cantik banget!'];
                   st.bubbleText = feverActiveSt ? '⚡ FEVER PROMO! Mampir kak! 🔥' : pLines[Math.floor(Math.random() * pLines.length)];
@@ -11756,22 +11966,42 @@
                 }
                 return;
               }
-              const lowPat = state.customers.find(c => c.phase === 'waiting' && c.patience < 78);
+              st.claimedPasserbyId = null;
+              const lowPat = findCourierHypeCust();
               if (lowPat) {
+                st.claimedHypeCustId = lowPat.id;
                 lowPat.patience = Math.min(100, lowPat.patience + 18);
                 st.bubbleText = 'Sebentar ya kak, lagi dirangkai! 😊';
                 st.bubbleTimer = 2.2;
                 awardStaffExp(st, 4);
                 spawnBurst(lowPat.x, lowPat.y - 0.03, '#ffd166', 5, 'heart');
+                st.claimedHypeCustId = null;
                 st.timer = 0.8;
                 return;
               }
             }
-            setStaffDest(
-              pbStf.x1 + 0.08 + Math.random() * Math.max(0.10, pbStf.w - 0.16),
-              zStf.parkStart + 0.09 + Math.random() * 0.09,
-              true
-            );
+            st.claimedPasserbyId = null;
+            st.claimedHypeCustId = null;
+            const slotsC = getParkingSlots();
+            const claimedSlotsC = getClaimedParkingSlots(st);
+            const freeSlotsC = slotsC.map((_, idx) => idx).filter(idx => !claimedSlotsC.has(idx));
+            if (freeSlotsC.length > 0) {
+              const pSlotInfo = getActorRoleSlotIndex(st, 'parking');
+              const pickIdx = freeSlotsC[pSlotInfo.idx % freeSlotsC.length];
+              st.claimedParkingSlotIdx = pickIdx;
+              const slotObj = slotsC[pickIdx];
+              const px = Math.max(pbStf.x1 + 0.07, Math.min(pbStf.x2 - 0.07, slotObj.x - 0.06));
+              setStaffDest(px, zStf.parkStart + 0.11 + Math.random() * 0.07, true);
+            } else {
+              const pSlotInfo = getActorRoleSlotIndex(st, 'promote');
+              const pSpan = Math.max(0.10, pbStf.w - 0.16);
+              const pSeg = pSpan / pSlotInfo.total;
+              setStaffDest(
+                pbStf.x1 + 0.08 + pSeg * pSlotInfo.idx + pSeg * (0.25 + Math.random() * 0.50),
+                zStf.parkStart + 0.09 + Math.random() * 0.09,
+                true
+              );
+            }
             st.timer = 0.9 + Math.random() * 0.7;
             return;
           }
@@ -11779,6 +12009,7 @@
           // --- JOB 4: BARISTA LAYANAN ---
           if (job === 'barista') {
             const targetC = findBaristaTarget();
+            st.claimedBaristaCustId = targetC ? targetC.id : null;
             if (targetC && (st.actionCooldown || 0) <= 0) {
               const bx = Math.max(sbStf.x1 + 0.08, Math.min(sbStf.x2 - 0.08, targetC.x));
               const by = Math.min(zStf.shopEnd - 0.04, targetC.y - 0.04);
@@ -11788,6 +12019,7 @@
               } else {
                 targetC.patience = 100;
                 targetC.servedCoffee = true;
+                st.claimedBaristaCustId = null;
                 const ev = getActiveHostEvent();
                 const tipMult = ((ev && ev.effects && ev.effects.tipMult) ? ev.effects.tipMult : 1.0) * (feverActiveSt ? 1.35 : 1.0);
                 const coffeeTip = Math.round((8500 + (st.ramah || 5) * 1400) * tipMult);
@@ -11804,8 +12036,11 @@
               }
               return;
             }
+            const bSlot = getActorRoleSlotIndex(st, 'barista');
+            const bSpan = Math.max(0.10, sbStf.w - 0.28);
+            const bSeg = bSpan / bSlot.total;
             setStaffDest(
-              sbStf.x1 + 0.14 + Math.random() * Math.max(0.10, sbStf.w - 0.28),
+              sbStf.x1 + 0.14 + bSeg * bSlot.idx + bSeg * (0.25 + Math.random() * 0.50),
               zStf.ghEnd + (zStf.shopEnd - zStf.ghEnd) * (0.35 + Math.random() * 0.35),
               true
             );
@@ -11973,13 +12208,14 @@
             if (!c.waypoints || c.waypoints.length === 0) return true;
             const wp = c.waypoints[0];
             const dist = Math.hypot(wp.x - c.x, wp.y - c.y);
-            if (dist < 0.018) { c.x = wp.x; c.y = wp.y; c.waypoints.shift(); return c.waypoints.length === 0; }
+            const stepC = Math.min(dist, spd * dt);
+            if (dist <= Math.max(0.018, stepC * 1.05)) { c.x = wp.x; c.y = wp.y; c.waypoints.shift(); return c.waypoints.length === 0; }
             const vx = wp.x - c.x;
             if (Math.abs(vx) > 0.004) c.flip = vx < 0 ? -1 : 1;
             const prevCx = c.x, prevCy = c.y;
-            moveActorWithCollision(c, c.x + (vx / dist) * spd * dt, c.y + ((wp.y - c.y) / dist) * spd * dt, true);
+            moveActorWithCollision(c, c.x + (vx / dist) * stepC, c.y + ((wp.y - c.y) / dist) * stepC, true);
             if (Math.hypot(c.x - prevCx, c.y - prevCy) < 0.0005) c.waypoints.shift();
-            c.walkCycle += dt * 9;
+            c.walkCycle += Math.min(dt, 0.055) * 9;
             return false;
           };
 
@@ -12093,7 +12329,7 @@
 
         const drawFeverFlame = (cx, cy) => {
           if (state.feverTimer <= 0) return;
-          const flicker = Math.sin(t * 22) * 3;
+          const flicker = Math.sin(t * 9) * 1.8;
           ctx.save();
           ctx.fillStyle = 'rgba(255, 80, 20, 0.42)';
           ctx.beginPath();
@@ -12729,7 +12965,7 @@
               const walkKey = def.sprite + '_walk';
               const useWalkFrame = isMoving && (walkPhase === 1 || walkPhase === 3) && !!SPRITES[walkKey];
               const drawKey = useWalkFrame ? walkKey : def.sprite;
-              const strideFlip = useWalkFrame ? (walkPhase === 3 ? -(st.flip || 1) : (st.flip || 1)) : (st.flip || 1);
+              const strideFlip = (useWalkFrame && st.facing !== 'side') ? (walkPhase === 3 ? -(st.flip || 1) : (st.flip || 1)) : (st.flip || 1);
               const bob = isMoving ? Math.abs(Math.sin(st.walkCycle || 0)) * 2.8 * S : (isWorking ? Math.abs(Math.sin(t * 10)) * 1.4 * S : 0);
               const breatheY = isMoving ? 1 : (1 + Math.sin(t * 2.8 + (st.x || 0) * 10) * 0.018);
 
@@ -16559,7 +16795,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-150250';
+      const APP_VERSION = '20261230-161245';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
