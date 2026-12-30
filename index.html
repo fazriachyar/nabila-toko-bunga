@@ -10762,15 +10762,17 @@
 
         // ---- NABILA AUTO-WORK AI (Bekerja otomatis seperti Fazri saat idle; kontrol manual selalu menang!) ----
         if (nb.manualCooldown > 0) nb.manualCooldown = Math.max(0, nb.manualCooldown - dt);
-        const radialOpen = !document.getElementById('pot-radial-menu').classList.contains('hidden');
+        const radialEl = document.getElementById('pot-radial-menu');
+        const radialOpen = !!(radialEl && !radialEl.classList.contains('hidden'));
         const canRunNabilaAuto = !!(
           state.nabilaAuto &&
           !nb.inTown &&
           coop.role !== 'guest' &&
           !state.activeCustomerForBouquet &&
           !radialOpen &&
-          !potLayoutMode &&
-          !buildPlacementMode &&
+          !state.potLayoutMode &&
+          !state.buildPlacingTypeId &&
+          !state.buildMovingUid &&
           (nb.manualCooldown || 0) <= 0
         );
         if (!canRunNabilaAuto) {
@@ -16278,7 +16280,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-120045';
+      const APP_VERSION = '20261230-131941';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
