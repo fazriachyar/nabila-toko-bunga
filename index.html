@@ -2288,7 +2288,6 @@
               }
               state.money -= JOB_CHANGE_MONEY;
               state.rp -= JOB_CHANGE_RP;
-              if (state.monthlyFinance) state.monthlyFinance.expense += JOB_CHANGE_MONEY;
               st.lv = Math.max(1, (st.lv || MIN_STAFF_LV_FOR_JOB) - JOB_CHANGE_LV_PENALTY);
               st.xp = 0;
               st.lastJobChangeDay = state.day;
@@ -2401,7 +2400,6 @@
           row.querySelector('button').addEventListener('click', () => {
             if (state.money < dynCost || state.rp < dynRp) { showToast(`Butuh ${fmtRp(dynCost)} & ${dynRp} 💡RP!`); return; }
             state.money -= dynCost; state.rp -= dynRp;
-            if (state.monthlyFinance) state.monthlyFinance.expense += dynCost;
             st.speed = Math.min(50, st.speed + c.gains.speed);
             st.estetika = Math.min(50, st.estetika + c.gains.estetika);
             st.ramah = Math.min(50, st.ramah + c.gains.ramah);
@@ -2605,7 +2603,6 @@
               }
               if (state.money < pt.cost) { showToast(`Uang belum cukup! Butuh ${fmtRp(pt.cost)}.`); return; }
               state.money -= pt.cost;
-              if (state.monthlyFinance) state.monthlyFinance.expense += pt.cost;
               state.potInventory[pt.id] = getPotSpareCount(pt.id) + 1;
               if (!state.unlockedPotTypes.includes(pt.id)) state.unlockedPotTypes.push(pt.id);
               AudioFX.playCash();
@@ -2623,7 +2620,6 @@
               }
               if (state.money < pt.cost) { showToast(`Uang belum cukup! Butuh ${fmtRp(pt.cost)}.`); return; }
               state.money -= pt.cost;
-              if (state.monthlyFinance) state.monthlyFinance.expense += pt.cost;
               state.potInventory[pt.id] = getPotSpareCount(pt.id) + 1;
               if (equipPotUnitToSlot(pt, targetPotId)) {
                 document.getElementById('pot-shop-modal').classList.add('hidden');
@@ -2685,7 +2681,9 @@
         { id: 'ev_pameran', name: 'Pameran Anggrek Nusantara', icon: '🌺', cost: 1200000, rpCost: 25, days: 2, desc: '+50% Harga, +65% Peluang VIP & +35 Reputasi instan (2 Hari).', effects: { crowdPct: 0.55, patiencePct: 0.20, priceMult: 1.50, vipBonus: 0.40, tipMult: 1.40, expMult: 1.5, growMult: 1.2, rpBonus: 3, instantRep: 35 } },
         { id: 'ev_lampion', name: 'Festival Taman Lampion', icon: '🏮', cost: 1800000, rpCost: 30, days: 2, desc: '+70% Tip, +40% Tumbuh & suasana lampion meriah (2 Hari).', effects: { crowdPct: 0.65, patiencePct: 0.35, priceMult: 1.30, vipBonus: 0.25, tipMult: 1.70, expMult: 1.6, growMult: 1.40, rpBonus: 3, instantRep: 40 } },
         { id: 'ev_bazaar', name: 'Bazaar Desa Meriah', icon: '🎪', cost: 3000000, rpCost: 40, days: 3, desc: '+90% Keramaian, +40% Harga & +4 RP/transaksi (3 Hari).', effects: { crowdPct: 0.90, patiencePct: 0.30, priceMult: 1.40, vipBonus: 0.30, tipMult: 1.50, expMult: 1.8, growMult: 1.25, rpBonus: 4, instantRep: 55 } },
-        { id: 'ev_gala', name: 'Gala Sultan Anggrek', icon: '👑', cost: 6500000, rpCost: 65, days: 3, desc: 'Hujan VIP & Sultan! +80% Harga, 2× Tip & +80 Reputasi (3 Hari).', effects: { crowdPct: 0.85, patiencePct: 0.40, priceMult: 1.80, vipBonus: 0.55, tipMult: 2.0, expMult: 2.2, growMult: 1.35, rpBonus: 6, instantRep: 80 } }
+        { id: 'ev_gala', name: 'Gala Sultan Anggrek', icon: '👑', cost: 6500000, rpCost: 65, days: 3, desc: 'Hujan VIP & Sultan! +80% Harga, 2× Tip & +80 Reputasi (3 Hari).', effects: { crowdPct: 0.85, patiencePct: 0.40, priceMult: 1.80, vipBonus: 0.55, tipMult: 2.0, expMult: 2.2, growMult: 1.35, rpBonus: 6, instantRep: 80 } },
+        { id: 'ev_pameran_akbar', name: 'Pameran Akbar & Riset', icon: '🏛️', cost: 12000000, rpCost: 150, days: 3, desc: 'Event Prestige! +90% Harga, 2.5× EXP Staf, +45% Tumbuh & +120 Reputasi (3 Hari).', effects: { crowdPct: 0.90, patiencePct: 0.45, priceMult: 1.90, vipBonus: 0.65, tipMult: 2.1, expMult: 2.5, growMult: 1.45, rpBonus: 4, instantRep: 120 } },
+        { id: 'ev_ekspor_global', name: 'Pekan Ekspor Anggrek Dunia', icon: '🌍', cost: 25000000, rpCost: 300, days: 4, desc: 'Event Late-Game! +110% Harga, 2.2× Tip, +80% VIP/Sultan & +200 Reputasi (4 Hari).', effects: { crowdPct: 1.00, patiencePct: 0.50, priceMult: 2.10, vipBonus: 0.80, tipMult: 2.2, expMult: 2.6, growMult: 1.50, rpBonus: 5, instantRep: 200 } }
       ];
       function getActiveHostEvent() {
         if (!state.activeEvent || !state.activeEvent.id || (state.activeEvent.daysLeft || 0) <= 0) return null;
@@ -3536,9 +3534,18 @@
       const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       const MONTHS_FULL = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
       const ANNUAL_EVENTS = {
+        '1-1': { name: 'Pesta Tahun Baru Florist', bonus: 1.50, rp: 8, icon: '🎆', theme: '#7eb6ff', desc: 'Awal tahun penuh semangat! Harga buket +50% & pelanggan berdatangan membawa hoki baru!' },
+        '2-14': { name: 'Hari Kasih Sayang 14 Feb', bonus: 1.65, rp: 10, icon: '💝', theme: '#f472b6', desc: 'Hari romantis penuh mawar & anggrek! Pasangan membludak & harga buket +65%!' },
         '3-13': { name: 'Festival Anggrek 13 Maret', bonus: 1.60, rp: 10, icon: '🌸', theme: '#f48fa3', desc: 'Festival tahunan 13 Maret! Harga buket +60%, keramaian melonjak & taburan kelopak bunga!' },
+        '4-10': { name: 'Pekan Mekar Nusantara', bonus: 1.45, rp: 8, icon: '🌷', theme: '#86efac', desc: 'Pekan bunga segar nusantara! Harga buket +45% & pelanggan mencari warna-warna cerah!' },
+        '5-18': { name: 'Hari Ibu & Keluarga', bonus: 1.55, rp: 9, icon: '💐', theme: '#fbcfe8', desc: 'Momen berbagi buket hangat untuk keluarga! Harga buket +55% & tip lebih ramah!' },
+        '6-8': { name: 'Festival Kebun Tropis', bonus: 1.50, rp: 9, icon: '🌿', theme: '#4ade80', desc: 'Perayaan botani tropis tengah tahun! Kolektor mencari anggrek hijau & harga buket +50%!' },
+        '7-19': { name: 'Karnaval Matahari', bonus: 1.50, rp: 9, icon: '🌻', theme: '#facc15', desc: 'Karnaval musim kemarau yang cerah! Keramaian ramai & harga buket +50%!' },
+        '8-17': { name: 'Gebyar Kemerdekaan 17 Agu', bonus: 1.65, rp: 11, icon: '🇮🇩', theme: '#ef4444', desc: 'Semarak 17 Agustus! Pesanan buket merah-putih & pesta kota melonjak, harga +65%!' },
         '9-20': { name: 'Pesta Senja 20 September', bonus: 1.60, rp: 10, icon: '🍂', theme: '#f5b041', desc: 'Perayaan 20 September! VIP & pasangan membludak, harga buket +60% & lentera hangat!' },
-        '11-11': { name: 'Mega Florist 11.11', bonus: 1.75, rp: 12, icon: '🎉', theme: '#7eb6ff', desc: 'Event 11 November! Pesanan online beruntun, konfeti meriah & harga buket +75%!' }
+        '10-25': { name: 'Malam Lentera & Rustic', bonus: 1.55, rp: 10, icon: '🏮', theme: '#fb923c', desc: 'Suasana lentera hangat & dekorasi bunga kering! Harga buket +55%!' },
+        '11-11': { name: 'Mega Florist 11.11', bonus: 1.75, rp: 12, icon: '🎉', theme: '#7eb6ff', desc: 'Event 11 November! Pesanan online beruntun, konfeti meriah & harga buket +75%!' },
+        '12-24': { name: 'Gala Akhir Tahun', bonus: 1.70, rp: 12, icon: '🎄', theme: '#f59e0b', desc: 'Puncak perayaan akhir tahun! Kolektor VIP & Sultan hadir beruntun, harga buket +70%!' }
       };
 
       function getSeasonIndexForMonth(month) {
@@ -4075,7 +4082,7 @@
             .map(s => ({
               uid: s.uid || ('s_' + Math.random().toString(36).slice(2, 7)),
               flowerId: s.flowerId, freshness: (typeof s.freshness === 'number' && Number.isFinite(s.freshness)) ? Math.max(0, Math.min(100, s.freshness)) : 100,
-              premium: !!s.premium, dried: !!s.dried
+              premium: !!s.premium, dried: !!s.dried, potPriceMult: (typeof s.potPriceMult === 'number' && Number.isFinite(s.potPriceMult)) ? s.potPriceMult : 1.0
             }));
         }
         if (d.upgrades) state.upgrades = Object.assign(state.upgrades, d.upgrades);
@@ -4085,13 +4092,15 @@
         const activePotCap = getGreenhouseTier().pots;
         if (Array.isArray(d.pots) && d.pots.length >= 12) {
           const basePots = createInitialPots(activePotCap);
-          for (let i = 0; i < Math.min(18, d.pots.length); i++) {
+          for (let i = 0; i < Math.min(30, d.pots.length); i++) {
             const p = d.pots[i];
             const fl = (p && p.flowerId && FLOWERS[p.flowerId]) ? FLOWERS[p.flowerId] : null;
             let st = fl ? (p.stage || 0) : 0;
             if (fl && st === 3 && (p.growthProgress || 0) >= fl.growDays) st = 4;
             basePots[i] = {
-              id: i, unlocked: (i < activePotCap) || !!(p && p.unlocked), flowerId: fl ? p.flowerId : null,
+              id: i, unlocked: (i < activePotCap) || !!(p && p.unlocked),
+              potType: (p && typeof p.potType === 'string' && p.potType) ? p.potType : 'terracotta',
+              flowerId: fl ? p.flowerId : null,
               stage: st, growthProgress: p.growthProgress || 0,
               watered: !!p.watered, fertilized: !!p.fertilized,
               moisture: typeof p.moisture === 'number' ? p.moisture : (p.watered ? 85 : 35),
@@ -4373,7 +4382,7 @@
             id: p.id, unlocked: !!p.unlocked, flowerId: p.flowerId || null,
             stage: p.stage || 0, moisture: Math.round(p.moisture || 0),
             vitality: Math.round(p.vitality || 100), fertilized: !!p.fertilized,
-            wilted: !!p.wilted, gx: p.gx, gy: p.gy
+            wilted: !!p.wilted, potType: p.potType || 'terracotta', gx: p.gx, gy: p.gy
           })),
           customers: state.customers.slice(0, 8).map(c => ({
             id: c.id, name: c.name || 'Pelanggan',
@@ -4431,6 +4440,7 @@
               lp.vitality = rp.vitality;
               lp.fertilized = !!rp.fertilized;
               lp.wilted = !!rp.wilted;
+              if (rp.potType) lp.potType = rp.potType;
               if (typeof rp.gx === 'number') lp.gx = rp.gx;
               if (typeof rp.gy === 'number') lp.gy = rp.gy;
             }
@@ -4758,7 +4768,7 @@
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
         state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null;
         state.staff = createInitialStaff(); state.trophies = []; state.enteredContests = []; state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
-        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.vipContracts = [];
+        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
         state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = [];
         state.nabila.inTown = false; state.fazri.activeErrand = null;
@@ -8069,7 +8079,6 @@
           return;
         }
         state.money -= dist.exploreCost;
-        if (state.monthlyFinance) state.monthlyFinance.expense += dist.exploreCost;
         ds.lastExploreDay = state.day;
         ds.exploreCount = (ds.exploreCount || 0) + 1;
 
@@ -14334,7 +14343,6 @@
         const discTxt = hasHiredManagerDiscount() ? ' (Diskon -15%)' : '';
         if (boughtTotal > 0) {
           if (state.dailyStats) state.dailyStats.expense = (state.dailyStats.expense || 0) + spent;
-          if (state.monthlyFinance) state.monthlyFinance.expense = (state.monthlyFinance.expense || 0) + spent;
           const summary = `Hari ${state.day}: Beli ${details.join(', ')} (${fmtRp(spent)})${discTxt}`;
           cfg.lastRunDay = state.day;
           cfg.lastRunText = summary;
@@ -14981,7 +14989,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261229-144234';
+      const APP_VERSION = '20261230-101058';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
