@@ -3257,9 +3257,8 @@
               badge: `Lv.${state.greenhouseLevel}/${GREENHOUSE_TIERS.length} • ${getGreenhouseTier().pots} Pot`,
               onBuy: (nxt) => {
                 state.greenhouseLevel = nxt.lv;
-                state.pots.forEach((p, i) => { if (i < nxt.pots) p.unlocked = true; });
                 unstickActor(state.nabila); unstickActor(state.fazri);
-                showToast(`🌿 Kebun naik ke ${nxt.name}! Kini ada ${nxt.pots} pot aktif!`);
+                showToast(`🌿 Kebun naik ke ${nxt.name}! Kapasitas maksimal kini ${nxt.pots} pot — beli pot baru di menu Build!`);
               }
             },
             {
@@ -3859,7 +3858,7 @@
         return SAVE_PROFILES.find(p => p.id === profileId) || SAVE_PROFILES[0];
       }
 
-      function createInitialPots(unlockedCount = 6) {
+      function createInitialPots(unlockedCount = 3) {
         const pots = [];
         for (let i = 0; i < MAX_POTS_CAP; i++) {
           const isBloom = i === 0;
@@ -3920,7 +3919,7 @@
         ],
         dailyOrders: [], onlineOrders: [], onlineOrderTimer: 42, marketMult: {}, salesHistory: {},
         upgrades: { signboard: false, chiller: false, dryer: false, mister: false, decor: false },
-        pots: createInitialPots(6),
+        pots: createInitialPots(3),
         dailyStats: { customersServed: 0, income: 0, expense: 15000 },
         nabilaAuto: true,
         nabila: { x: 0.5, y: 0.44, targetX: 0.5, targetY: 0.44, waypoints: [], facing: 'down', flip: 1, walkCycle: 0, dustTimer: 0, actionTimer: 0, pendingAction: null, inTown: false, bubbleText: '', bubbleTimer: 0, autoTimer: 1.0, manualCooldown: 0, claimedPotId: null, claimedCustId: null, isAutoMoving: false },
@@ -4178,16 +4177,15 @@
         if (typeof d.shopLevel === 'number') state.shopLevel = Math.max(1, Math.min(SHOP_TIERS.length, d.shopLevel));
         if (typeof d.greenhouseLevel === 'number') state.greenhouseLevel = Math.max(1, Math.min(GREENHOUSE_TIERS.length, d.greenhouseLevel));
         if (typeof d.parkingLevel === 'number') state.parkingLevel = Math.max(1, Math.min(PARKING_TIERS.length, d.parkingLevel));
-        const activePotCap = getGreenhouseTier().pots;
         if (Array.isArray(d.pots) && d.pots.length >= 12) {
-          const basePots = createInitialPots(activePotCap);
+          const basePots = createInitialPots(0);
           for (let i = 0; i < Math.min(MAX_POTS_CAP, d.pots.length); i++) {
             const p = d.pots[i];
             const fl = (p && p.flowerId && FLOWERS[p.flowerId]) ? FLOWERS[p.flowerId] : null;
             let st = fl ? (p.stage || 0) : 0;
             if (fl && st === 3 && (p.growthProgress || 0) >= fl.growDays) st = 4;
             basePots[i] = {
-              id: i, unlocked: (i < activePotCap) || !!(p && p.unlocked),
+              id: i, unlocked: !!(p && p.unlocked),
               potType: (p && typeof p.potType === 'string' && p.potType) ? p.potType : 'terracotta',
               flowerId: fl ? p.flowerId : null,
               stage: st, growthProgress: p.growthProgress || 0,
@@ -4199,6 +4197,9 @@
               swayOffset: typeof p.swayOffset === 'number' ? p.swayOffset : Math.random() * Math.PI * 2,
               rustle: 0, popScale: 1, fxTimer: 0
             };
+          }
+          if (!basePots.some(p => p.unlocked)) {
+            for (let k = 0; k < 3; k++) basePots[k].unlocked = true;
           }
           state.pots = basePots;
         }
@@ -5818,23 +5819,38 @@
         return list;
       }
 
+      function getWorldWalkBounds() {
+        const gb = getGreenhouseBounds();
+        const sb = getShopBounds();
+        const pb = getParkingBounds();
+        return {
+          minX: Math.min(-0.36, gb.x1, sb.x1, pb.x1) - 0.04,
+          maxX: Math.max(1.36, gb.x2, sb.x2, pb.x2) + 0.04,
+          minY: Math.min(0.04, gb.y1)
+        };
+      }
+
       function getSolidColliders() {
         const z = getZones();
         const sb = getShopBounds();
         const gb = getGreenhouseBounds();
+        const wb = getWorldWalkBounds();
+        const wMinX = wb.minX - 0.15;
+        const wMaxX = wb.maxX + 0.15;
+        const wMinY = wb.minY - 0.15;
         const cols = [
           // Greenhouse glass divider wall (leaves center door 0.42..0.58 open)
-          { x1: -0.45, y1: z.ghEnd - 0.014, x2: 0.425, y2: z.ghEnd + 0.016 },
-          { x1: 0.575, y1: z.ghEnd - 0.014, x2: 1.45, y2: z.ghEnd + 0.016 },
+          { x1: wMinX, y1: z.ghEnd - 0.014, x2: 0.425, y2: z.ghEnd + 0.016 },
+          { x1: 0.575, y1: z.ghEnd - 0.014, x2: wMaxX, y2: z.ghEnd + 0.016 },
           // Storefront wall (leaves center door 0.42..0.58 open)
-          { x1: -0.45, y1: z.shopEnd - 0.014, x2: 0.425, y2: z.shopEnd + 0.022 },
-          { x1: 0.575, y1: z.shopEnd - 0.014, x2: 1.45, y2: z.shopEnd + 0.022 },
+          { x1: wMinX, y1: z.shopEnd - 0.014, x2: 0.425, y2: z.shopEnd + 0.022 },
+          { x1: 0.575, y1: z.shopEnd - 0.014, x2: wMaxX, y2: z.shopEnd + 0.022 },
           // Dynamic shop side walls
-          { x1: -0.45, y1: z.ghEnd, x2: sb.x1 + 0.015, y2: z.shopEnd },
-          { x1: sb.x2 - 0.015, y1: z.ghEnd, x2: 1.45, y2: z.shopEnd },
+          { x1: wMinX, y1: z.ghEnd, x2: sb.x1 + 0.015, y2: z.shopEnd },
+          { x1: sb.x2 - 0.015, y1: z.ghEnd, x2: wMaxX, y2: z.shopEnd },
           // Dynamic greenhouse side & back walls
-          { x1: -0.45, y1: -0.45, x2: gb.x1 + 0.015, y2: z.ghEnd },
-          { x1: gb.x2 - 0.015, y1: -0.45, x2: 1.45, y2: z.ghEnd },
+          { x1: wMinX, y1: wMinY, x2: gb.x1 + 0.015, y2: z.ghEnd },
+          { x1: gb.x2 - 0.015, y1: wMinY, x2: wMaxX, y2: z.ghEnd },
           ...getFurnitureColliders()
         ];
         return cols;
@@ -5861,8 +5877,9 @@
         const z = getZones();
         const gb = getGreenhouseBounds();
         const sb = getShopBounds();
+        const wb = getWorldWalkBounds();
         const isWallOrFurn = (px, py) => {
-          if (px < -0.34 || px > 1.34 || py < gb.y1 + 0.036 || py > 0.89) return true;
+          if (px < wb.minX || px > wb.maxX || py < gb.y1 + 0.036 || py > 0.89) return true;
           if (py < z.ghEnd - 0.01 && (px < gb.x1 + 0.036 || px > gb.x2 - 0.036)) return true;
           if (py >= z.ghEnd - 0.01 && py <= z.shopEnd + 0.01 && (px < sb.x1 + 0.036 || px > sb.x2 - 0.036)) return true;
           if (ignoreFurniture) return false;
@@ -5895,8 +5912,9 @@
         const stepDx = (nextX - actor.x) / steps;
         const stepDy = (nextY - actor.y) / steps;
 
+        const wbM = getWorldWalkBounds();
         const isWallBlocked = (px, py, ox, oy) => {
-          if (px < -0.36 || px > 1.36 || py < gb.y1 + 0.032 || py > 0.90) return true;
+          if (px < wbM.minX || px > wbM.maxX || py < gb.y1 + 0.032 || py > 0.90) return true;
           if (py < z.ghEnd - 0.01 && (px < gb.x1 + 0.032 || px > gb.x2 - 0.032)) return true;
           if (py >= z.ghEnd - 0.01 && py <= z.shopEnd + 0.01 && (px < sb.x1 + 0.032 || px > sb.x2 - 0.032)) return true;
           const crossGh = (oy < z.ghEnd && py >= z.ghEnd) || (oy >= z.ghEnd && py < z.ghEnd) || Math.abs(py - z.ghEnd) < 0.010;
@@ -5963,7 +5981,8 @@
           return dL <= dR ? leftAisleX : rightAisleX;
         };
 
-        let finalX = Math.max(-0.32, Math.min(1.32, tx));
+        const wbD = getWorldWalkBounds();
+        let finalX = Math.max(wbD.minX + 0.02, Math.min(wbD.maxX - 0.02, tx));
         let finalY = Math.max(gbB.y1 + 0.04, Math.min(0.88, ty));
         if (finalY < z.ghEnd) {
           finalX = Math.max(gbB.x1 + 0.04, Math.min(gbB.x2 - 0.04, finalX));
@@ -6217,7 +6236,7 @@
 
         for (let i = 0; i < state.pots.length; i++) {
           const p = state.pots[i];
-          if (!p || (!p.unlocked && i >= tier.pots)) continue;
+          if (!p || !p.unlocked) continue;
           let gx = p.gx, gy = p.gy;
           const valid = typeof gx === 'number' && typeof gy === 'number' && gx >= 0 && gx < grid.cols && gy >= 0 && gy < grid.rows && !occupied.has(`${gx},${gy}`);
           if (!valid) {
@@ -9259,8 +9278,7 @@
             badge: `Lv.${state.greenhouseLevel}/${GREENHOUSE_TIERS.length} • ${getGreenhouseTier().pots} Pot`,
             onBuy: (nxt) => {
               state.greenhouseLevel = nxt.lv;
-              state.pots.forEach((p, i) => { if (i < nxt.pots) p.unlocked = true; });
-              showToast(`🌿 Kebun naik ke ${nxt.name}! Kini ada ${nxt.pots} pot aktif!`);
+              showToast(`🌿 Kebun naik ke ${nxt.name}! Kapasitas maksimal kini ${nxt.pots} pot — beli pot baru di menu Build!`);
             }
           },
           {
@@ -11303,7 +11321,7 @@
                 }
                 fz.claimedPotId = target ? target.pot.id : null;
                 if (target) {
-                  if (Math.hypot(fz.x - target.x, fz.y - (target.y + 0.03)) < 0.085) {
+                  if (Math.hypot(fz.x - target.x, fz.y - Math.min(zF.ghEnd - 0.03, target.y + 0.03)) < 0.115) {
                     const pt = target.pot;
                     if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
                       const fl = FLOWERS[pt.flowerId];
@@ -11611,7 +11629,7 @@
             st.claimedPotId = target ? target.pot.id : null;
             if (target) {
               const tx = target.x, ty = Math.min(zStf.ghEnd - 0.03, target.y + 0.035);
-              if (Math.hypot(st.x - tx, st.y - ty) > 0.095) {
+              if (Math.hypot(st.x - tx, st.y - ty) > 0.115) {
                 setStaffDest(tx, ty, false);
                 st.timer = 0;
               } else {
@@ -13198,8 +13216,9 @@
         }
 
         // 4. Walk Nabila smoothly to tapped isometric floor position!
-        const tx = Math.max(0.06, Math.min(0.94, nx));
-        const ty = Math.max(0.08, Math.min(0.84, ny));
+        const wbTap = getWorldWalkBounds();
+        const tx = Math.max(wbTap.minX + 0.05, Math.min(wbTap.maxX - 0.05, nx));
+        const ty = Math.max(wbTap.minY + 0.04, Math.min(0.85, ny));
         markNabilaManualInput(5.0);
         state.nabila.waypoints = buildDoorwayPath(state.nabila.x, state.nabila.y, tx, ty);
         state.nabila.pendingAction = null;
@@ -16540,7 +16559,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-145113';
+      const APP_VERSION = '20261230-150250';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
