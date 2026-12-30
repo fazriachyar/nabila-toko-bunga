@@ -514,6 +514,10 @@
                   <span class="text-xs font-bold text-[#3e2b1d] leading-tight">🗺️ Keliling Kota</span>
                   <span class="text-[10px] text-[#8a6d4d]">Fazri Jaga ›</span>
                 </button>
+                <button id="btn-branches-from-hub" class="cozy-btn p-2 rounded-xl bg-[#fff5eb] hover:bg-[#fae8d4] border border-[#e3be96] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
+                  <span class="text-xs font-black text-[#6e350e] leading-tight">🏬 Cabang Toko</span>
+                  <span class="text-[10px] font-bold text-[#a35b24]" id="hub-branch-count">0/3 buka ›</span>
+                </button>
                 <button id="btn-contest-from-hub" class="cozy-btn p-2 rounded-xl bg-[#fff6d6] hover:bg-[#f9e7a8] border border-[#e6c978] flex flex-col items-start text-left gap-0.5 min-h-[48px]">
                   <span class="text-xs font-black text-[#754800] leading-tight">🏆 Kontes &amp; Piala</span>
                   <span class="text-[10px] font-bold text-[#a86a1e]" id="hub-trophy-count">0 piala ›</span>
@@ -1021,6 +1025,7 @@
           </div>
           <div class="px-3 pt-2 bg-[#f3e5cc] border-b-2 border-[#c8a97e] flex gap-1.5 shrink-0">
             <button id="contest-tab-stage" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e]">🌸 Ikut Kontes</button>
+            <button id="contest-tab-league" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent">🌍 Liga Dunia</button>
             <button id="contest-tab-trophies" type="button" class="px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent">🏆 Lemari Piala</button>
           </div>
           <div id="contest-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
@@ -1041,6 +1046,7 @@
             <button id="almanac-tab-flowers" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] whitespace-nowrap cursor-pointer">🌸 Bunga</button>
             <button id="almanac-tab-combos" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer">✨ Combo</button>
             <button id="almanac-tab-customers" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer">👥 Pelanggan</button>
+            <button id="almanac-tab-trophies" type="button" class="px-2.5 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent whitespace-nowrap cursor-pointer">🏆 Trofi</button>
           </div>
           <div id="almanac-modal-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
         </div>
@@ -1057,6 +1063,41 @@
             <button id="btn-close-courier-autobuy" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
           </div>
           <div id="courier-autobuy-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+            <!-- End-Game Branches Hub Modal -->
+      <div id="branch-hub-modal" class="hidden fixed inset-0 z-40 bg-[#24160b]/70 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg h-[565px] max-h-[82dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <h2 class="font-black text-sm kairo-stroke truncate">🏬 Cabang Toko Nabila</h2>
+              <span id="branch-hub-pill" class="px-2 py-0.5 rounded-full bg-[#fff8dc]/95 text-[#6e350e] text-[10px] font-black shrink-0">0/3</span>
+            </div>
+            <button id="btn-close-branch-hub" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-lg font-black text-xs shrink-0">✕</button>
+          </div>
+          <div id="branch-hub-body" class="p-3 space-y-2.5 overflow-y-auto cozy-scroll flex-1 min-h-0 bg-[#fdf6e7]"></div>
+        </div>
+      </div>
+
+      <!-- Mini Isometric Branch Live View Modal -->
+      <div id="branch-view-modal" class="hidden fixed inset-0 z-50 bg-[#1a120b]/85 flex items-center justify-center p-2 pb-16 sm:p-4 overflow-hidden">
+        <div class="cozy-panel rounded-2xl w-full max-w-lg h-[585px] max-h-[86dvh] flex flex-col overflow-hidden text-[#3e2b1d] shadow-2xl">
+          <div class="pixel-bar px-3 py-2 flex items-center justify-between gap-2 shrink-0">
+            <div class="min-w-0">
+              <h2 id="branch-view-title" class="font-black text-sm kairo-stroke truncate">🏬 Kios Mall</h2>
+              <div id="branch-view-sub" class="text-[10px] font-bold text-[#fff3cc] truncate">Lv.1 • Etalase 0/4</div>
+            </div>
+            <button id="btn-close-branch-view" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1 rounded-lg font-black text-[11px] text-white shrink-0">🏡 Toko Utama</button>
+          </div>
+          <div class="relative flex-1 min-h-0 bg-[#231b15] overflow-hidden select-none">
+            <canvas id="branch-iso-canvas" class="w-full h-full block cursor-pointer"></canvas>
+            <div id="branch-view-hud" class="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none gap-2">
+              <span id="branch-view-money" class="px-2 py-0.5 rounded-full bg-[#2b1d12]/80 text-[#ffe680] text-[10px] font-black border border-[#c99528]">Rp 0</span>
+              <span id="branch-view-hint" class="px-2 py-0.5 rounded-full bg-[#2b1d12]/80 text-[#fff8e6] text-[10px] font-bold">Ketuk pelanggan untuk jual cepat!</span>
+            </div>
+          </div>
+          <div id="branch-view-controls" class="p-2.5 bg-[#f6ead3] border-t-2 border-[#c8a97e] grid grid-cols-3 gap-1.5 shrink-0"></div>
         </div>
       </div>
 
@@ -3855,7 +3896,7 @@
         catalyst: 1, discoveredFusions: [], townInspireDay: 0, townCafeDay: 0,
         fusionDraft: { parent1: null, parent2: null, useCatalyst: true },
         flowerLevels: { anggrek_bulan: 1, anggrek_ungu: 1, anggrek_hutan: 1, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1, anggrek_emas: 1, anggrek_biru: 1, anggrek_sakura: 1, anggrek_galaxy: 1, anggrek_hitam: 1, anggrek_pelangi: 1 },
-        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0, cityDistricts: {}, cityContracts: [], potInventory: {}, courierAutoBuy: null,
+        nabilaSkill: 1, discoveredCombos: [], feverTimer: 0, unlockedPotTypes: ['terracotta'], customerHearts: {}, activeEvent: null, joPetDay: 0, joPhotoDay: 0, joFeedDay: 0, cityDistricts: {}, cityContracts: [], potInventory: {}, courierAutoBuy: null, branches: {}, leagueTrophies: [],
         activeTool: 'hand', selectedSeed: 'anggrek_bulan',
         seeds: { anggrek_bulan: 2, anggrek_ungu: 2, anggrek_hutan: 2, anggrek_dendro: 1, anggrek_vanda: 1, anggrek_macan: 1, mawar_pastel: 1, matahari: 1, hydrangea: 1, lavender: 1 },
         stock: [
@@ -3999,7 +4040,7 @@
           discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay, joPhotoDay: state.joPhotoDay || 0, joFeedDay: state.joFeedDay || 0,
           fazriTask: state.fazri.task,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
-          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], potInventory: state.potInventory || {}, customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || [], courierAutoBuy: state.courierAutoBuy || null
+          pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], potInventory: state.potInventory || {}, customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || [], courierAutoBuy: state.courierAutoBuy || null, branches: state.branches || {}, leagueTrophies: state.leagueTrophies || []
         };
       }
 
@@ -4031,7 +4072,9 @@
         else state.activeEvent = null;
         if (Array.isArray(d.discoveredFusions)) state.discoveredFusions = d.discoveredFusions;
         if (d.courierAutoBuy && typeof d.courierAutoBuy === 'object') state.courierAutoBuy = d.courierAutoBuy;
-        else state.courierAutoBuy = null;
+        else state.courierAutoBuy = null; state.branches = {}; state.leagueTrophies = [];
+        state.branches = (d.branches && typeof d.branches === 'object') ? d.branches : {};
+        state.leagueTrophies = Array.isArray(d.leagueTrophies) ? d.leagueTrophies : [];
         if (Array.isArray(d.builtItems)) state.builtItems = d.builtItems;
         if (Array.isArray(d.discoveredBuildCombos)) state.discoveredBuildCombos = d.discoveredBuildCombos;
         if (Array.isArray(d.trophies)) state.trophies = d.trophies;
@@ -9351,6 +9394,7 @@
         state.calDate++;
         if (typeof tickCityContractsNewDay === 'function') tickCityContractsNewDay();
         if (typeof tickCourierAutoBuyNewDay === 'function') tickCourierAutoBuyNewDay();
+        if (typeof tickBranchesNewDay === 'function') tickBranchesNewDay();
         let _closedMonthSnap = null;
         let _closedYearSnap = null;
         if (state.calDate > 30) {
@@ -9550,6 +9594,7 @@
         const elBld = document.getElementById('hub-build-count'); if (elBld) elBld.textContent = `${(state.builtItems || []).length} item ›`;
         const elTrp = document.getElementById('hub-trophy-count'); if (elTrp) elTrp.textContent = `${(state.trophies || []).length} piala ›`;
         const elAlm = document.getElementById('hub-almanac-pct'); if (elAlm && typeof getAlmanacProgress === 'function') elAlm.textContent = `${getAlmanacProgress().pct}% ›`;
+        const elBr = document.getElementById('hub-branch-count'); if (elBr && typeof getUnlockedBranchCount === 'function') elBr.textContent = `${getUnlockedBranchCount()}/3 buka ›`;
         const elVip = document.getElementById('hub-vip-count'); if (elVip) elVip.textContent = `${(state.vipContracts || []).length} aktif ›`;
         const elStk = document.getElementById('hud-stock-count'); if (elStk) elStk.textContent = state.stock.length;
         const elSeed = document.getElementById('active-seed-label'); if (elSeed) elSeed.textContent = `${FLOWERS[state.selectedSeed].short} (${state.seeds[state.selectedSeed] || 0})`;
@@ -13335,7 +13380,7 @@
         'welcome-overlay', 'menu-hub-modal', 'save-slots-modal', 'save-overwrite-modal', 'coop-modal', 'shop-modal', 'orders-modal',
         'calendar-modal', 'inventory-modal', 'research-modal', 'fazri-modal',
         'town-modal', 'fusion-modal', 'build-modal', 'upgrade-modal',
-        'summary-modal', 'contest-modal', 'almanac-modal', 'courier-autobuy-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'event-modal', 'customers-modal', 'pot-shop-modal', 'reset-modal'
+        'summary-modal', 'contest-modal', 'almanac-modal', 'courier-autobuy-modal', 'branch-hub-modal', 'branch-view-modal', 'finance-modal', 'vip-contracts-modal', 'staff-modal', 'bouquet-modal', 'event-modal', 'customers-modal', 'pot-shop-modal', 'reset-modal'
       ];
       function isAnyModalVisible() {
         for (let i = 0; i < PERF_MODAL_IDS.length; i++) {
@@ -13544,19 +13589,26 @@
 
       function updateContestTabs() {
         const tStage = document.getElementById('contest-tab-stage');
+        const tLeague = document.getElementById('contest-tab-league');
         const tTroph = document.getElementById('contest-tab-trophies');
-        const pill = document.getElementById('contest-trophy-pill');
-        if (pill) pill.textContent = `${(state.trophies || []).length} Piala`;
         const activeCls = 'px-3 py-1.5 rounded-t-xl text-[11px] font-black bg-[#fdf6e7] text-[#4a2e16] border-t-2 border-x-2 border-[#c8a97e] cursor-pointer';
         const idleCls = 'px-3 py-1.5 rounded-t-xl text-[11px] font-bold bg-[#e6d3b3] text-[#7a5a3a] border-t-2 border-x-2 border-transparent cursor-pointer';
         if (tStage) tStage.className = contestActiveTab === 'stage' ? activeCls : idleCls;
+        if (tLeague) tLeague.className = contestActiveTab === 'league' ? activeCls : idleCls;
         if (tTroph) tTroph.className = contestActiveTab === 'trophies' ? activeCls : idleCls;
+        const pill = document.getElementById('contest-trophy-pill');
+        const totalTr = (state.trophies || []).length + (state.leagueTrophies || []).length;
+        if (pill) pill.textContent = `${totalTr} Piala`;
       }
 
       function renderContestModal() {
         updateContestTabs();
         const body = document.getElementById('contest-modal-body');
         if (!body) return;
+        if (contestActiveTab === 'league' && typeof renderWorldLeagueTab === 'function') {
+          renderWorldLeagueTab(body);
+          return;
+        }
 
         if (contestActiveTab === 'trophies') {
           const trophies = (state.trophies || []).slice().reverse();
@@ -13883,8 +13935,10 @@
         const foundFlowers = FLOWER_LIST.filter(isFlowerUnlockedInAlmanac).length;
         const totalCombos = (typeof BUILD_COMBOS !== 'undefined') ? BUILD_COMBOS.length : 0;
         const foundCombos = (state.discoveredBuildCombos || []).length;
-        const total = Math.max(1, totalFlowers + totalCombos);
-        const found = Math.min(total, foundFlowers + foundCombos);
+        const totalLeagues = 4;
+        const foundLeagues = (state.leagueTrophies || []).filter(t => t && t.rank === 1).length;
+        const total = Math.max(1, totalFlowers + totalCombos + totalLeagues);
+        const found = Math.min(total, foundFlowers + foundCombos + foundLeagues);
         const pct = Math.round((found / total) * 100);
         return { foundFlowers, totalFlowers, foundCombos, totalCombos, pct };
       }
@@ -13907,9 +13961,11 @@
         const tF = document.getElementById('almanac-tab-flowers');
         const tC = document.getElementById('almanac-tab-combos');
         const tP = document.getElementById('almanac-tab-customers');
+        const tT = document.getElementById('almanac-tab-trophies');
         if (tF) tF.className = almanacActiveTab === 'flowers' ? activeCls : idleCls;
         if (tC) tC.className = almanacActiveTab === 'combos' ? activeCls : idleCls;
         if (tP) tP.className = almanacActiveTab === 'customers' ? activeCls : idleCls;
+        if (tT) tT.className = almanacActiveTab === 'trophies' ? activeCls : idleCls;
       }
 
       function getTierBadgeHtml(fl) {
@@ -14225,6 +14281,11 @@
           return;
         }
 
+        if (almanacActiveTab === 'trophies' && typeof renderAlmanacTrophiesTab === 'function') {
+          renderAlmanacTrophiesTab(body);
+          return;
+        }
+
         // Customers tab
         const specialVip = [
           { id: 'vip', title: 'Kolektor VIP', icon: '👑', patienceRate: 1.55, tipMult: 1.75, desc: 'Hadir mulai Toko Lv.3. Memesan buket berkelas & membayar tip besar.' },
@@ -14285,6 +14346,8 @@
       if (tAlmC) tAlmC.addEventListener('click', () => { almanacActiveTab = 'combos'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
       const tAlmP = document.getElementById('almanac-tab-customers');
       if (tAlmP) tAlmP.addEventListener('click', () => { almanacActiveTab = 'customers'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
+      const tAlmT = document.getElementById('almanac-tab-trophies');
+      if (tAlmT) tAlmT.addEventListener('click', () => { almanacActiveTab = 'trophies'; almanacSelectedFlowerId = null; renderAlmanacModal(); });
       // === END ALMANAC ===
 
       // === COURIER AUTO-BELANJA BIBIT SYSTEM ===
@@ -14662,6 +14725,868 @@
         document.getElementById('courier-autobuy-modal').classList.add('hidden');
       });
       // === END COURIER AUTO-BELANJA BIBIT ===
+
+      // ============================================================
+      // END-GAME: 3 MINI ISOMETRIC BRANCHES + WORLD BOUQUET LEAGUE + TROPHY GALLERY
+      // ============================================================
+      const BRANCH_CATALOG = [
+        {
+          id: 'mall', name: 'Kios Mall', icon: '🏬',
+          minShopLv: 4, unlockCost: 150000000, upgradeBase: 45000000,
+          shelves: 4, priceMult: 1.35, lvStep: 0.18,
+          subtitle: 'Kios modern kaca & marmer di pusat perbelanjaan ramai.',
+          specialty: 'Laris untuk buket populer & bunga harian (+15% kecepatan jual)',
+          theme: {
+            bg: '#2b2530', floorA: '#f5f1eb', floorB: '#e6dfd5',
+            wallL: '#d9d0e3', wallR: '#c6bad4', trim: '#8b6fa8',
+            counterTop: '#fff8ec', counterFront: '#9c7853', shelfWood: '#b88b58',
+            accent: '#f472b6'
+          }
+        },
+        {
+          id: 'puncak', name: 'Butik Resort Puncak', icon: '🏔️',
+          minShopLv: 5, unlockCost: 300000000, upgradeBase: 85000000,
+          shelves: 5, priceMult: 1.65, lvStep: 0.22,
+          subtitle: 'Butik kayu pinus sejuk berkabut di kawasan vila pegunungan.',
+          specialty: 'Bonus +25% untuk bunga musim Sejuk/Hujan & bunga kering rustic!',
+          theme: {
+            bg: '#1c2b26', floorA: '#e8d5b7', floorB: '#d9c29e',
+            wallL: '#8fb398', wallR: '#71967b', trim: '#4b6b53',
+            counterTop: '#f5e4c3', counterFront: '#7a5230', shelfWood: '#8c5d36',
+            accent: '#4ade80'
+          }
+        },
+        {
+          id: 'airport', name: 'Galeri Bandara VIP', icon: '✈️',
+          minShopLv: 6, unlockCost: 500000000, upgradeBase: 140000000,
+          shelves: 6, priceMult: 2.10, lvStep: 0.28,
+          subtitle: 'Galeri kaca mewah di terminal internasional untuk turis & Sultan.',
+          specialty: 'Bonus +30% untuk semua Anggrek Hibrida (Tier 1–4)!',
+          theme: {
+            bg: '#151c29', floorA: '#dce3ed', floorB: '#c8d3e3',
+            wallL: '#374863', wallR: '#29374d', trim: '#d4a017',
+            counterTop: '#fff4d1', counterFront: '#1e293b', shelfWood: '#9e7624',
+            accent: '#facc15'
+          }
+        }
+      ];
+
+      function ensureBranchData(branchId) {
+        if (!state.branches || typeof state.branches !== 'object') state.branches = {};
+        if (!state.branches[branchId]) {
+          state.branches[branchId] = { unlocked: false, lv: 1, stock: [], staffId: null, totalRevenue: 0, totalSold: 0 };
+        }
+        const b = state.branches[branchId];
+        if (!Array.isArray(b.stock)) b.stock = [];
+        if (typeof b.lv !== 'number' || b.lv < 1) b.lv = 1;
+        return b;
+      }
+
+      function getUnlockedBranchCount() {
+        return BRANCH_CATALOG.filter(c => state.branches && state.branches[c.id] && state.branches[c.id].unlocked).length;
+      }
+
+      function getBranchPriceMult(def, bData) {
+        return def.priceMult + ((bData.lv || 1) - 1) * def.lvStep;
+      }
+
+      function getBranchUpgradeCost(def, lv) {
+        return Math.round(def.upgradeBase * Math.pow(1.65, lv - 1));
+      }
+
+      function sendBestFlowersToBranch(branchId, count = 5) {
+        const def = BRANCH_CATALOG.find(c => c.id === branchId);
+        const b = ensureBranchData(branchId);
+        if (!def || !b.unlocked) return 0;
+        const maxCap = def.shelves * 4;
+        const space = Math.max(0, maxCap - b.stock.length);
+        if (space <= 0) { showToast(`📦 Etalase ${def.name} sudah penuh (${maxCap} tangkai)!`); return 0; }
+        if (!state.stock || !state.stock.length) { showToast('Stok bunga di Toko Utama sedang kosong!'); return 0; }
+
+        // Prioritize specialty flowers for each branch
+        const scored = state.stock.map((item, idx) => {
+          const fl = FLOWERS[item.flowerId];
+          let sc = fl ? (fl.baseSell || 30000) : 0;
+          if (branchId === 'airport' && fl && fl.rare) sc *= 1.6;
+          if (branchId === 'puncak' && (item.dried || (fl && (fl.bestSeasons.includes('Sejuk') || fl.bestSeasons.includes('Hujan'))))) sc *= 1.4;
+          return { idx, uid: item.uid, sc };
+        }).sort((a, b2) => b2.sc - a.sc);
+
+        const toMove = Math.min(count, space, scored.length);
+        const uidSet = new Set(scored.slice(0, toMove).map(x => x.uid));
+        const moved = [];
+        state.stock = state.stock.filter(s => {
+          if (uidSet.has(s.uid)) { moved.push(s); return false; }
+          return true;
+        });
+        moved.forEach(m => b.stock.push({ flowerId: m.flowerId, premium: !!m.premium, dried: !!m.dried }));
+        AudioFX.playPlant();
+        showToast(`📦 ${moved.length} tangkai dikirim ke etalase ${def.name}!`);
+        updateHUD(); saveGame();
+        return moved.length;
+      }
+
+      function computeBranchSalePrice(def, bData, item) {
+        const fl = FLOWERS[item.flowerId];
+        if (!fl) return 45000;
+        const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
+        let price = fl.baseSell * (1 + (lv - 1) * 0.15) * getBranchPriceMult(def, bData);
+        if (item.premium) price *= 1.25;
+        if (item.dried) price *= 1.22;
+        if (def.id === 'puncak' && (item.dried || fl.bestSeasons.includes('Sejuk') || fl.bestSeasons.includes('Hujan'))) price *= 1.25;
+        if (def.id === 'airport' && fl.rare) price *= 1.30;
+        if (bData.staffId) {
+          const st = (state.staff || []).find(s => s && s.hired && s.id === bData.staffId);
+          if (st) price *= (1 + Math.min(0.35, ((st.ramah || 5) + (st.estetika || 5)) * 0.004));
+        }
+        price *= (1 + getLeagueTrophyPriceBonus());
+        return Math.round(price);
+      }
+
+      function tickBranchesNewDay() {
+        let totalEarn = 0;
+        let totalSold = 0;
+        const logs = [];
+        BRANCH_CATALOG.forEach(def => {
+          const b = state.branches && state.branches[def.id];
+          if (!b || !b.unlocked) return;
+          const sellCap = Math.min(b.stock.length, def.shelves + (b.lv || 1) + (b.staffId ? 2 : 0));
+          let earn = 0;
+          for (let i = 0; i < sellCap; i++) {
+            const item = b.stock.shift();
+            if (!item) break;
+            earn += computeBranchSalePrice(def, b, item);
+            totalSold++;
+            b.totalSold = (b.totalSold || 0) + 1;
+          }
+          // Baseline boutique revenue if staff assigned even when display empty
+          if (sellCap === 0 && b.staffId) {
+            earn = Math.round(350000 * def.priceMult * (b.lv || 1));
+          }
+          if (earn > 0) {
+            b.totalRevenue = (b.totalRevenue || 0) + earn;
+            totalEarn += earn;
+            logs.push(`${def.icon}${fmtRp(earn)}`);
+          }
+        });
+        if (totalEarn > 0) {
+          state.money += totalEarn;
+          if (state.dailyStats) state.dailyStats.income = (state.dailyStats.income || 0) + totalEarn;
+          showToast(`🏬 Setoran Cabang: +${fmtRp(totalEarn)} (${logs.join(' • ')})`);
+        }
+      }
+
+      function openBranchHubModal() {
+        const modal = document.getElementById('branch-hub-modal');
+        if (!modal) return;
+        const pill = document.getElementById('branch-hub-pill');
+        if (pill) pill.textContent = `${getUnlockedBranchCount()}/${BRANCH_CATALOG.length} Buka`;
+        const body = document.getElementById('branch-hub-body');
+        if (!body) return;
+
+        const hiredStaff = (state.staff || []).filter(s => s && s.hired && s.id !== 'fazri');
+        body.innerHTML = `
+          <div class="rounded-xl bg-[#fff5eb] border border-[#e3be96] p-2.5 text-[11px] text-[#6e350e]">
+            Buka hingga <b>3 cabang isometrik mini</b> (kasir &amp; etalase bunga khusus). Kunjungi langsung untuk jual cepat atau kirim stok agar menyetor omzet otomatis tiap hari!
+          </div>
+          ${BRANCH_CATALOG.map(def => {
+            const b = ensureBranchData(def.id);
+            const canUnlockLv = (state.shopLevel || 1) >= def.minShopLv;
+            const maxCap = def.shelves * 4;
+            const upgCost = getBranchUpgradeCost(def, b.lv);
+            const stDef = b.staffId ? STAFF_ROSTER.find(d => d.id === b.staffId) : null;
+            if (!b.unlocked) {
+              return `
+                <div class="rounded-2xl border-2 border-dashed border-[#d4be98] bg-[#f7efe0] p-3 space-y-2">
+                  <div class="flex items-start justify-between gap-2">
+                    <div>
+                      <div class="font-black text-sm text-[#4a2e16]">${def.icon} ${def.name}</div>
+                      <div class="text-[11px] text-[#6e5236]">${def.subtitle}</div>
+                      <div class="text-[10px] font-bold text-[#2f6e28] mt-0.5">✨ ${def.specialty}</div>
+                    </div>
+                    <span class="px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ${canUnlockLv ? 'bg-[#dff5d8] text-[#1f5918]' : 'bg-[#e8dcc8] text-[#7a5d42]'}">Syarat Toko Lv.${def.minShopLv}</span>
+                  </div>
+                  <button type="button" data-branch-unlock="${def.id}" class="cozy-btn w-full py-2 rounded-xl text-xs font-black ${canUnlockLv ? 'kairo-btn-green text-white' : 'bg-[#e2d5be] text-[#8a7054] border border-[#cbb795]'}">
+                    🏗️ Buka ${def.name} — ${fmtRp(def.unlockCost)}
+                  </button>
+                </div>
+              `;
+            }
+            return `
+              <div class="rounded-2xl border-2 border-[#c8a378] bg-[#fffdf7] p-3 space-y-2">
+                <div class="flex items-start justify-between gap-2">
+                  <div>
+                    <div class="flex items-center gap-1.5">
+                      <span class="font-black text-sm text-[#3e2b1d]">${def.icon} ${def.name}</span>
+                      <span class="px-1.5 py-0.5 rounded bg-[#ffe8a3] text-[#6b3b0a] text-[9px] font-black">Lv.${b.lv}/5</span>
+                    </div>
+                    <div class="text-[10px] text-[#6e5236] mt-0.5">Etalase: <b>${b.stock.length}/${maxCap}</b> tangkai • Harga: <b>×${getBranchPriceMult(def, b).toFixed(2)}</b> • Penjaga: <b>${stDef ? stDef.name : 'Kasir Cabang'}</b></div>
+                    <div class="text-[10px] font-bold text-[#2f6e28]">Total Setoran: ${fmtRp(b.totalRevenue || 0)} (${b.totalSold || 0} terjual)</div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" data-branch-visit="${def.id}" class="cozy-btn kairo-btn-green py-2 rounded-xl text-[11px] font-black text-white">🚶 Kunjungi</button>
+                  <button type="button" data-branch-stock="${def.id}" class="cozy-btn py-2 rounded-xl bg-[#e6f3ff] border border-[#3b82f6] text-[#1d4ed8] text-[10px] font-black">📦 Kirim 5</button>
+                  ${b.lv < 5
+                    ? `<button type="button" data-branch-upg="${def.id}" class="cozy-btn py-2 rounded-xl bg-[#fff3d1] border border-[#c99528] text-[#6b3b0a] text-[10px] font-black">⬆️ ${Math.round(upgCost/1000000)}jt</button>`
+                    : `<div class="py-2 rounded-xl bg-[#eef7e6] border border-[#a8d49c] text-[#25591f] text-[10px] font-black text-center">★ MAX</div>`
+                  }
+                </div>
+                ${hiredStaff.length ? `
+                  <div class="flex items-center justify-between gap-2 pt-1 border-t border-[#efe2cc] text-[10px]">
+                    <span class="font-bold text-[#755a3f]">Penjaga Cabang:</span>
+                    <select data-branch-staff="${def.id}" class="bg-[#faf2e3] border border-[#d6bc92] rounded-lg px-2 py-0.5 text-[10px] font-bold text-[#3e2b1d]">
+                      <option value="">Kasir Standar</option>
+                      ${hiredStaff.map(s => {
+                        const sd = STAFF_ROSTER.find(x => x.id === s.id);
+                        return `<option value="${s.id}" ${b.staffId === s.id ? 'selected' : ''}>${sd ? sd.name : s.id} (Lv.${s.lv})</option>`;
+                      }).join('')}
+                    </select>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        `;
+
+        body.querySelectorAll('[data-branch-unlock]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const bid = btn.getAttribute('data-branch-unlock');
+            const def = BRANCH_CATALOG.find(c => c.id === bid);
+            if (!def) return;
+            if ((state.shopLevel || 1) < def.minShopLv) { showToast(`🔒 Butuh Toko Utama Lv.${def.minShopLv} dulu!`); return; }
+            if (state.money < def.unlockCost) { showToast(`Saldo belum cukup! Butuh ${fmtRp(def.unlockCost)}.`); return; }
+            state.money -= def.unlockCost;
+            const b = ensureBranchData(bid);
+            b.unlocked = true; b.lv = 1;
+            state.reputation += 40;
+            AudioFX.playFanfare();
+            showToast(`🎉 Selamat! Cabang ${def.name} resmi dibuka (+40📣)!`);
+            updateHUD(); saveGame(); openBranchHubModal();
+          });
+        });
+
+        body.querySelectorAll('[data-branch-visit]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const bid = btn.getAttribute('data-branch-visit');
+            modal.classList.add('hidden');
+            openBranchMiniIsoView(bid);
+          });
+        });
+
+        body.querySelectorAll('[data-branch-stock]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            sendBestFlowersToBranch(btn.getAttribute('data-branch-stock'), 5);
+            openBranchHubModal();
+          });
+        });
+
+        body.querySelectorAll('[data-branch-upg]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const bid = btn.getAttribute('data-branch-upg');
+            const def = BRANCH_CATALOG.find(c => c.id === bid);
+            const b = ensureBranchData(bid);
+            if (!def || b.lv >= 5) return;
+            const cost = getBranchUpgradeCost(def, b.lv);
+            if (state.money < cost) { showToast(`Butuh ${fmtRp(cost)} untuk upgrade ${def.name}!`); return; }
+            state.money -= cost;
+            b.lv++;
+            AudioFX.playCash();
+            showToast(`⬆️ ${def.name} naik ke Lv.${b.lv}! Harga jual kini ×${getBranchPriceMult(def, b).toFixed(2)}!`);
+            updateHUD(); saveGame(); openBranchHubModal();
+          });
+        });
+
+        body.querySelectorAll('[data-branch-staff]').forEach(sel => {
+          sel.addEventListener('change', () => {
+            const bid = sel.getAttribute('data-branch-staff');
+            const b = ensureBranchData(bid);
+            b.staffId = sel.value || null;
+            AudioFX.playPlant();
+            saveGame(); openBranchHubModal();
+          });
+        });
+
+        modal.classList.remove('hidden');
+      }
+
+      // --- PLAYABLE MINI ISOMETRIC BRANCH ROOM (CASHIER + DISPLAY SHELVES) ---
+      let activeBranchViewId = null;
+      let branchAnimFrame = null;
+      let branchCustomers = [];
+      let branchParticles = [];
+      let branchLastTick = 0;
+
+      function closeBranchMiniIsoView() {
+        activeBranchViewId = null;
+        if (branchAnimFrame) { cancelAnimationFrame(branchAnimFrame); branchAnimFrame = null; }
+        const m = document.getElementById('branch-view-modal');
+        if (m) m.classList.add('hidden');
+      }
+
+      function openBranchMiniIsoView(branchId) {
+        const def = BRANCH_CATALOG.find(c => c.id === branchId);
+        const b = ensureBranchData(branchId);
+        if (!def || !b.unlocked) return;
+        activeBranchViewId = branchId;
+        branchCustomers = [];
+        branchParticles = [];
+
+        const modal = document.getElementById('branch-view-modal');
+        modal.classList.remove('hidden');
+        refreshBranchViewUI();
+
+        const canvas = document.getElementById('branch-iso-canvas');
+        const resizeBrCanvas = () => {
+          if (!canvas || !canvas.parentElement) return;
+          canvas.width = Math.max(300, Math.floor(canvas.parentElement.clientWidth));
+          canvas.height = Math.max(260, Math.floor(canvas.parentElement.clientHeight));
+        };
+        resizeBrCanvas();
+
+        const spawnBranchCust = () => {
+          const pool = ['cust_01', 'cust_02', 'cust_03', 'cust_04', 'cust_05', 'cust_06', 'cust_09', 'cust_10'];
+          const sp = pool[Math.floor(Math.random() * pool.length)];
+          const slot = branchCustomers.length % 3;
+          branchCustomers.push({
+            id: 'bc_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+            sprite: sp,
+            gx: 4.4, gy: 2.0 + slot * 0.85,
+            tx: 2.55, ty: 1.5 + slot * 0.9,
+            phase: 'entering',
+            waitTimer: 9 + Math.random() * 6,
+            bob: Math.random() * 6.28
+          });
+        };
+        spawnBranchCust();
+        setTimeout(() => { if (activeBranchViewId === branchId) spawnBranchCust(); }, 1800);
+
+        canvas.onclick = (ev) => {
+          if (!activeBranchViewId) return;
+          const rect = canvas.getBoundingClientRect();
+          const cx = ev.clientX - rect.left;
+          const cy = ev.clientY - rect.top;
+          const curDef = BRANCH_CATALOG.find(x => x.id === activeBranchViewId);
+          const curB = ensureBranchData(activeBranchViewId);
+          for (let i = branchCustomers.length - 1; i >= 0; i--) {
+            const c = branchCustomers[i];
+            if (c.phase === 'leaving') continue;
+            const pos = branchGridToScreen(canvas, c.gx, c.gy);
+            if (Math.hypot(cx - pos.x, cy - (pos.y - 24)) < 34) {
+              if (!curB.stock.length) {
+                showToast(`📦 Etalase ${curDef.name} kosong! Klik "Kirim 5 Bunga" dulu.`);
+                return;
+              }
+              const item = curB.stock.shift();
+              const earn = computeBranchSalePrice(curDef, curB, item);
+              state.money += earn;
+              if (state.dailyStats) state.dailyStats.income = (state.dailyStats.income || 0) + earn;
+              curB.totalRevenue = (curB.totalRevenue || 0) + earn;
+              curB.totalSold = (curB.totalSold || 0) + 1;
+              c.phase = 'leaving';
+              c.tx = 5.0; c.ty = 3.2;
+              branchParticles.push({ x: pos.x, y: pos.y - 36, text: `+${fmtRp(earn)}`, life: 1.3 });
+              AudioFX.playCash();
+              updateHUD(); saveGame(); refreshBranchViewUI();
+              return;
+            }
+          }
+        };
+
+        branchLastTick = performance.now();
+        const loop = (now) => {
+          if (!activeBranchViewId) return;
+          const dt = Math.min(0.08, (now - branchLastTick) / 1000);
+          branchLastTick = now;
+
+          // Update customers
+          if (branchCustomers.filter(c => c.phase !== 'leaving').length < 3 && Math.random() < dt * 0.45) {
+            spawnBranchCust();
+          }
+          for (let i = branchCustomers.length - 1; i >= 0; i--) {
+            const c = branchCustomers[i];
+            c.bob += dt * 7;
+            const dx = c.tx - c.gx, dy = c.ty - c.gy;
+            const d = Math.hypot(dx, dy);
+            if (d > 0.06) {
+              const spd = 1.45 * dt;
+              c.gx += (dx / d) * Math.min(d, spd);
+              c.gy += (dy / d) * Math.min(d, spd);
+            } else if (c.phase === 'entering') {
+              c.phase = 'waiting';
+            } else if (c.phase === 'waiting') {
+              c.waitTimer -= dt;
+              if (c.waitTimer <= 0) {
+                const curDef = BRANCH_CATALOG.find(x => x.id === activeBranchViewId);
+                const curB = ensureBranchData(activeBranchViewId);
+                if (curB.stock.length) {
+                  const item = curB.stock.shift();
+                  const earn = computeBranchSalePrice(curDef, curB, item);
+                  state.money += earn;
+                  if (state.dailyStats) state.dailyStats.income = (state.dailyStats.income || 0) + earn;
+                  curB.totalRevenue = (curB.totalRevenue || 0) + earn;
+                  curB.totalSold = (curB.totalSold || 0) + 1;
+                  const pos = branchGridToScreen(canvas, c.gx, c.gy);
+                  branchParticles.push({ x: pos.x, y: pos.y - 36, text: `+${fmtRp(earn)}`, life: 1.2 });
+                  updateHUD(); saveGame(); refreshBranchViewUI();
+                }
+                c.phase = 'leaving'; c.tx = 5.0; c.ty = 3.2;
+              }
+            } else if (c.phase === 'leaving') {
+              branchCustomers.splice(i, 1);
+            }
+          }
+          for (let i = branchParticles.length - 1; i >= 0; i--) {
+            branchParticles[i].y -= dt * 26;
+            branchParticles[i].life -= dt;
+            if (branchParticles[i].life <= 0) branchParticles.splice(i, 1);
+          }
+
+          renderBranchMiniIso(canvas, activeBranchViewId);
+          branchAnimFrame = requestAnimationFrame(loop);
+        };
+        branchAnimFrame = requestAnimationFrame(loop);
+      }
+
+      function refreshBranchViewUI() {
+        if (!activeBranchViewId) return;
+        const def = BRANCH_CATALOG.find(c => c.id === activeBranchViewId);
+        const b = ensureBranchData(activeBranchViewId);
+        const maxCap = def.shelves * 4;
+        const upgCost = getBranchUpgradeCost(def, b.lv);
+        const tEl = document.getElementById('branch-view-title');
+        const sEl = document.getElementById('branch-view-sub');
+        const mEl = document.getElementById('branch-view-money');
+        if (tEl) tEl.textContent = `${def.icon} ${def.name}`;
+        if (sEl) sEl.textContent = `Lv.${b.lv}/5 • Etalase ${b.stock.length}/${maxCap} • Harga ×${getBranchPriceMult(def, b).toFixed(2)}`;
+        if (mEl) mEl.textContent = fmtRp(state.money);
+
+        const ctrl = document.getElementById('branch-view-controls');
+        if (ctrl) {
+          ctrl.innerHTML = `
+            <button type="button" id="bv-send-stock" class="cozy-btn py-2 rounded-xl bg-[#e6f3ff] border border-[#3b82f6] text-[#1d4ed8] text-[10px] font-black">📦 Kirim 5 Bunga</button>
+            <button type="button" id="bv-upg" class="cozy-btn py-2 rounded-xl ${b.lv < 5 ? 'bg-[#fff3d1] border border-[#c99528] text-[#6b3b0a]' : 'bg-[#eef7e6] border border-[#a8d49c] text-[#25591f]'} text-[10px] font-black">${b.lv < 5 ? `⬆️ Lv.${b.lv+1} (${Math.round(upgCost/1000000)}jt)` : '★ Lv.MAX'}</button>
+            <button type="button" id="bv-switch" class="cozy-btn py-2 rounded-xl bg-[#fffdf7] border border-[#c8a97e] text-[#4a2e16] text-[10px] font-black">🏬 Daftar Cabang</button>
+          `;
+          ctrl.querySelector('#bv-send-stock').addEventListener('click', () => {
+            sendBestFlowersToBranch(activeBranchViewId, 5);
+            refreshBranchViewUI();
+          });
+          ctrl.querySelector('#bv-upg').addEventListener('click', () => {
+            if (b.lv >= 5) return;
+            if (state.money < upgCost) { showToast(`Butuh ${fmtRp(upgCost)}!`); return; }
+            state.money -= upgCost; b.lv++;
+            AudioFX.playCash();
+            showToast(`⬆️ ${def.name} naik ke Lv.${b.lv}!`);
+            updateHUD(); saveGame(); refreshBranchViewUI();
+          });
+          ctrl.querySelector('#bv-switch').addEventListener('click', () => {
+            closeBranchMiniIsoView();
+            openBranchHubModal();
+          });
+        }
+      }
+
+      function branchGridToScreen(canvas, gx, gy) {
+        const tw = Math.min(68, canvas.width / 7.2);
+        const th = tw * 0.5;
+        const ox = canvas.width * 0.50;
+        const oy = canvas.height * 0.34;
+        return { x: ox + (gx - gy) * (tw * 0.5), y: oy + (gx + gy) * (th * 0.5), tw, th };
+      }
+
+      function renderBranchMiniIso(canvas, branchId) {
+        const ctx = canvas.getContext('2d');
+        const def = BRANCH_CATALOG.find(c => c.id === branchId);
+        const b = ensureBranchData(branchId);
+        const thm = def.theme;
+        const W = canvas.width, H = canvas.height;
+        ctx.clearRect(0, 0, W, H);
+        ctx.fillStyle = thm.bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const cols = 5, rows = 4;
+        const pt = (gx, gy) => branchGridToScreen(canvas, gx, gy);
+
+        // Back-left wall (gx = 0..cols, gy = 0) & back-right wall (gx = 0, gy = 0..rows)
+        const wallH = 66;
+        const p00 = pt(0, 0), pC0 = pt(cols, 0), p0R = pt(0, rows);
+        // Left back wall (along gy = 0..rows at gx = 0)
+        ctx.fillStyle = thm.wallL;
+        ctx.beginPath();
+        ctx.moveTo(p00.x, p00.y); ctx.lineTo(p0R.x, p0R.y);
+        ctx.lineTo(p0R.x, p0R.y - wallH); ctx.lineTo(p00.x, p00.y - wallH);
+        ctx.closePath(); ctx.fill();
+        // Right back wall (along gx = 0..cols at gy = 0)
+        ctx.fillStyle = thm.wallR;
+        ctx.beginPath();
+        ctx.moveTo(p00.x, p00.y); ctx.lineTo(pC0.x, pC0.y);
+        ctx.lineTo(pC0.x, pC0.y - wallH); ctx.lineTo(p00.x, p00.y - wallH);
+        ctx.closePath(); ctx.fill();
+        // Trim line
+        ctx.strokeStyle = thm.trim; ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(p0R.x, p0R.y - wallH); ctx.lineTo(p00.x, p00.y - wallH); ctx.lineTo(pC0.x, pC0.y - wallH);
+        ctx.stroke();
+
+        // Floor isometric checkerboard tiles
+        for (let gx = 0; gx < cols; gx++) {
+          for (let gy = 0; gy < rows; gy++) {
+            const a = pt(gx, gy), b2 = pt(gx + 1, gy), c = pt(gx + 1, gy + 1), d = pt(gx, gy + 1);
+            ctx.fillStyle = (gx + gy) % 2 === 0 ? thm.floorA : thm.floorB;
+            ctx.beginPath();
+            ctx.moveTo(a.x, a.y); ctx.lineTo(b2.x, b2.y); ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y);
+            ctx.closePath(); ctx.fill();
+            ctx.strokeStyle = 'rgba(0,0,0,0.06)'; ctx.lineWidth = 1; ctx.stroke();
+          }
+        }
+
+        // Branch Banner on back wall
+        ctx.fillStyle = 'rgba(20,14,10,0.72)';
+        const bx = (p00.x + pC0.x) * 0.5, by = (p00.y + pC0.y) * 0.5 - 38;
+        ctx.fillRect(bx - 56, by - 12, 112, 22);
+        ctx.fillStyle = thm.accent; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`${def.icon} ${def.name.toUpperCase()}`, bx, by + 3);
+
+        // Cashier Counter (top-left of room, gx=0.8..1.6, gy=0.6..2.2)
+        const cp = pt(1.2, 1.35);
+        ctx.fillStyle = thm.counterFront;
+        ctx.fillRect(cp.x - 28, cp.y - 16, 56, 22);
+        ctx.fillStyle = thm.counterTop;
+        ctx.fillRect(cp.x - 30, cp.y - 22, 60, 8);
+        ctx.fillStyle = '#3e2b1d'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('KASIR', cp.x, cp.y - 2);
+
+        // Staff / Nabila behind cashier
+        const stDef = b.staffId ? STAFF_ROSTER.find(x => x.id === b.staffId) : null;
+        const staffImg = SPRITE_IMGS[stDef ? stDef.sprite : 'nabila'];
+        if (staffImg && staffImg.complete) {
+          ctx.drawImage(staffImg, cp.x - 16, cp.y - 54, 32, 36);
+        }
+
+        // Display Shelves (4..6 shelves along right & bottom-left wall)
+        const shelfCoords = [
+          { gx: 2.3, gy: 0.65 }, { gx: 3.4, gy: 0.65 },
+          { gx: 0.7, gy: 2.9 }, { gx: 1.8, gy: 3.2 },
+          { gx: 3.0, gy: 3.2 }, { gx: 4.1, gy: 1.35 }
+        ].slice(0, def.shelves);
+
+        shelfCoords.forEach((sc, idx) => {
+          const sp = pt(sc.gx, sc.gy);
+          ctx.fillStyle = thm.shelfWood;
+          ctx.fillRect(sp.x - 20, sp.y - 14, 40, 16);
+          ctx.fillStyle = '#fff8e8';
+          ctx.fillRect(sp.x - 18, sp.y - 16, 36, 5);
+          const stocked = b.stock[idx];
+          if (stocked && SPRITE_IMGS[stocked.flowerId] && SPRITE_IMGS[stocked.flowerId].complete) {
+            ctx.drawImage(SPRITE_IMGS[stocked.flowerId], sp.x - 13, sp.y - 42, 26, 28);
+          } else {
+            ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText('Kosong', sp.x, sp.y - 4);
+          }
+        });
+
+        // Customers inside branch
+        branchCustomers.forEach(c => {
+          const pos = pt(c.gx, c.gy);
+          const bobY = c.phase === 'waiting' ? 0 : Math.abs(Math.sin(c.bob)) * 3;
+          ctx.fillStyle = 'rgba(0,0,0,0.22)';
+          ctx.beginPath(); ctx.ellipse(pos.x, pos.y, 12, 5, 0, 0, Math.PI * 2); ctx.fill();
+          const cImg = SPRITE_IMGS[c.sprite];
+          if (cImg && cImg.complete) {
+            ctx.drawImage(cImg, pos.x - 16, pos.y - 42 - bobY, 32, 40);
+          }
+          if (c.phase !== 'leaving') {
+            ctx.fillStyle = '#fffdf7'; ctx.strokeStyle = '#c99528'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.roundRect(pos.x - 24, pos.y - 62, 48, 17, 6); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = '#5c3600'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'center';
+            ctx.fillText(b.stock.length ? '💐 Beli!' : 'Kosong', pos.x, pos.y - 50);
+          }
+        });
+
+        // Floating coin particles
+        branchParticles.forEach(p => {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+          ctx.fillStyle = '#ffe066'; ctx.strokeStyle = '#4a2b00'; ctx.lineWidth = 3;
+          ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+          ctx.strokeText(p.text, p.x, p.y);
+          ctx.fillText(p.text, p.x, p.y);
+          ctx.restore();
+        });
+      }
+
+      // ============================================================
+      // WORLD BOUQUET LEAGUE (4 TIERS) & ALMANAC TROPHY GALLERY
+      // ============================================================
+      const WORLD_LEAGUES = [
+        { id: 'league_city', name: 'Liga Florist Kota', icon: '🏅', minShopLv: 2, reqPrev: null, fee: 500000, targetScore: 145, rewardMoney: 4000000, rewardRp: 25, rewardFame: 20, priceBonus: 0.05, bonusDesc: '+5% Harga Buket permanen' },
+        { id: 'league_national', name: 'Kejuaraan Nasional Nusantara', icon: '🥈', minShopLv: 3, reqPrev: 'league_city', fee: 2500000, targetScore: 225, rewardMoney: 18000000, rewardRp: 60, rewardFame: 45, priceBonus: 0.08, bonusDesc: '+8% Harga Buket permanen' },
+        { id: 'league_asia', name: 'Piala Anggrek Asia', icon: '🥇', minShopLv: 4, reqPrev: 'league_national', fee: 8000000, targetScore: 315, rewardMoney: 55000000, rewardRp: 120, rewardFame: 80, priceBonus: 0.12, bonusDesc: '+12% Harga Buket permanen' },
+        { id: 'league_world', name: 'Kejuaraan Buket Dunia', icon: '👑', minShopLv: 5, reqPrev: 'league_asia', fee: 20000000, targetScore: 415, rewardMoney: 150000000, rewardRp: 250, rewardFame: 150, priceBonus: 0.15, bonusDesc: '+15% Harga Buket & Gelar Grandmaster' }
+      ];
+
+      let leagueDraft = { leagueId: 'league_city', stemUids: [], wrapId: 'kraft', staffId: 'nabila', lastResult: null };
+
+      function getLeagueTrophyPriceBonus() {
+        const wonIds = new Set((state.leagueTrophies || []).filter(t => t && t.rank === 1).map(t => t.id));
+        let bonus = 0;
+        WORLD_LEAGUES.forEach(lg => { if (wonIds.has(lg.id)) bonus += lg.priceBonus; });
+        return bonus;
+      }
+
+      function renderWorldLeagueTab(body) {
+        const wonIds = new Set((state.leagueTrophies || []).filter(t => t && t.rank === 1).map(t => t.id));
+        const validUids = new Set((state.stock || []).map(s => s.uid));
+        leagueDraft.stemUids = (leagueDraft.stemUids || []).filter(uid => validUids.has(uid)).slice(0, 3);
+        const curLg = WORLD_LEAGUES.find(l => l.id === leagueDraft.leagueId) || WORLD_LEAGUES[0];
+        const canEnterLg = (state.shopLevel || 1) >= curLg.minShopLv && (!curLg.reqPrev || wonIds.has(curLg.reqPrev));
+        const hiredStaff = (state.staff || []).filter(s => s && s.hired && s.id !== 'fazri');
+
+        const lgCards = WORLD_LEAGUES.map(lg => {
+          const isWon = wonIds.has(lg.id);
+          const locked = (state.shopLevel || 1) < lg.minShopLv || (lg.reqPrev && !wonIds.has(lg.reqPrev));
+          const active = leagueDraft.leagueId === lg.id;
+          return `
+            <button type="button" data-pick-league="${lg.id}" class="cozy-btn p-2 rounded-xl border-2 text-left flex flex-col gap-0.5 ${
+              active ? 'bg-[#fff3d1] border-[#c99528]' : (locked ? 'bg-[#f2e8d7] border-[#d6c5a9] opacity-75' : 'bg-[#fffdf7] border-[#d6b68a]')
+            }">
+              <div class="flex items-center justify-between gap-1">
+                <span class="font-black text-[11px] text-[#3e2b1d] truncate">${lg.icon} ${lg.name}</span>
+                <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${isWon ? 'bg-[#dff5d8] text-[#1f5918]' : (locked ? 'bg-[#e5d5b8] text-[#7a5d42]' : 'bg-[#ffe8a3] text-[#6b3b0a]')}">${isWon ? '★ Juara' : (locked ? '🔒' : `Skor ${lg.targetScore}+`)}</span>
+              </div>
+              <div class="text-[9px] text-[#6e5236]">Daftar: ${fmtRp(lg.fee)} • Hadiah: <b>${fmtRp(lg.rewardMoney)}</b></div>
+            </button>
+          `;
+        }).join('');
+
+        const stockBtns = (state.stock || []).slice(0, 24).map(item => {
+          const fl = FLOWERS[item.flowerId];
+          if (!fl) return '';
+          const sel = leagueDraft.stemUids.includes(item.uid);
+          return `
+            <button type="button" data-lg-stem="${item.uid}" class="cozy-btn p-1.5 rounded-xl border text-center flex flex-col items-center ${sel ? 'bg-[#e5dbf7] border-[#6d4aa8]' : 'bg-white border-[#e0d2ba]'}">
+              <img src="${SPRITE_DATA[fl.id] || SPRITE_DATA.sprout}" class="pixel-img h-7 w-7 object-contain" />
+              <span class="text-[9px] font-bold text-[#3e2b1d] truncate w-full">${fl.short}</span>
+              <span class="text-[8px] text-[#6e5236]">✨${fl.estetika} 🌸${fl.aroma}</span>
+            </button>
+          `;
+        }).join('');
+
+        body.innerHTML = `
+          <div class="rounded-xl bg-[#fff8dc] border border-[#dfc385] p-2.5 text-[11px] text-[#5c3600]">
+            Rangkai <b>3 tangkai bunga</b> terbaik + pilih <b>bungkus</b> &amp; <b>staf perangkai</b> untuk menaklukkan 4 tingkat Kejuaraan Buket Dunia!
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">${lgCards}</div>
+
+          ${leagueDraft.lastResult ? `
+            <div class="rounded-xl border-2 ${leagueDraft.lastResult.rank === 1 ? 'border-[#5ea856] bg-[#eef9eb]' : 'border-[#d6bc92] bg-[#fffaf0]'} p-2.5 text-xs space-y-1">
+              <div class="font-black text-[#2d1e12]">${leagueDraft.lastResult.rankLabel} — ${leagueDraft.lastResult.leagueName}</div>
+              <div class="text-[11px] text-[#4a311a]">Skor Juri: <b>${leagueDraft.lastResult.score}</b> (Target Juara 1: ${leagueDraft.lastResult.target}) • Aroma ${leagueDraft.lastResult.sAroma} • Estetika ${leagueDraft.lastResult.sEst} • Hibrida +${leagueDraft.lastResult.sRare} • Staf +${leagueDraft.lastResult.sStaff}</div>
+              <div class="text-[10px] font-bold text-[#25591f]">${leagueDraft.lastResult.rewardText}</div>
+            </div>
+          ` : ''}
+
+          <div class="rounded-xl border border-[#d6bc92] bg-[#fffdf7] p-2.5 space-y-2">
+            <div class="flex items-center justify-between text-[11px] font-black text-[#4a2e16]">
+              <span>💐 Pilih 3 Tangkai Buket (${leagueDraft.stemUids.length}/3)</span>
+              <span class="text-[10px] font-bold text-[#6e5236]">Stok: ${(state.stock || []).length}</span>
+            </div>
+            ${(state.stock || []).length < 3
+              ? `<div class="text-[11px] text-[#8a6845] py-2 text-center">Butuh minimal 3 tangkai bunga di stok untuk ikut kejuaraan.</div>`
+              : `<div class="grid grid-cols-4 gap-1.5 max-h-[145px] overflow-y-auto cozy-scroll p-0.5">${stockBtns}</div>`
+            }
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <div>
+                <div class="text-[9px] font-black text-[#7a5229] mb-0.5">🎀 Bungkus Buket</div>
+                <select id="lg-wrap-sel" class="w-full bg-[#faf2e3] border border-[#d6bc92] rounded-lg px-2 py-1 text-[10px] font-bold">
+                  ${WRAPS.filter(w => (w.minShopLv || 1) <= (state.shopLevel || 1)).map(w => `<option value="${w.id}" ${leagueDraft.wrapId === w.id ? 'selected' : ''}>${w.name}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <div class="text-[9px] font-black text-[#7a5229] mb-0.5">👤 Staf Perangkai</div>
+                <select id="lg-staff-sel" class="w-full bg-[#faf2e3] border border-[#d6bc92] rounded-lg px-2 py-1 text-[10px] font-bold">
+                  <option value="nabila" ${leagueDraft.staffId === 'nabila' ? 'selected' : ''}>Nabila (Skill Lv.${state.nabilaSkill || 1})</option>
+                  ${hiredStaff.map(s => {
+                    const sd = STAFF_ROSTER.find(x => x.id === s.id);
+                    return `<option value="${s.id}" ${leagueDraft.staffId === s.id ? 'selected' : ''}>${sd ? sd.name : s.id} (Lv.${s.lv} • ✨${s.estetika})</option>`;
+                  }).join('')}
+                </select>
+              </div>
+            </div>
+            <button type="button" id="btn-submit-league" class="cozy-btn w-full py-2.5 rounded-xl text-xs font-black ${canEnterLg && leagueDraft.stemUids.length === 3 ? 'kairo-btn-green text-white' : 'bg-[#e2d5be] text-[#8a7054] border border-[#cbb795]'}">
+              ${canEnterLg ? `🏆 Ikuti ${curLg.name} (${fmtRp(curLg.fee)})` : `🔒 Buka Toko Lv.${curLg.minShopLv}${curLg.reqPrev ? ' & Juara Tingkat Sebelumnya' : ''}`}
+            </button>
+          </div>
+        `;
+
+        body.querySelectorAll('[data-pick-league]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            leagueDraft.leagueId = btn.getAttribute('data-pick-league');
+            leagueDraft.lastResult = null;
+            renderWorldLeagueTab(body);
+          });
+        });
+        body.querySelectorAll('[data-lg-stem]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const uid = btn.getAttribute('data-lg-stem');
+            const idx = leagueDraft.stemUids.indexOf(uid);
+            if (idx >= 0) leagueDraft.stemUids.splice(idx, 1);
+            else if (leagueDraft.stemUids.length < 3) leagueDraft.stemUids.push(uid);
+            AudioFX.playPlant();
+            renderWorldLeagueTab(body);
+          });
+        });
+        body.querySelector('#lg-wrap-sel')?.addEventListener('change', (e) => { leagueDraft.wrapId = e.target.value; });
+        body.querySelector('#lg-staff-sel')?.addEventListener('change', (e) => { leagueDraft.staffId = e.target.value; });
+        body.querySelector('#btn-submit-league')?.addEventListener('click', () => {
+          if (!canEnterLg) { showToast('Syarat tingkat kejuaraan belum terpenuhi!'); return; }
+          if (leagueDraft.stemUids.length !== 3) { showToast('Pilih tepat 3 tangkai bunga dulu ya!'); return; }
+          if (state.money < curLg.fee) { showToast(`Saldo belum cukup! Butuh ${fmtRp(curLg.fee)}.`); return; }
+
+          const pickedItems = leagueDraft.stemUids.map(u => state.stock.find(s => s.uid === u)).filter(Boolean);
+          if (pickedItems.length !== 3) { showToast('Stok bunga berubah, pilih ulang 3 tangkai.'); return; }
+
+          // Consume fee & 3 stems
+          state.money -= curLg.fee;
+          const uidSet = new Set(leagueDraft.stemUids);
+          state.stock = state.stock.filter(s => !uidSet.has(s.uid));
+          leagueDraft.stemUids = [];
+
+          // Compute Judge Score
+          let sAroma = 0, sEst = 0, sRare = 0;
+          pickedItems.forEach(it => {
+            const fl = FLOWERS[it.flowerId];
+            if (!fl) return;
+            const lv = (state.flowerLevels && state.flowerLevels[fl.id]) || 1;
+            sAroma += Math.round(fl.aroma * (1 + (lv - 1) * 0.08));
+            sEst += Math.round(fl.estetika * (1 + (lv - 1) * 0.08));
+            if (fl.rare) sRare += (fl.tier || 1) * 28;
+            if (it.premium) sEst += 10;
+          });
+          const wrapObj = WRAPS.find(w => w.id === leagueDraft.wrapId) || WRAPS[0];
+          const wrapBonus = Math.round(((wrapObj.priceBonus || 1) - 1) * 80);
+          let sStaff = (state.nabilaSkill || 1) * 6 + wrapBonus;
+          let staffName = 'Nabila';
+          if (leagueDraft.staffId !== 'nabila') {
+            const st = (state.staff || []).find(s => s && s.hired && s.id === leagueDraft.staffId);
+            const sd = STAFF_ROSTER.find(x => x.id === leagueDraft.staffId);
+            if (st) {
+              sStaff = Math.round((st.estetika || 5) * 1.4 + (st.ramah || 5) * 0.8 + (st.lv || 1) * 1.5) + wrapBonus;
+              staffName = sd ? sd.name : st.id;
+            }
+          }
+          const totalScore = sAroma + sEst + sRare + sStaff;
+
+          let rank = 3, rankLabel = '🥉 Juara 3', mult = 0.25;
+          if (totalScore >= curLg.targetScore) { rank = 1; rankLabel = `🏆 JUARA 1 (${curLg.icon})`; mult = 1.0; }
+          else if (totalScore >= Math.round(curLg.targetScore * 0.82)) { rank = 2; rankLabel = '🥈 Juara 2'; mult = 0.50; }
+
+          const winMoney = Math.round(curLg.rewardMoney * mult);
+          const winRp = Math.round(curLg.rewardRp * mult);
+          const winFame = Math.round(curLg.rewardFame * mult);
+          state.money += winMoney;
+          if (state.dailyStats) state.dailyStats.income = (state.dailyStats.income || 0) + winMoney;
+          state.rp += winRp;
+          state.reputation += winFame;
+
+          if (!Array.isArray(state.leagueTrophies)) state.leagueTrophies = [];
+          const existing = state.leagueTrophies.find(t => t && t.id === curLg.id);
+          const flowerNames = pickedItems.map(it => FLOWERS[it.flowerId]?.short || it.flowerId).join(' + ');
+          if (!existing || rank < existing.rank || (rank === existing.rank && totalScore > existing.score)) {
+            state.leagueTrophies = state.leagueTrophies.filter(t => t && t.id !== curLg.id);
+            state.leagueTrophies.push({
+              id: curLg.id, title: curLg.name, icon: curLg.icon, rank, score: totalScore,
+              flowers: flowerNames, staffName, year: state.calYear, day: state.day, bonusDesc: curLg.bonusDesc
+            });
+          }
+
+          leagueDraft.lastResult = {
+            rank, rankLabel, leagueName: curLg.name, score: totalScore, target: curLg.targetScore,
+            sAroma, sEst, sRare, sStaff,
+            rewardText: `Hadiah: +${fmtRp(winMoney)}, +${winRp} 💡RP, +${winFame}📣${rank === 1 ? ` • ${curLg.bonusDesc}!` : ''}`
+          };
+          if (rank === 1) AudioFX.playFanfare(); else AudioFX.playCash();
+          updateHUD(); saveGame(); updateContestTabs(); renderWorldLeagueTab(body);
+        });
+      }
+
+      function renderAlmanacTrophiesTab(body) {
+        const lTrophies = Array.isArray(state.leagueTrophies) ? state.leagueTrophies : [];
+        const fTrophies = Array.isArray(state.trophies) ? state.trophies : [];
+        const wonMap = {};
+        lTrophies.forEach(t => { if (t) wonMap[t.id] = t; });
+        const bonusPct = Math.round(getLeagueTrophyPriceBonus() * 100);
+
+        const leagueCards = WORLD_LEAGUES.map(lg => {
+          const rec = wonMap[lg.id];
+          const isChamp = rec && rec.rank === 1;
+          return `
+            <div class="rounded-xl border-2 p-2.5 flex items-start gap-2.5 ${isChamp ? 'border-[#e0b84f] bg-[#fff8dc]' : 'border-dashed border-[#d4be98] bg-[#f4ebda]'}">
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 ${isChamp ? 'bg-[#ffe680] border border-[#c99528]' : 'bg-[#e5d5b8] opacity-60'}">${isChamp ? lg.icon : '🔒'}</div>
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="font-black text-xs text-[#3e2b1d] truncate">${lg.name}</span>
+                  <span class="text-[9px] font-black px-1.5 py-0.5 rounded-full ${isChamp ? 'bg-[#dff5d8] text-[#1f5918]' : 'bg-[#e5d5b8] text-[#7a5d42]'}">${isChamp ? '★ JUARA 1' : (rec ? `Peringkat ${rec.rank}` : 'Belum diraih')}</span>
+                </div>
+                <div class="text-[10px] font-bold text-[#2f6e28]">Bonus: ${lg.bonusDesc}</div>
+                ${rec
+                  ? `<div class="text-[10px] text-[#5c3d1e]">Skor Terbaik: <b>${rec.score}</b> • Th.${rec.year} • ${rec.flowers} (oleh ${rec.staffName})</div>`
+                  : `<div class="text-[10px] text-[#7a5d42]">Syarat: Toko Lv.${lg.minShopLv} • Target Skor ${lg.targetScore}+</div>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const festCards = fTrophies.length
+          ? fTrophies.map(t => `
+              <div class="rounded-xl border border-[#dfc396] bg-[#fffdf7] p-2 flex items-center justify-between gap-2 text-[11px]">
+                <div class="min-w-0">
+                  <div class="font-black text-[#3e2b1d] truncate">${t.icon || '🏆'} ${t.eventName || t.title || 'Piala Festival'} (${t.rankLabel || 'Juara'})</div>
+                  <div class="text-[10px] text-[#6e5236]">Th.${t.year || 1} • Bunga: ${t.flowerName || '-'} • Skor ${t.score || '-'}</div>
+                </div>
+              </div>
+            `).join('')
+          : `<div class="text-[11px] text-[#7a5d42] text-center py-3 bg-[#f7efe0] rounded-xl border border-dashed border-[#d4be98]">Belum ada piala festival tahunan. Ikuti Kontes di tanggal festival!</div>`;
+
+        body.innerHTML = `
+          <div class="rounded-xl border border-[#dfc385] bg-[#fff8dc] px-3 py-2 flex items-center justify-between text-[11px] font-black text-[#5c3600]">
+            <span>🏆 Galeri Trofi (${lTrophies.filter(t => t && t.rank === 1).length}/4 Liga • ${fTrophies.length} Festival)</span>
+            <span class="text-[#25591f]">+${bonusPct}% Harga</span>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase tracking-wider text-[#7a4b1e]">🌍 Piala Liga &amp; Kejuaraan Dunia</span>
+            <button type="button" id="btn-alm-goto-league" class="cozy-btn px-2 py-0.5 rounded-lg bg-[#ffe8a3] border border-[#c99528] text-[10px] font-black text-[#5c3600]">Ikut Liga ›</button>
+          </div>
+          <div class="space-y-1.5">${leagueCards}</div>
+          <div class="text-[10px] font-black uppercase tracking-wider text-[#7a4b1e] pt-1">🌸 Piala Kontes Festival (${fTrophies.length})</div>
+          <div class="space-y-1.5">${festCards}</div>
+        `;
+
+        body.querySelector('#btn-alm-goto-league')?.addEventListener('click', () => {
+          document.getElementById('almanac-modal').classList.add('hidden');
+          openContestModal('league');
+        });
+      }
+
+      // Bind Branch & World League buttons
+      document.getElementById('btn-branches-from-hub')?.addEventListener('click', () => {
+        if (typeof closeHub === 'function') closeHub();
+        openBranchHubModal();
+      });
+      document.getElementById('btn-close-branch-hub')?.addEventListener('click', () => {
+        document.getElementById('branch-hub-modal').classList.add('hidden');
+      });
+      document.getElementById('btn-close-branch-view')?.addEventListener('click', () => {
+        closeBranchMiniIsoView();
+      });
+      document.getElementById('contest-tab-league')?.addEventListener('click', () => {
+        contestActiveTab = 'league';
+        renderContestModal();
+      });
+      // === END END-GAME BRANCHES & WORLD LEAGUE ===
 
       // === MONTHLY PROFIT/LOSS & YEAR-END 12-MONTH BAR CHART ===
       let financeActiveTab = 'monthly';
@@ -15080,7 +16005,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-102318';
+      const APP_VERSION = '20261230-114750';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
