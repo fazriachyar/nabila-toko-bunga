@@ -3136,11 +3136,20 @@
           const wrap = document.createElement('div');
           wrap.className = 'space-y-3';
 
-          // Section 1: Beli Pot Anggrek Baru (Langsung bisa dipasang di Greenhouse!)
+          // Section 1: Beli Pot Anggrek Baru (Dibatasi tegas sesuai level Kebun Anggrek!)
           const unlockedCount = state.pots.filter(p => p.unlocked).length;
-          const totalSlots = state.pots.length; // 18 max pots
+          const curGhTier = getGreenhouseTier();
+          const nextGhTier = GREENHOUSE_TIERS[state.greenhouseLevel] || null;
+          const totalSlots = curGhTier.pots;
+          const maxAllSlots = GREENHOUSE_TIERS[GREENHOUSE_TIERS.length - 1].pots;
           const potCost = 120000 + Math.max(0, unlockedCount - 3) * 60000;
           const canBuyPot = unlockedCount < totalSlots && state.money >= potCost;
+          const capSubText = nextGhTier
+            ? `Batas Lv.${curGhTier.lv}: ${totalSlots} pot • Ekspansi ke Lv.${nextGhTier.lv} (${nextGhTier.pots} pot, maks ${maxAllSlots} pot di Lv.${GREENHOUSE_TIERS.length}).`
+            : `Kebun Raya Anggrek sudah di level maksimal (${maxAllSlots} pot)!`;
+          const btnPotLabel = unlockedCount >= totalSlots
+            ? (nextGhTier ? `✓ Maks Lv.${curGhTier.lv}` : `✓ Maks ${maxAllSlots}`)
+            : '+1 Pot<br/>' + fmtRp(potCost);
 
           const potCard = document.createElement('div');
           potCard.className = 'rounded-2xl p-3 bg-[#eef7e6] border-2 border-[#6ba656] flex items-center justify-between gap-2.5';
@@ -3151,14 +3160,14 @@
               </div>
               <div class="min-w-0">
                 <div class="font-black text-xs text-[#24521c]">🪴 Beli Pot Anggrek Baru</div>
-                <div class="text-[10px] font-bold text-[#3c6e2f]">Aktif sekarang: <strong>${unlockedCount} / ${totalSlots} Pot</strong></div>
-                <div class="text-[10px] text-[#4f7044]">Langsung muncul di kebun greenhouse &amp; bisa ditata!</div>
+                <div class="text-[10px] font-bold text-[#3c6e2f]">Aktif sekarang: <strong>${unlockedCount} / ${Math.max(totalSlots, unlockedCount)} Pot</strong> <span class="text-[#5e7c52]">(Lv.${curGhTier.lv})</span></div>
+                <div class="text-[10px] text-[#4f7044] leading-snug">${capSubText}</div>
               </div>
             </div>
             <button id="btn-buy-new-pot" type="button" class="cozy-btn px-3 py-2 rounded-xl text-[11px] font-black shrink-0 ${
               unlockedCount >= totalSlots ? 'bg-[#dff2da] text-[#28592b] cursor-default'
                 : (canBuyPot ? 'kairo-btn-green text-white' : 'bg-[#e8decb] text-[#7a5d42]')
-            }">${unlockedCount >= totalSlots ? '✓ Maks 18' : '+1 Pot<br/>' + fmtRp(potCost)}</button>
+            }">${btnPotLabel}</button>
           `;
           wrap.appendChild(potCard);
           setTimeout(() => {
@@ -3613,14 +3622,15 @@
         { lv: 6, name: 'Kairo Botanical Palace', cost: 240000000, minFame: 420, minRating: 4.8, widthL: 2.32, widthP: 2.32, priceMult: 5.00, maxCust: 10, repBonus: 150, unlockFeature: '👑 Landmark Nasional + Kapasitas 10 Pelanggan & Harga x5.0!', desc: 'Puncak kejayaan florist! Ruang super lega dengan harga buket x5.00!' }
       ];
 
+      const MAX_POTS_CAP = 80;
       const GREENHOUSE_TIERS = [
-        { lv: 1, name: 'Teras Anggrek Pemula', cost: 0, minFame: 0, minRating: 0, pots: 3, gridCols: 4, gridRows: 2, widthL: 0.42, widthP: 0.44, ghTop: 0.08, growMult: 1.0, qualMult: 1.0, desc: '3 pot anggrek awal di teras mungil (bisa ditata bebas!).' },
-        { lv: 2, name: 'Rak Kebun Sedang', cost: 2500000, minFame: 8, minRating: 0, pots: 6, gridCols: 6, gridRows: 2, widthL: 0.74, widthP: 0.74, ghTop: 0.00, growMult: 1.15, qualMult: 1.12, desc: '6 pot aktif & kebun makin lebar/dalam! Tumbuh +15% & kualitas +12%.' },
-        { lv: 3, name: 'Greenhouse Kaca', cost: 8500000, minFame: 35, minRating: 1.5, pots: 10, gridCols: 8, gridRows: 3, widthL: 1.08, widthP: 1.08, ghTop: -0.10, growMult: 1.35, qualMult: 1.28, desc: '10 pot aktif & conservatory kaca luas! Tumbuh +35% & kualitas +28%.' },
-        { lv: 4, name: 'Greenhouse Luas', cost: 22000000, minFame: 85, minRating: 3.0, pots: 14, gridCols: 10, gridRows: 3, widthL: 1.38, widthP: 1.38, ghTop: -0.20, growMult: 1.60, qualMult: 1.50, desc: '14 pot aktif & kebun ekstra lebar! Tumbuh +60% & kualitas +50%.' },
-        { lv: 5, name: 'Mega Orchidarium', cost: 50000000, minFame: 160, minRating: 4.0, pots: 18, gridCols: 12, gridRows: 4, widthL: 1.64, widthP: 1.64, ghTop: -0.32, growMult: 1.95, qualMult: 1.85, desc: 'MEGA ORCHIDARIUM super luas & dalam (18 pot)! Tumbuh +95% & kualitas +85%.' },
-        { lv: 6, name: 'Conservatory Tropis', cost: 105000000, minFame: 280, minRating: 4.5, pots: 24, gridCols: 12, gridRows: 4, widthL: 1.98, widthP: 1.98, ghTop: -0.44, growMult: 2.35, qualMult: 2.20, desc: 'Conservatory raksasa (24 pot aktif)! Tumbuh +135% & kualitas +120%.' },
-        { lv: 7, name: 'Kebun Raya Anggrek', cost: 210000000, minFame: 450, minRating: 4.9, pots: 30, gridCols: 15, gridRows: 4, widthL: 2.34, widthP: 2.34, ghTop: -0.56, growMult: 2.85, qualMult: 2.65, desc: 'KEBUN RAYA ANGGREK (30 pot aktif)! Tumbuh +185% & kualitas +165%.' }
+        { lv: 1, name: 'Teras Anggrek Pemula', cost: 0, minFame: 0, minRating: 0, pots: 6, gridCols: 4, gridRows: 2, widthL: 0.42, widthP: 0.44, ghTop: 0.08, growMult: 1.0, qualMult: 1.0, desc: '6 pot anggrek awal di teras mungil (bisa ditata bebas!).' },
+        { lv: 2, name: 'Rak Kebun Sedang', cost: 2500000, minFame: 8, minRating: 0, pots: 14, gridCols: 6, gridRows: 3, widthL: 0.74, widthP: 0.74, ghTop: 0.00, growMult: 1.15, qualMult: 1.12, desc: '14 pot aktif & kebun makin lebar/dalam! Tumbuh +15% & kualitas +12%.' },
+        { lv: 3, name: 'Greenhouse Kaca', cost: 8500000, minFame: 35, minRating: 1.5, pots: 24, gridCols: 8, gridRows: 3, widthL: 1.08, widthP: 1.08, ghTop: -0.10, growMult: 1.35, qualMult: 1.28, desc: '24 pot aktif & conservatory kaca luas! Tumbuh +35% & kualitas +28%.' },
+        { lv: 4, name: 'Greenhouse Luas', cost: 22000000, minFame: 85, minRating: 3.0, pots: 36, gridCols: 10, gridRows: 4, widthL: 1.38, widthP: 1.38, ghTop: -0.20, growMult: 1.60, qualMult: 1.50, desc: '36 pot aktif & kebun ekstra lebar! Tumbuh +60% & kualitas +50%.' },
+        { lv: 5, name: 'Mega Orchidarium', cost: 50000000, minFame: 160, minRating: 4.0, pots: 48, gridCols: 12, gridRows: 4, widthL: 1.64, widthP: 1.64, ghTop: -0.32, growMult: 1.95, qualMult: 1.85, desc: 'MEGA ORCHIDARIUM super luas & dalam (48 pot)! Tumbuh +95% & kualitas +85%.' },
+        { lv: 6, name: 'Conservatory Tropis', cost: 105000000, minFame: 280, minRating: 4.5, pots: 64, gridCols: 13, gridRows: 5, widthL: 1.98, widthP: 1.98, ghTop: -0.44, growMult: 2.35, qualMult: 2.20, desc: 'Conservatory raksasa (64 pot aktif)! Tumbuh +135% & kualitas +120%.' },
+        { lv: 7, name: 'Kebun Raya Anggrek', cost: 210000000, minFame: 450, minRating: 4.9, pots: 80, gridCols: 16, gridRows: 5, widthL: 2.34, widthP: 2.34, ghTop: -0.56, growMult: 2.85, qualMult: 2.65, desc: 'KEBUN RAYA ANGGREK (80 pot aktif)! Tumbuh +185% & kualitas +165%.' }
       ];
 
       const PARKING_TIERS = [
@@ -3849,9 +3859,9 @@
         return SAVE_PROFILES.find(p => p.id === profileId) || SAVE_PROFILES[0];
       }
 
-      function createInitialPots(unlockedCount = 3) {
+      function createInitialPots(unlockedCount = 6) {
         const pots = [];
-        for (let i = 0; i < 30; i++) {
+        for (let i = 0; i < MAX_POTS_CAP; i++) {
           const isBloom = i === 0;
           const isBud = i === 1;
           pots.push({
@@ -3910,7 +3920,7 @@
         ],
         dailyOrders: [], onlineOrders: [], onlineOrderTimer: 42, marketMult: {}, salesHistory: {},
         upgrades: { signboard: false, chiller: false, dryer: false, mister: false, decor: false },
-        pots: createInitialPots(3),
+        pots: createInitialPots(6),
         dailyStats: { customersServed: 0, income: 0, expense: 15000 },
         nabilaAuto: true,
         nabila: { x: 0.5, y: 0.44, targetX: 0.5, targetY: 0.44, waypoints: [], facing: 'down', flip: 1, walkCycle: 0, dustTimer: 0, actionTimer: 0, pendingAction: null, inTown: false, bubbleText: '', bubbleTimer: 0, autoTimer: 1.0, manualCooldown: 0, claimedPotId: null, claimedCustId: null, isAutoMoving: false },
@@ -4171,7 +4181,7 @@
         const activePotCap = getGreenhouseTier().pots;
         if (Array.isArray(d.pots) && d.pots.length >= 12) {
           const basePots = createInitialPots(activePotCap);
-          for (let i = 0; i < Math.min(30, d.pots.length); i++) {
+          for (let i = 0; i < Math.min(MAX_POTS_CAP, d.pots.length); i++) {
             const p = d.pots[i];
             const fl = (p && p.flowerId && FLOWERS[p.flowerId]) ? FLOWERS[p.flowerId] : null;
             let st = fl ? (p.stage || 0) : 0;
@@ -6186,7 +6196,7 @@
       function autoTidyPotLayout() {
         const grid = getGreenhouseGrid();
         let slotIdx = 0;
-        while (state.pots.length < 30) {
+        while (state.pots.length < MAX_POTS_CAP) {
           const nid = state.pots.length;
           state.pots.push({ id: nid, unlocked: false, flowerId: null, stage: 0, growthProgress: 0, watered: false, fertilized: false, moisture: 0, vitality: 100, wilted: false, overripe: 0, potType: 'terracotta', gx: null, gy: null, swayOffset: Math.random() * Math.PI * 2, rustle: 0, popScale: 1, fxTimer: 0 });
         }
@@ -16280,7 +16290,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-131941';
+      const APP_VERSION = '20261230-134012';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
