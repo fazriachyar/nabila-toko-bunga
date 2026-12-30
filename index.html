@@ -4243,30 +4243,73 @@
         return JSON.parse(JSON.stringify(obj));
       }
 
+      const _pendingCloudPushes = {};
+      let _cloudFlushTimer = null;
+
+      function flushPendingCloudPushes() {
+        if (!fbReady || !fbDb || coop.role === 'guest') return;
+        const keys = Object.keys(_pendingCloudPushes);
+        if (!keys.length) return;
+        _lastCloudAutoSaveAt = Date.now();
+        keys.forEach(k => {
+          const item = _pendingCloudPushes[k];
+          delete _pendingCloudPushes[k];
+          if (!item) return;
+          try {
+            const prof = getSaveProfileObj(item.profileId);
+            const clean = sanitizeForFirebase(item.payload);
+            fbDb.ref(`cloud_saves/${prof.cloudPath}/slot_${item.slotNum}`).set(clean)
+              .then(() => {
+                if (!cloudSlotFlags[prof.id]) cloudSlotFlags[prof.id] = { 1: false, 2: false, 3: false };
+                cloudSlotFlags[prof.id][item.slotNum] = true;
+              })
+              .catch(err => {
+                console.warn('Firebase save write error:', err);
+                _pendingCloudPushes[k] = item; // Re-queue on transient error
+              });
+          } catch (e) {}
+        });
+      }
+
       async function syncCloudSavesFromFirebase() {
         if (!fbReady || !fbDb) return false;
         try {
+          flushPendingCloudPushes();
           const snap = await fbDb.ref('cloud_saves').once('value');
           const root = snap.val() || {};
           let updatedAny = false;
+          const uploadJobs = [];
           SAVE_PROFILES.forEach(prof => {
             const bucket = root[prof.cloudPath] || {};
             if (!cloudSlotFlags[prof.id]) cloudSlotFlags[prof.id] = { 1: false, 2: false, 3: false };
             [1, 2, 3].forEach(n => {
               const cData = bucket[`slot_${n}`];
-              if (cData && typeof cData === 'object') {
+              const localData = readSaveSlot(n, prof.id);
+              const hasCloud = !!(cData && typeof cData === 'object');
+              const hasLocal = !!(localData && typeof localData === 'object');
+              const cTs = hasCloud ? (cData.savedAt || 0) : 0;
+              const lTs = hasLocal ? (localData.savedAt || 0) : 0;
+
+              if (hasCloud && (!hasLocal || cTs > lTs)) {
+                // Cloud is newer -> pull to local
                 cloudSlotFlags[prof.id][n] = true;
-                const localData = readSaveSlot(n, prof.id);
-                const cTs = cData.savedAt || 0;
-                const lTs = (localData && localData.savedAt) ? localData.savedAt : 0;
-                if (!localData || cTs > lTs) {
-                  try { localStorage.setItem(getSlotKey(n, prof.id), JSON.stringify(cData)); updatedAny = true; } catch (e) {}
-                }
+                try { localStorage.setItem(getSlotKey(n, prof.id), JSON.stringify(cData)); updatedAny = true; } catch (e) {}
+              } else if (hasLocal && (!hasCloud || lTs > cTs) && coop.role !== 'guest') {
+                // Local is newer (e.g. saved offline or before previous throttle flushed) -> push up to Cloud!
+                try {
+                  const clean = sanitizeForFirebase(localData);
+                  uploadJobs.push(
+                    fbDb.ref(`cloud_saves/${prof.cloudPath}/slot_${n}`).set(clean).then(() => {
+                      cloudSlotFlags[prof.id][n] = true;
+                    }).catch(err => console.warn('2-way cloud push error:', err))
+                  );
+                } catch (e) {}
               } else {
-                cloudSlotFlags[prof.id][n] = false;
+                cloudSlotFlags[prof.id][n] = hasCloud;
               }
             });
           });
+          if (uploadJobs.length) await Promise.all(uploadJobs);
           refreshMainMenuSaveHint();
           return updatedAny;
         } catch (e) {
@@ -4276,22 +4319,40 @@
       }
 
       function pushSlotToFirebase(slotNum, payload, force = false, profileId = currentSaveProfile) {
-        if (!fbReady || !fbDb) return;
         if (coop.role === 'guest') return;
+        const key = `${profileId}_${slotNum}`;
+        _pendingCloudPushes[key] = { slotNum, payload, profileId };
+        if (!fbReady || !fbDb) return; // Will auto-flush once Firebase auth completes!
         const now = Date.now();
-        if (!force && now - _lastCloudAutoSaveAt < 4000) return;
-        _lastCloudAutoSaveAt = now;
-        try {
-          const prof = getSaveProfileObj(profileId);
-          const clean = sanitizeForFirebase(payload);
-          fbDb.ref(`cloud_saves/${prof.cloudPath}/slot_${slotNum}`).set(clean)
-            .then(() => {
-              if (!cloudSlotFlags[prof.id]) cloudSlotFlags[prof.id] = { 1: false, 2: false, 3: false };
-              cloudSlotFlags[prof.id][slotNum] = true;
-            })
-            .catch(err => console.warn('Firebase save write error:', err));
-        } catch (e) {}
+        const elapsed = now - _lastCloudAutoSaveAt;
+        if (force || elapsed >= 3500) {
+          if (_cloudFlushTimer) { clearTimeout(_cloudFlushTimer); _cloudFlushTimer = null; }
+          flushPendingCloudPushes();
+        } else if (!_cloudFlushTimer) {
+          // Trailing debounce: NEVER silently drop the latest save!
+          _cloudFlushTimer = setTimeout(() => {
+            _cloudFlushTimer = null;
+            flushPendingCloudPushes();
+          }, Math.max(400, 3600 - elapsed));
+        }
       }
+
+      // Auto-flush latest save to Cloud when user switches tab, backgrounds app on mobile, or reconnects online
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+          if (state && state.started && coop.role !== 'guest') saveGame(currentSaveSlot, true, currentSaveProfile);
+          else flushPendingCloudPushes();
+        } else if (document.visibilityState === 'visible' && fbReady) {
+          syncCloudSavesFromFirebase();
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (state && state.started && coop.role !== 'guest') saveGame(currentSaveSlot, true, currentSaveProfile);
+        else flushPendingCloudPushes();
+      });
+      window.addEventListener('online', () => {
+        if (fbReady) syncCloudSavesFromFirebase();
+      });
 
       function initFirebaseServices() {
         if (typeof firebase === 'undefined' || !firebase.initializeApp) {
@@ -4768,7 +4829,7 @@
         state.weather = 'Cerah'; state.tomorrowWeather = 'Berangin'; state.gameSpeed = 1;
         state.timeMinutes = 420; state.shopOpen = false; state.money = 60000; state.reputation = 0; state.potLayoutMode = false; state.selectedPotForMove = null;
         state.staff = createInitialStaff(); state.trophies = []; state.enteredContests = []; state.builtItems = []; state.discoveredBuildCombos = []; state.buildPlacingTypeId = null; state.buildMovingUid = null;
-        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
+        state.starRating = 0.0; state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.vipContracts = [];
         state.rp = 10; state.fertilizer = 2; state.nextSpawnTimer = 21.0; state.nextPasserbyTimer = 9.5;
         state.shopLevel = 1; state.greenhouseLevel = 1; state.parkingLevel = 1; state.catalyst = 1; state.discoveredFusions = [];
         state.nabila.inTown = false; state.fazri.activeErrand = null;
@@ -4833,7 +4894,8 @@
         });
       }
 
-      function openSaveSlotsModal(fromMainMenu = false) {
+      let _saveModalAutoSynced = false;
+      function openSaveSlotsModal(fromMainMenu = false, skipAutoSync = false) {
         migrateLegacySaveIfNeeded();
         const activeProf = getSaveProfileObj(currentSaveProfile);
         const listEl = document.getElementById('save-slots-list');
@@ -4845,6 +4907,31 @@
             : `${activeProf.icon} ${activeProf.label} • Slot ${currentSaveSlot} • ${cloudLbl}`;
         }
         listEl.innerHTML = '';
+
+        // Cloud Sync Action Bar (2-way pull & push)
+        const syncBar = document.createElement('div');
+        syncBar.className = 'flex items-center justify-between gap-2 bg-[#edf6ff] border border-[#b9d6f2] rounded-xl px-2.5 py-2 mb-2';
+        syncBar.innerHTML = `
+          <div class="text-[10px] text-[#1f4d78] font-bold leading-snug">${fbReady ? '☁️ Sync 2-Arah aktif (Lokal ⇄ Cloud)' : '⏳ Menghubungkan ke Firebase Cloud...'}</div>
+          <button type="button" id="btn-force-cloud-sync" class="cozy-btn px-2.5 py-1 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-[10px] font-black shrink-0">🔄 Sync Cloud</button>
+        `;
+        syncBar.querySelector('#btn-force-cloud-sync').addEventListener('click', async () => {
+          if (!fbReady) { showToast('⏳ Firebase belum tersambung, cek koneksi internet ya.'); return; }
+          AudioFX.playPlant();
+          showToast('🔄 Menyinkronkan data lokal & Cloud...');
+          if (state && state.started && coop.role !== 'guest') saveGame(currentSaveSlot, true, currentSaveProfile);
+          const gotNew = await syncCloudSavesFromFirebase();
+          openSaveSlotsModal(fromMainMenu, true);
+          showToast(gotNew ? '☁️ Data terbaru dari Cloud berhasil dimuat!' : '✅ Data lokal & Cloud sudah paling baru!');
+        });
+        listEl.appendChild(syncBar);
+
+        if (!skipAutoSync && fbReady) {
+          syncCloudSavesFromFirebase().then(gotNew => {
+            const m = document.getElementById('save-slots-modal');
+            if (gotNew && m && !m.classList.contains('hidden')) openSaveSlotsModal(fromMainMenu, true);
+          });
+        }
 
         SAVE_PROFILES.forEach(prof => {
           const isNabila = prof.id === 'nabila';
@@ -9219,7 +9306,7 @@
           document.getElementById('sum-rating-change').textContent = `${arrow} ★${oldR.toFixed(1)} → ★${evR.newRating.toFixed(1)}`;
           document.getElementById('sum-rating-detail').textContent = evR.detail;
           ratingBox.classList.remove('hidden');
-          state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 }; state.monthlyFinance = { income: 0, expense: 0, served: 0 }; state.yearlyHistory = []; state.pastYears = []; state.lastDayBalance = 60000; state.vipContracts = [];
+          state.monthlyStats = { served: 0, perfect: 0, mismatched: 0, walkedOut: 0, revenue: 0 };
         } else {
           rentRow.classList.add('hidden');
           ratingBox.classList.add('hidden');
@@ -14989,7 +15076,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-101058';
+      const APP_VERSION = '20261230-101844';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
