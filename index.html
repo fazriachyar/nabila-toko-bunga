@@ -4289,12 +4289,16 @@
               const hasLocal = !!(localData && typeof localData === 'object');
               const cTs = hasCloud ? (cData.savedAt || 0) : 0;
               const lTs = hasLocal ? (localData.savedAt || 0) : 0;
+              const cDay = hasCloud ? (cData.day || 0) : 0;
+              const lDay = hasLocal ? (localData.day || 0) : 0;
+              const cloudAhead = hasCloud && (!hasLocal || cDay > lDay || (cDay === lDay && cTs > lTs));
+              const localAhead = hasLocal && (!hasCloud || lDay > cDay || (lDay === cDay && lTs > cTs));
 
-              if (hasCloud && (!hasLocal || cTs > lTs)) {
-                // Cloud is newer -> pull to local
+              if (cloudAhead) {
+                // Cloud has higher day (or same day & newer timestamp) -> pull to local
                 cloudSlotFlags[prof.id][n] = true;
                 try { localStorage.setItem(getSlotKey(n, prof.id), JSON.stringify(cData)); updatedAny = true; } catch (e) {}
-              } else if (hasLocal && (!hasCloud || lTs > cTs) && coop.role !== 'guest') {
+              } else if (localAhead && coop.role !== 'guest') {
                 // Local is newer (e.g. saved offline or before previous throttle flushed) -> push up to Cloud!
                 try {
                   const clean = sanitizeForFirebase(localData);
@@ -15076,7 +15080,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-101844';
+      const APP_VERSION = '20261230-102318';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
