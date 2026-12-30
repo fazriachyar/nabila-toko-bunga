@@ -408,8 +408,11 @@
       <!-- Toast Notification (Minimalist Pill) -->
       <div id="toast-box" class="hidden absolute top-11 left-1/2 z-40 bg-[#322217]/90 text-[#fffaf0] px-3.5 py-1.5 rounded-full text-xs font-medium shadow-md pointer-events-none max-w-[88vw] text-center"></div>
 
-      <!-- Compact Phaser 4.3.0 "Arrakis" Camera Controls (Zoom + / - & Re-Center) -->
+      <!-- Compact Phaser 4.3.0 "Arrakis" Camera Controls + Auto Nabila Toggle -->
       <div class="absolute bottom-[84px] right-4 sm:right-6 z-20 flex flex-col items-end gap-1.5">
+        <button id="btn-nabila-auto" type="button" class="cozy-btn kairo-btn-green px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black text-white shadow-md flex items-center gap-1" title="Mode Otomatis Nabila: saat ON, Nabila ikut membantu kasir & kebun ketika sedang tidak dikontrol manual">
+          <span id="nabila-auto-icon">🤖</span><span id="nabila-auto-label">Auto: ON</span>
+        </button>
         <div class="flex items-center gap-1">
           <button id="btn-zoom-out" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-full text-xs font-black text-[#4a260a] flex items-center justify-center shadow" title="Zoom Out (Phaser Camera)">−</button>
           <button id="btn-zoom-in" type="button" class="cozy-btn kairo-btn-cream w-7 h-7 rounded-full text-xs font-black text-[#4a260a] flex items-center justify-center shadow" title="Zoom In (Phaser Camera)">+</button>
@@ -3909,7 +3912,8 @@
         upgrades: { signboard: false, chiller: false, dryer: false, mister: false, decor: false },
         pots: createInitialPots(3),
         dailyStats: { customersServed: 0, income: 0, expense: 15000 },
-        nabila: { x: 0.5, y: 0.44, targetX: 0.5, targetY: 0.44, waypoints: [], facing: 'down', flip: 1, walkCycle: 0, dustTimer: 0, actionTimer: 0, pendingAction: null, inTown: false },
+        nabilaAuto: true,
+        nabila: { x: 0.5, y: 0.44, targetX: 0.5, targetY: 0.44, waypoints: [], facing: 'down', flip: 1, walkCycle: 0, dustTimer: 0, actionTimer: 0, pendingAction: null, inTown: false, bubbleText: '', bubbleTimer: 0, autoTimer: 1.0, manualCooldown: 0, claimedPotId: null, claimedCustId: null, isAutoMoving: false },
         fazri: {
           x: 0.59, y: 0.78, targetX: 0.59, targetY: 0.78, waypoints: [],
           facing: 'down', flip: 1, walkCycle: 0, task: 'parking', prevTask: 'parking',
@@ -3938,12 +3942,20 @@
         return pool[Math.floor(Math.random() * pool.length)];
       }
 
-      function pickSmartSeedForHelper(preferOrchids = false) {
-        const candidates = FLOWER_LIST.filter(f => !f.rare && (state.seeds[f.id] || 0) > 0);
+      function hasAnyRareSeedInStock() {
+        return FLOWER_LIST.some(f => f.rare && (state.seeds[f.id] || 0) > 0);
+      }
+
+      function pickSmartSeedForHelper(preferOrchids = false, targetPot = null) {
+        // Semua bibit yang tersedia (termasuk bunga langka/hibrida!) kini boleh ditanam oleh staf, Fazri, & Nabila Auto
+        const candidates = FLOWER_LIST.filter(f => (state.seeds[f.id] || 0) > 0);
         if (candidates.length === 0) return null;
         if (candidates.length === 1) return candidates[0].id;
 
         const season = (SEASONS[state.seasonIndex] && SEASONS[state.seasonIndex].name) || '';
+        const isSpecialPot = !!(targetPot && targetPot.potType && targetPot.potType !== 'terracotta');
+        const hasOtherEmptySpecialPot = !isSpecialPot && (state.pots || []).some(p => p && p.unlocked && !p.flowerId && p.potType && p.potType !== 'terracotta');
+
         const plantedCounts = {};
         (state.pots || []).forEach(p => {
           if (p && p.unlocked && p.flowerId) plantedCounts[p.flowerId] = (plantedCounts[p.flowerId] || 0) + 1;
@@ -3972,22 +3984,41 @@
 
           let score = (mm - 0.8) * 3.5;                  // Ikuti tren harga pasar harian
           if (isBestSeason) score += 1.4;                // Bonus musim cocok
-          if (demand > 0) score += Math.min(3.0, demand * 1.1); // Prioritas pesanan & pelanggan
+          if (demand > 0) score += Math.min(3.4, demand * 1.15); // Prioritas pesanan & pelanggan
+          if (f.rare) {
+            score += 1.6 + Math.min(1.8, (f.tier || 1) * 0.45); // Dorong penanaman bunga langka/hibrida bernilai tinggi
+            if (isSpecialPot) score += 3.2;              // Utamakan tanam bibit langka di pot spesial/premium
+            else if (hasOtherEmptySpecialPot) score -= 1.2; // Kalau masih ada pot spesial kosong, simpan dulu untuk pot spesial
+          }
           score -= planted * 1.65;                       // Hindari tanam bunga yang itu-itu saja
           score -= Math.min(2.0, stocked * 0.45);        // Hindari stok menumpuk
           if (preferOrchids && f.category === 'orchid') score += 0.35;
-          score += Math.random() * 1.4;                  // Variasi alami
+          score += Math.random() * 1.2;                  // Variasi alami
 
           return { id: f.id, score };
         });
 
         scored.sort((a, b) => b.score - a.score);
-        const top = scored.slice(0, Math.min(3, scored.length));
+        // Jika pot spesial dan kandidat teratas adalah bunga langka, langsung pilih dari Top 2 agar makin optimal
+        const topN = (isSpecialPot && FLOWERS[scored[0].id] && FLOWERS[scored[0].id].rare) ? Math.min(2, scored.length) : Math.min(3, scored.length);
+        const top = scored.slice(0, topN);
         return top[Math.floor(Math.random() * top.length)].id;
+      }
+
+      function markNabilaManualInput(cooldownSec = 5.0) {
+        if (!state || !state.nabila) return;
+        state.nabila.manualCooldown = Math.max(state.nabila.manualCooldown || 0, cooldownSec);
+        state.nabila.claimedPotId = null;
+        state.nabila.claimedCustId = null;
+        state.nabila.isAutoMoving = false;
       }
 
       function getClaimedPotIds(excludeActor) {
         const claimed = new Set();
+        const nb = state.nabila;
+        if (nb && nb !== excludeActor && state.nabilaAuto && !nb.inTown && nb.claimedPotId != null) {
+          claimed.add(nb.claimedPotId);
+        }
         const fz = state.fazri;
         if (fz && fz !== excludeActor && fz.task === 'greenhouse' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedPotId != null) {
           claimed.add(fz.claimedPotId);
@@ -4002,6 +4033,10 @@
 
       function getClaimedCustIds(excludeActor) {
         const claimed = new Set();
+        const nb = state.nabila;
+        if (nb && nb !== excludeActor && state.nabilaAuto && !nb.inTown && nb.claimedCustId != null) {
+          claimed.add(nb.claimedCustId);
+        }
         const fz = state.fazri;
         if (fz && fz !== excludeActor && fz.task === 'guard' && !(coop.role === 'host' && coop.partnerOnline) && fz.claimedCustId != null) {
           claimed.add(fz.claimedCustId);
@@ -4038,7 +4073,7 @@
           shopLevel: state.shopLevel, greenhouseLevel: state.greenhouseLevel, parkingLevel: state.parkingLevel,
           flowerLevels: state.flowerLevels, nabilaSkill: state.nabilaSkill,
           discoveredCombos: state.discoveredCombos, discoveredFusions: state.discoveredFusions, shopOpen: !!state.shopOpen, staff: state.staff || [], builtItems: state.builtItems || [], discoveredBuildCombos: state.discoveredBuildCombos || [], trophies: state.trophies || [], enteredContests: state.enteredContests || [], monthlyFinance: state.monthlyFinance || { income: 0, expense: 0, served: 0 }, yearlyHistory: state.yearlyHistory || [], pastYears: state.pastYears || [], vipContracts: state.vipContracts || [], lastDayBalance: typeof state.lastDayBalance === 'number' ? state.lastDayBalance : state.money, catalyst: state.catalyst, joPetDay: state.joPetDay, joPhotoDay: state.joPhotoDay || 0, joFeedDay: state.joFeedDay || 0,
-          fazriTask: state.fazri.task,
+          fazriTask: state.fazri.task, nabilaAuto: state.nabilaAuto !== false,
           seeds: state.seeds, stock: state.stock, upgrades: state.upgrades,
           pots: state.pots, salesHistory: state.salesHistory, dailyOrders: state.dailyOrders, unlockedPotTypes: state.unlockedPotTypes || ['terracotta'], potInventory: state.potInventory || {}, customerHearts: state.customerHearts || {}, activeEvent: state.activeEvent || null, cityDistricts: state.cityDistricts || {}, cityContracts: state.cityContracts || [], courierAutoBuy: state.courierAutoBuy || null, branches: state.branches || {}, leagueTrophies: state.leagueTrophies || []
         };
@@ -4053,6 +4088,7 @@
         if (typeof d.seasonIndex === 'number') state.seasonIndex = d.seasonIndex % SEASONS.length;
         if (typeof d.seasonCount === 'number') state.seasonCount = Math.max(1, d.seasonCount);
         if (d.fazriTask) state.fazri.task = d.fazriTask;
+        state.nabilaAuto = (typeof d.nabilaAuto === 'boolean') ? d.nabilaAuto : true;
         if (d.weather) state.weather = d.weather;
         if (d.tomorrowWeather) state.tomorrowWeather = d.tomorrowWeather;
         if (typeof d.money === 'number' && Number.isFinite(d.money)) state.money = Math.max(0, d.money);
@@ -4613,7 +4649,7 @@
             if (typeof AudioFX !== 'undefined' && AudioFX.playWater) AudioFX.playWater();
             fz.bubbleText = '💧 Disiram!'; fz.bubbleTimer = 2.0;
           } else if (!pot.flowerId) {
-            const availSeed = pickSmartSeedForHelper(false);
+            const availSeed = pickSmartSeedForHelper(false, pot);
             if (availSeed) {
               state.seeds[availSeed]--;
               pot.flowerId = availSeed; pot.stage = 1; pot.growthProgress = 0; pot.moisture = 85; pot.watered = true; pot.vitality = 100; pot.wilted = false; pot.popScale = 1.2;
@@ -6823,6 +6859,7 @@
           runAction();
         } else {
           const tx = potObj.x, ty = Math.min(getZones().ghEnd - 0.03, potObj.y + 0.04);
+          markNabilaManualInput(5.0);
           state.nabila.waypoints = buildDoorwayPath(state.nabila.x, state.nabila.y, tx, ty);
           state.nabila.pendingAction = runAction;
         }
@@ -7288,6 +7325,7 @@
               onClick: () => {
                 closePotRadialMenu();
                 const tx = c.x, ty = Math.max(getZones().ghEnd + 0.05, getZones().ghEnd + (getZones().shopEnd - getZones().ghEnd) * 0.22);
+                markNabilaManualInput(6.0);
                 state.nabila.waypoints = buildDoorwayPath(state.nabila.x, state.nabila.y, tx, ty);
                 state.nabila.pendingAction = () => openBouquetModal(c);
               }
@@ -9559,6 +9597,19 @@
         const spdTag = document.getElementById('hud-speed-tag');
         spdTag.textContent = `${state.gameSpeed}x`;
         spdTag.style.backgroundColor = state.gameSpeed === 3 ? '#d94826' : (state.gameSpeed === 2 ? '#e07b1a' : '#e8a63c');
+        const btnNbAuto = document.getElementById('btn-nabila-auto');
+        if (btnNbAuto) {
+          const isAutoOn = state.nabilaAuto !== false;
+          btnNbAuto.className = isAutoOn
+            ? 'cozy-btn kairo-btn-green px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black text-white shadow-md flex items-center gap-1'
+            : 'cozy-btn kairo-btn-cream px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-black text-[#5c3d1e] shadow-md flex items-center gap-1';
+          const ico = document.getElementById('nabila-auto-icon');
+          const lbl = document.getElementById('nabila-auto-label');
+          if (ico) ico.textContent = isAutoOn ? '🤖' : '🕹️';
+          if (lbl) lbl.textContent = isAutoOn ? 'Auto: ON' : 'Manual';
+          if (coop.role === 'guest') btnNbAuto.classList.add('hidden');
+          else btnNbAuto.classList.remove('hidden');
+        }
         document.getElementById('hud-money').textContent = fmtRp(state.money);
         const rEl = document.getElementById('hud-rating');
         if (rEl) rEl.textContent = (state.starRating || 0).toFixed(1);
@@ -10684,6 +10735,7 @@
           else { nb.facing = dy < 0 ? 'up' : 'down'; nb.flip = 1; }
           moveActorWithCollision(nb, nb.x + (dx / len) * speed * dt, nb.y + (dy / len) * speed * dt);
           nb.waypoints = []; nb.targetX = nb.x; nb.targetY = nb.y; nb.pendingAction = null;
+          markNabilaManualInput(5.0);
           nb.walkCycle += dt * 9.5;
           nbMoving = true;
         } else {
@@ -10705,6 +10757,197 @@
             }
           } else if (nb.pendingAction) {
             const act = nb.pendingAction; nb.pendingAction = null; act();
+          }
+        }
+
+        // ---- NABILA AUTO-WORK AI (Bekerja otomatis seperti Fazri saat idle; kontrol manual selalu menang!) ----
+        if (nb.manualCooldown > 0) nb.manualCooldown = Math.max(0, nb.manualCooldown - dt);
+        const radialOpen = !document.getElementById('pot-radial-menu').classList.contains('hidden');
+        const canRunNabilaAuto = !!(
+          state.nabilaAuto &&
+          !nb.inTown &&
+          coop.role !== 'guest' &&
+          !state.activeCustomerForBouquet &&
+          !radialOpen &&
+          !potLayoutMode &&
+          !buildPlacementMode &&
+          (nb.manualCooldown || 0) <= 0
+        );
+        if (!canRunNabilaAuto) {
+          nb.claimedPotId = null;
+          nb.claimedCustId = null;
+        } else if (!nbMoving && !nb.pendingAction) {
+          nb.isAutoMoving = false;
+          nb.autoTimer = (nb.autoTimer || 0) - dt;
+          if (nb.autoTimer <= 0) {
+            const zNb = getZones();
+            const sbNb = getShopBounds();
+            const hasExactStockNb = (c) => {
+              const need = Math.max(1, c.desiredCount || 1);
+              if (c.wantsDried) return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId && s.dried).length >= need;
+              return state.stock.filter(s => s && s.flowerId === c.desiredFlowerId).length >= need;
+            };
+            const claimedCustNb = getClaimedCustIds(nb);
+            const waitCustNb = state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedCustNb.has(c.id) && hasExactStockNb(c)) || null;
+
+            if (waitCustNb) {
+              nb.claimedPotId = null;
+              nb.claimedCustId = waitCustNb.id;
+              const counterX = Math.max(sbNb.x1 + 0.08, Math.min(sbNb.x2 - 0.08, waitCustNb.x));
+              const counterY = zNb.ghEnd + (zNb.shopEnd - zNb.ghEnd) * 0.27;
+              if (Math.hypot(nb.x - counterX, nb.y - counterY) > 0.11) {
+                nb.waypoints = buildDoorwayPath(nb.x, nb.y, counterX, counterY);
+                nb.isAutoMoving = true;
+                nb.autoTimer = 0.05;
+              } else {
+                const take = Math.max(1, waitCustNb.desiredCount || 1);
+                let earn = 10000;
+                for (let k = 0; k < take; k++) {
+                  let idx = waitCustNb.wantsDried
+                    ? state.stock.findIndex(s => s && s.flowerId === waitCustNb.desiredFlowerId && s.dried)
+                    : state.stock.findIndex(s => s && s.flowerId === waitCustNb.desiredFlowerId && !s.dried);
+                  if (idx < 0) idx = state.stock.findIndex(s => s && s.flowerId === waitCustNb.desiredFlowerId);
+                  if (idx < 0) break;
+                  const picked = state.stock.splice(idx, 1)[0];
+                  const fl = FLOWERS[picked.flowerId];
+                  const potMult = picked.potPriceMult || 1.0;
+                  earn += fl.baseSell * (picked.premium ? 1.25 : 1.0) * potMult * (picked.dried ? 1.22 : 1.0) * (waitCustNb.wantsDried ? 1.30 : 1.0);
+                }
+                const skillBonus = 1 + Math.min(0.60, ((state.nabilaSkill || 1) - 1) * 0.08);
+                const evNb = getActiveHostEvent();
+                const evPriceNb = (evNb && evNb.effects && evNb.effects.priceMult) ? evNb.effects.priceMult : 1.0;
+                const feverMultNb = (state.feverTimer > 0) ? 1.25 : 1.0;
+                const heartTipNb = recordCustomerHeartVisit(waitCustNb);
+                earn = Math.round(earn * getShopTier().priceMult * getGreenhouseTier().qualMult * skillBonus * (waitCustNb.isVip ? 1.40 : 1.0) * evPriceNb * feverMultNb) + heartTipNb;
+                state.money += earn;
+                state.dailyStats.income += earn;
+                state.dailyStats.customersServed += 1;
+                state.reputation += waitCustNb.isVip ? 3 : 2;
+                state.monthlyStats.served += 1;
+                state.monthlyStats.perfect += 1;
+                state.monthlyStats.revenue += earn;
+                state.rp += 2 + ((evNb && evNb.effects && evNb.effects.rpBonus) ? evNb.effects.rpBonus : 0);
+                waitCustNb.holdingBouquet = true;
+                waitCustNb.emote = '💐';
+                waitCustNb.phase = 'walking_out';
+                if (waitCustNb.isWalkIn) {
+                  const roadY = zNb.parkStart + (1 - zNb.parkStart) * 0.63;
+                  waitCustNb.waypoints = buildDoorwayPath(waitCustNb.x, waitCustNb.y, waitCustNb.exitDir > 0 ? 1.06 : -0.06, roadY);
+                } else {
+                  const v = state.vehicles.find(vh => vh.id === waitCustNb.id);
+                  const tx = v ? v.x : 0.5, ty = v ? v.y : zNb.parkStart + 0.12;
+                  waitCustNb.waypoints = buildDoorwayPath(waitCustNb.x, waitCustNb.y, tx, ty);
+                }
+                const nbLines = ['Silakan kak, buket segar! 💐', 'Terima kasih sudah mampir! ✨', 'Dirangkai spesial dari Nabila! 🌸'];
+                nb.bubbleText = nbLines[Math.floor(Math.random() * nbLines.length)];
+                nb.bubbleTimer = 2.4;
+                nb.claimedCustId = null;
+                AudioFX.playCash();
+                spawnBurst(waitCustNb.x, waitCustNb.y - 0.03, '#ffd166', 10, 'sparkle');
+                showToast(`🌸 Nabila (Auto) melayani ${waitCustNb.name}! +${fmtRp(earn)}`);
+                updateHUD(); saveGame();
+                nb.autoTimer = 0.85;
+              }
+            } else {
+              nb.claimedCustId = null;
+              const potsNb = getPotPositions();
+              const claimedPotNb = getClaimedPotIds(nb);
+              const availSeedNb = pickSmartSeedForHelper(false, null);
+              const nearestNb = (arr) => arr
+                .filter(p => !claimedPotNb.has(p.pot.id))
+                .sort((a, b) => Math.hypot(a.x - nb.x, a.y - nb.y) - Math.hypot(b.x - nb.x, b.y - nb.y))[0] || null;
+              const needsWorkNb = (p) => {
+                const pt = p.pot;
+                if (!pt.unlocked) return false;
+                if (pt.flowerId && !pt.wilted && pt.stage >= 4) return true;
+                if (pt.flowerId && !pt.wilted && (pt.moisture || 0) < 65) return true;
+                if (pt.flowerId && pt.wilted) return true;
+                if (!pt.flowerId && availSeedNb) return true;
+                return false;
+              };
+              let targetPotNb = (nb.claimedPotId != null && !claimedPotNb.has(nb.claimedPotId))
+                ? potsNb.find(p => p.pot.id === nb.claimedPotId && needsWorkNb(p)) || null
+                : null;
+              if (!targetPotNb) {
+                const tBloom = nearestNb(potsNb.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4));
+                const tDry = nearestNb(potsNb.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && (p.pot.moisture || 0) < 65));
+                const tWilt = nearestNb(potsNb.filter(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted));
+                let tEmpty = null;
+                if (availSeedNb) {
+                  const emptyPotsNb = potsNb.filter(p => p.pot.unlocked && !p.pot.flowerId);
+                  const specEmptyNb = hasAnyRareSeedInStock() ? nearestNb(emptyPotsNb.filter(p => p.pot.potType && p.pot.potType !== 'terracotta')) : null;
+                  tEmpty = specEmptyNb || nearestNb(emptyPotsNb);
+                }
+                targetPotNb = tBloom || tDry || tWilt || tEmpty;
+              }
+              nb.claimedPotId = targetPotNb ? targetPotNb.pot.id : null;
+              if (targetPotNb) {
+                const tx = targetPotNb.x, ty = Math.min(zNb.ghEnd - 0.03, targetPotNb.y + 0.035);
+                if (Math.hypot(nb.x - tx, nb.y - ty) > 0.09) {
+                  nb.waypoints = buildDoorwayPath(nb.x, nb.y, tx, ty);
+                  nb.isAutoMoving = true;
+                  nb.autoTimer = 0.05;
+                } else {
+                  const pt = targetPotNb.pot;
+                  const pDef = getPotTypeDef(pt.potType);
+                  if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
+                    const fl = FLOWERS[pt.flowerId];
+                    const isBestS = Array.isArray(fl.bestSeasons) && fl.bestSeasons.includes(SEASONS[state.seasonIndex].name);
+                    const dblChance = (isBestS ? 0.55 : 0.15) + (pDef.buffs.doubleChance || 0);
+                    const amt = Math.random() < dblChance ? 2 : 1;
+                    const isPrem = pt.fertilized || Math.random() < (0.20 + (pDef.buffs.premBonus || 0));
+                    for (let k = 0; k < amt; k++) {
+                      state.stock.push({ uid: 'nb_' + Date.now() + '_' + k + '_' + Math.random().toString(36).slice(2, 5), flowerId: fl.id, freshness: 100, premium: isPrem, dried: false, potPriceMult: pDef.buffs.priceMult || 1.0 });
+                    }
+                    const gotOffNb = grantHybridOffshootSeed(fl, pt.fertilized);
+                    state.rp += 2 + (pDef.buffs.rpBonus || 0);
+                    pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.fertilized = false; pt.wilted = false; pt.moisture = 0; pt.vitality = 100; pt.overripe = 0;
+                    nb.bubbleText = gotOffNb ? `Panen ${fl.short} +1🌱!` : `Panen ${fl.short}! 🌸`;
+                    nb.bubbleTimer = 2.0;
+                    spawnBurst(targetPotNb.x, targetPotNb.y - 0.01, fl.petalColor, 8, 'sparkle');
+                    AudioFX.playHarvest(); updateHUD(); saveGame();
+                  } else if (pt.flowerId && pt.wilted) {
+                    pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.fertilized = false; pt.wilted = false; pt.moisture = 0; pt.vitality = 100; pt.overripe = 0;
+                    pt.popScale = 1.18;
+                    nb.bubbleText = 'Bersihin layu~ 🧹'; nb.bubbleTimer = 1.8;
+                    spawnBurst(targetPotNb.x, targetPotNb.y - 0.01, '#9c7853', 7, 'leaf');
+                    AudioFX.playPlant(); saveGame();
+                  } else if (pt.flowerId && (pt.moisture || 0) < 65) {
+                    pt.moisture = 100; pt.watered = true; pt.vitality = Math.min(100, (pt.vitality || 80) + 28); pt.popScale = 1.22;
+                    nb.bubbleText = 'Siram dulu~ 💧'; nb.bubbleTimer = 1.8;
+                    spawnBurst(targetPotNb.x, targetPotNb.y - 0.01, '#6ec6ff', 7, 'water');
+                    AudioFX.playWater(); saveGame();
+                  } else if (!pt.flowerId) {
+                    const seedId = pickSmartSeedForHelper(false, pt);
+                    if (seedId && (state.seeds[seedId] || 0) > 0) {
+                      const fl = FLOWERS[seedId];
+                      state.seeds[seedId]--;
+                      pt.flowerId = seedId; pt.stage = 1; pt.growthProgress = 0; pt.fertilized = false;
+                      pt.wilted = false; pt.vitality = 100; pt.overripe = 0;
+                      const autoWet = state.weather === 'Hujan' || state.upgrades.mister;
+                      pt.watered = autoWet;
+                      pt.moisture = autoWet ? 95 : 65;
+                      pt.popScale = 1.26;
+                      nb.bubbleText = `Tanam ${fl.short}! 🌱`; nb.bubbleTimer = 2.0;
+                      spawnBurst(targetPotNb.x, targetPotNb.y - 0.01, fl.petalColor || '#8bc34a', 8, 'sparkle');
+                      AudioFX.playPlant(); updateHUD(); saveGame();
+                    }
+                  }
+                  nb.claimedPotId = null;
+                  nb.autoTimer = 0.65;
+                }
+              } else {
+                // Semua beres: segarkan sedikit stok bunga segar & standby rapi dekat kasir
+                state.stock.forEach(s => { if (s && !s.dried && s.freshness < 100) s.freshness = Math.min(100, s.freshness + 4); });
+                const homeX = 0.50;
+                const homeY = zNb.ghEnd + (zNb.shopEnd - zNb.ghEnd) * 0.34;
+                if (Math.hypot(nb.x - homeX, nb.y - homeY) > 0.09) {
+                  nb.waypoints = buildDoorwayPath(nb.x, nb.y, homeX, homeY);
+                  nb.isAutoMoving = true;
+                }
+                nb.autoTimer = 1.4;
+              }
+            }
           }
         }
 
@@ -11022,8 +11265,8 @@
                 const nearestUnclaimed = (arr) => arr
                   .filter(p => !claimedFz.has(p.pot.id))
                   .sort((a, b) => Math.hypot(a.x - fz.x, a.y - fz.y) - Math.hypot(b.x - fz.x, b.y - fz.y))[0] || null;
-                const pickOrchidSeed = () => pickSmartSeedForHelper(true);
-                const availSeed = pickOrchidSeed();
+                const pickOrchidSeed = (pt = null) => pickSmartSeedForHelper(true, pt);
+                const availSeed = pickOrchidSeed(null);
                 const needsWork = (p) => {
                   const pt = p.pot;
                   if (!pt.unlocked) return false;
@@ -11041,7 +11284,9 @@
                   const targetBloom = nearestUnclaimed(pots.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && p.pot.stage >= 4));
                   const targetDry = nearestUnclaimed(pots.filter(p => p.pot.unlocked && p.pot.flowerId && !p.pot.wilted && (p.pot.moisture || 0) < 65));
                   const targetWilted = nearestUnclaimed(pots.filter(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted));
-                  const targetEmpty = availSeed ? nearestUnclaimed(pots.filter(p => p.pot.unlocked && !p.pot.flowerId)) : null;
+                  const emptyPotsFz = pots.filter(p => p.pot.unlocked && !p.pot.flowerId);
+                  const specialEmptyFz = hasAnyRareSeedInStock() ? nearestUnclaimed(emptyPotsFz.filter(p => p.pot.potType && p.pot.potType !== 'terracotta')) : null;
+                  const targetEmpty = availSeed ? (specialEmptyFz || nearestUnclaimed(emptyPotsFz)) : null;
                   target = targetBloom || targetDry || targetWilted || targetEmpty;
                 }
                 fz.claimedPotId = target ? target.pot.id : null;
@@ -11051,7 +11296,8 @@
                     if (pt.flowerId && !pt.wilted && pt.stage >= 4) {
                       const fl = FLOWERS[pt.flowerId];
                       const amt = fl.bestSeasons.includes(SEASONS[state.seasonIndex].name) ? 2 : 1;
-                      for (let k = 0; k < amt; k++) state.stock.push({ uid: 'fz_' + Date.now() + '_' + k, flowerId: fl.id, freshness: 100, premium: pt.fertilized, dried: false });
+                      const fzPDef = getPotTypeDef(pt.potType);
+                      for (let k = 0; k < amt; k++) state.stock.push({ uid: 'fz_' + Date.now() + '_' + k, flowerId: fl.id, freshness: 100, premium: pt.fertilized, dried: false, potPriceMult: fzPDef.buffs.priceMult || 1.0 });
                       const gotOffFz = grantHybridOffshootSeed(fl, pt.fertilized);
                       state.rp += 2;
                       pt.flowerId = null; pt.stage = 0; pt.growthProgress = 0; pt.fertilized = false; pt.wilted = false; pt.moisture = 0; pt.vitality = 100; pt.overripe = 0;
@@ -11070,7 +11316,7 @@
                       spawnBurst(target.x, target.y - 0.01, '#6ec6ff', 7, 'water');
                       AudioFX.playWater(); saveGame();
                     } else if (!pt.flowerId) {
-                      const seedId = pickOrchidSeed();
+                      const seedId = pickOrchidSeed(pt);
                       if (seedId && (state.seeds[seedId] || 0) > 0) {
                         const fl = FLOWERS[seedId];
                         state.seeds[seedId]--;
@@ -11172,7 +11418,7 @@
             const claimedC = getClaimedCustIds(st);
             return state.customers.find(c => c.phase === 'waiting' && c.id !== state.activeCustomerForBouquet && !claimedC.has(c.id) && hasExactStockForStaff(c)) || null;
           };
-          const pickSeedForGardener = () => pickSmartSeedForHelper(false);
+          const pickSeedForGardener = (pt = null) => pickSmartSeedForHelper(false, pt);
           const findGardenerTask = () => {
             const pots = getPotPositions();
             const claimedP = getClaimedPotIds(st);
@@ -11200,7 +11446,9 @@
             const tWilt = nearest(pots.filter(p => p.pot.unlocked && p.pot.flowerId && p.pot.wilted));
             if (tWilt) return tWilt;
             if (availSeed) {
-              const tEmpty = nearest(pots.filter(p => p.pot.unlocked && !p.pot.flowerId));
+              const emptyPotsSt = pots.filter(p => p.pot.unlocked && !p.pot.flowerId);
+              const tSpecEmpty = hasAnyRareSeedInStock() ? nearest(emptyPotsSt.filter(p => p.pot.potType && p.pot.potType !== 'terracotta')) : null;
+              const tEmpty = tSpecEmpty || nearest(emptyPotsSt);
               if (tEmpty) return tEmpty;
             }
             return null;
@@ -11386,15 +11634,18 @@
                   st.bubbleText = 'Pot layu dibersihkan!';
                   st.bubbleTimer = 1.9;
                   awardStaffExp(st, 4);
-                } else if (!pt.flowerId && availSeed && (state.seeds[availSeed] || 0) > 0) {
-                  state.seeds[availSeed]--;
-                  pt.flowerId = availSeed; pt.stage = 1; pt.growthProgress = 0.1; pt.watered = true; pt.moisture = 95; pt.vitality = 100; pt.wilted = false;
-                  st.bubbleText = `Tanam ${FLOWERS[availSeed].short}! 🌱`;
+                } else if (!pt.flowerId) {
+                  const chosenSeed = pickSeedForGardener(pt);
+                  if (chosenSeed && (state.seeds[chosenSeed] || 0) > 0) {
+                    state.seeds[chosenSeed]--;
+                    pt.flowerId = chosenSeed; pt.stage = 1; pt.growthProgress = 0.1; pt.watered = true; pt.moisture = 95; pt.vitality = 100; pt.wilted = false;
+                    st.bubbleText = `Tanam ${FLOWERS[chosenSeed].short}! 🌱`;
                   st.bubbleTimer = 2.0;
-                  awardStaffExp(st, 5);
-                  AudioFX.playPlant();
-                  spawnBurst(target.x, target.y - 0.02, '#9be564', 6, 'sparkle');
-                  updateHUD(); saveGame();
+                    awardStaffExp(st, 5);
+                    AudioFX.playPlant();
+                    spawnBurst(target.x, target.y - 0.02, '#9be564', 6, 'sparkle');
+                    updateHUD(); saveGame();
+                  }
                 }
                 st.claimedPotId = null;
                 st.timer = Math.max(0.40, 1.10 - (st.speed || 5) * 0.06);
@@ -12891,6 +13142,7 @@
           const pIso = worldToIso(item.x, item.y);
           if (Math.hypot(sx - pIso.x, sy - (pIso.y - 16 * S)) < potHit) {
             const tx = item.x, ty = Math.min(getZones().ghEnd - 0.03, item.y + 0.04);
+            markNabilaManualInput(5.0);
             state.nabila.waypoints = buildDoorwayPath(state.nabila.x, state.nabila.y, tx, ty);
             state.nabila.pendingAction = null;
             openPotRadialMenu(item.pot.id, 'root');
@@ -12936,6 +13188,7 @@
         // 4. Walk Nabila smoothly to tapped isometric floor position!
         const tx = Math.max(0.06, Math.min(0.94, nx));
         const ty = Math.max(0.08, Math.min(0.84, ny));
+        markNabilaManualInput(5.0);
         state.nabila.waypoints = buildDoorwayPath(state.nabila.x, state.nabila.y, tx, ty);
         state.nabila.pendingAction = null;
       }
@@ -12980,6 +13233,26 @@
       };
       window.addEventListener('pointerup', (e) => finishPan(e, e.target === canvas));
       window.addEventListener('pointercancel', (e) => finishPan(e, false));
+      const btnNabilaAuto = document.getElementById('btn-nabila-auto');
+      if (btnNabilaAuto) btnNabilaAuto.addEventListener('click', () => {
+        state.nabilaAuto = !(state.nabilaAuto !== false);
+        if (!state.nabilaAuto) {
+          state.nabila.claimedPotId = null;
+          state.nabila.claimedCustId = null;
+          if (state.nabila.isAutoMoving) {
+            state.nabila.waypoints = [];
+            state.nabila.isAutoMoving = false;
+          }
+          showToast('🕹️ Mode Manual Nabila: Nabila hanya bergerak sesuai perintahmu.');
+        } else {
+          state.nabila.manualCooldown = 0;
+          state.nabila.autoTimer = 0.25;
+          showToast('🤖 Mode Auto Nabila AKTIF: Nabila ikut bantu kasir & kebun (tetap bisa dikontrol manual!).');
+        }
+        AudioFX.playPlant();
+        updateHUD();
+        saveGame();
+      });
       const btnRecenter = document.getElementById('btn-recenter-cam');
       if (btnRecenter) btnRecenter.addEventListener('click', () => {
         tweenCameraTo(0, 0, 1.0); AudioFX.playPlant();
@@ -16005,7 +16278,7 @@
       // === END VIP CONTRACTS ===
 
       // === LIGHTWEIGHT AUTO-UPDATE CHECKER ===
-      const APP_VERSION = '20261230-114750';
+      const APP_VERSION = '20261230-120045';
       function initAutoUpdateChecker() {
         try {
           if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
